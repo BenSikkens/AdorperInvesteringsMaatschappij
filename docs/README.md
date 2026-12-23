@@ -5,7 +5,7 @@
 | [Getting started](getting-started.md) | Install the project, run the tests and the linter |
 | [Trying it out](trying-it-out.md) | Test what is built by hand, step by step |
 | [Architecture](architecture.md) | Understand the layers, the schema and the rules |
-| [examples/demo.py](examples/demo.py) | Run an end-to-end demo against live Yahoo data |
+| [scripts/examples/](../scripts/examples/README.md) | Runnable examples, one per feature, against live Yahoo data |
 
 Background and decisions: [AEX-design-decisions.md](../AEX-design-decisions.md). Contributor rules: [AGENTS.md](../AGENTS.md).
 

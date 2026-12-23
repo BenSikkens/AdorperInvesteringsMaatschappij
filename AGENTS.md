@@ -16,6 +16,16 @@ Layout: `src/aexapp/{datasource,repository,ui}`, tests in `tests/`. Dependencies
 - Name branches after the backlog task: `feature/task-<n>-<short-slug>` (for example `feature/task-7-data-source-interface`).
 - Merge to `main` only when the user asks. Push the feature branch to `origin` when asked to push.
 
+## Finishing a task
+
+When a backlog task is finished, always do all of these before reporting it done:
+
+1. Tests and `ruff check .` pass.
+2. Update the docs in `docs/` for what changed: `README.md` (what exists), `getting-started.md`, `trying-it-out.md` (a hands-on check for the new feature) and `architecture.md` (new modules, rules, schema).
+3. Add or update a runnable example in `scripts/examples/` and list it in `scripts/examples/README.md`. Scripts live under `scripts/`, never in `docs/`.
+4. Run the example (and the earlier ones if the change could affect them) and give the user a short demo: the commands run and a summary of their output, in the final message.
+5. Mark the backlog task Done and commit on the feature branch.
+
 ## CI
 
 - Forgejo (`.forgejo/workflows/scan.yml`, runner label `scan`): trivy, semgrep and gitleaks, reported to the Pushgateway with `scan-report`.

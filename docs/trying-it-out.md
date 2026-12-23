@@ -5,7 +5,7 @@ Hands-on checks for what is built so far. Run everything from the project root a
 ## 1. Run the end-to-end demo
 
 ```bash
-.venv/bin/python docs/examples/demo.py
+.venv/bin/python scripts/examples/demo.py
 ```
 
 It stores the 26 bundled instruments, fetches two weeks of prices for `^AEX`, `ASML.AS`, `SHELL.AS` and `ARGX.BR`, stores them, and prints the last 5 days of each.
@@ -15,7 +15,7 @@ You should see: `Stored 26 instruments`, a "days stored" line per symbol (about 
 To keep the database and inspect it yourself, pass a file name:
 
 ```bash
-.venv/bin/python docs/examples/demo.py my-test.db
+.venv/bin/python scripts/examples/demo.py my-test.db
 ```
 
 ## 2. Fetch prices from Yahoo
@@ -143,6 +143,8 @@ Download everything available for every instrument (about 140,000 rows, around 1
 ```
 
 Expected: a line per instrument, such as `[1/26] ^AEX ... 8727 days`, and a final `Loaded 26 of 26 instruments, ... daily rows.` Failures are listed at the end and the exit code is 1; one failing instrument does not stop the others. Run it a second time: the row total stays the same, because rows are upserted.
+
+The same load, with a deliberately invalid ticker to show failure handling, is in [scripts/examples/history_demo.py](../scripts/examples/history_demo.py).
 
 Options: `--db FILE` (default is the per-user data folder in check 7) and `--instruments FILE` (a CSV as in check 6). Try a small CSV with one bad ticker such as `BAD.AS` to see a failure reported.
 

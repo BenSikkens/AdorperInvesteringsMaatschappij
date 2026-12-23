@@ -2,7 +2,7 @@
 
 Run from the project root::
 
-    .venv/bin/python docs/examples/demo.py [DATABASE_FILE]
+    .venv/bin/python scripts/examples/demo.py [DATABASE_FILE]
 
 Without an argument a temporary database is used, so your real data in
 ``%APPDATA%`` is never touched. Needs an internet connection.
@@ -45,8 +45,10 @@ def main(db_path: Path) -> None:
         print(f"   {symbol:9} {len(rows)} days stored")
 
     print("3. Last 5 stored days per symbol")
-    header = ("symbol", "date", "open", "high", "low", "close", "volume")
-    print("   " + " ".join(f"{h:>9}" for h in header))
+    print(
+        f"   {'symbol':9} {'date':10} {'open':>9} {'high':>9} {'low':>9} "
+        f"{'close':>9} {'volume':>10}"
+    )
     for symbol in SYMBOLS:
         for r in repo.get_prices([symbol])[-5:]:
             print(
