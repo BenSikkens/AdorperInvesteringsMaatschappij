@@ -1,0 +1,67 @@
+# Architecture
+
+A personal desktop app that stores and charts daily AEX data. The reasoning behind each choice is in [AEX-design-decisions.md](../AEX-design-decisions.md); this page describes what the code looks like now.
+
+## Layers
+
+```
+        +------------------+
+        |       ui         |   PySide6 + pyqtgraph (not built yet)
+        +--------+---------+
+                 |
+        +--------+---------+        +-------------------+
+        |   repository     |        |    datasource     |
+        |  PriceRepository |        |  DataSource (ABC) |
+        |  SQLite via      |        |  YahooDataSource  |
+        |  SQLAlchemy Core |        |  typed errors     |
+        +------------------+        +-------------------+
+                 ^                           |
+                 +-------- PriceRow ---------+
+```
+
+Both the data source and the repository speak in the plain data classes `Instrument` and `PriceRow` ([models.py](../src/aexapp/repository/models.py)). Neither knows the other exists.
+
+| Package | Responsibility |
+|---|---|
+| `aexapp.datasource` | `DataSource` interface, `YahooDataSource`, errors (`EmptyResultError`, `RateLimitedError`, `SourceUnavailableError`) |
+| `aexapp.repository` | `PriceRepository`, models, default database path |
+| `aexapp.instruments` | Loads the instrument list from CSV |
+| `aexapp.data` | Bundled data files (`instruments.csv`) |
+| `aexapp.ui` | Reserved for the desktop UI |
+
+## Rules
+
+1. All database access goes through `PriceRepository`. No SQL anywhere else.
+2. SQLAlchemy Core only, no SQLite-specific features, so Postgres is a connection-string change.
+3. A data provider is replaceable: implement `DataSource` and raise only the typed errors, never library exceptions.
+4. The UI must not import the database or a provider directly.
+
+## Database schema
+
+`instruments`
+
+| Column | Type | Notes |
+|---|---|---|
+| id | integer | primary key |
+| symbol | text | unique, such as `ASML.AS` |
+| name | text | |
+| type | text | `index` or `stock` |
+| currency | text | such as `EUR` |
+
+`prices_daily`
+
+| Column | Type | Notes |
+|---|---|---|
+| instrument_id | integer | foreign key to `instruments.id`, part of the primary key |
+| date | date | part of the primary key |
+| open, high, low, close, adj_close | float | |
+| volume | bigint | nullable |
+
+`PriceRepository` upserts by `(symbol, date)`: storing a day again replaces its values, and storing prices for a symbol that is not in `instruments` raises `UnknownInstrumentError`.
+
+## Adding a data source
+
+1. Subclass `DataSource` in `src/aexapp/datasource/`.
+2. Implement `fetch_daily(symbol, start, end)`, returning `PriceRow` objects with the end date inclusive.
+3. Translate every library error into the errors in `datasource/errors.py`.
+4. Test with a stubbed fetcher, as in `tests/test_yahoo_datasource.py`. Tests must not use the network.

@@ -1,0 +1,18 @@
+# Documentation
+
+| Document | Read it to |
+|---|---|
+| [Getting started](getting-started.md) | Install the project, run the tests and the linter |
+| [Trying it out](trying-it-out.md) | Test what is built by hand, step by step |
+| [Architecture](architecture.md) | Understand the layers, the schema and the rules |
+| [examples/demo.py](examples/demo.py) | Run an end-to-end demo against live Yahoo data |
+
+Background and decisions: [AEX-design-decisions.md](../AEX-design-decisions.md). Contributor rules: [AGENTS.md](../AGENTS.md).
+
+## What exists today
+
+There is no user interface yet. The data layer is built and can be tested from Python:
+
+- **Instrument list** (task 8): the AEX index and its stocks, read from a CSV file.
+- **Yahoo data source** (task 7): daily prices from Yahoo Finance, with typed errors.
+- **Price repository** (task 6): SQLite storage of instruments and daily prices.

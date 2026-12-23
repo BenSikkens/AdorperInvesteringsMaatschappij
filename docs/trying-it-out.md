@@ -1,0 +1,143 @@
+# Trying it out
+
+Hands-on checks for what is built so far. Run everything from the project root after [setting up](getting-started.md). Use `.venv\Scripts\python` on Windows. Checks 2 to 6 need internet.
+
+## 1. Run the end-to-end demo
+
+```bash
+.venv/bin/python docs/examples/demo.py
+```
+
+It stores the 26 bundled instruments, fetches two weeks of prices for `^AEX`, `ASML.AS`, `SHELL.AS` and `ARGX.BR`, stores them, and prints the last 5 days of each.
+
+You should see: `Stored 26 instruments`, a "days stored" line per symbol (about 10 to 11 days), and a table of prices. It uses a temporary database, so nothing is kept.
+
+To keep the database and inspect it yourself, pass a file name:
+
+```bash
+.venv/bin/python docs/examples/demo.py my-test.db
+```
+
+## 2. Fetch prices from Yahoo
+
+```bash
+.venv/bin/python - <<'PY'
+from datetime import date, timedelta
+from aexapp.datasource import YahooDataSource
+
+source = YahooDataSource()
+for row in source.fetch_daily("ASML.AS", date.today() - timedelta(days=7), date.today()):
+    print(row.date, row.close, row.volume)
+PY
+```
+
+Expected: one line per trading day. Try `^AEX` (the index; volume is `0`) and `ARGX.BR`.
+
+## 3. Check the typed errors
+
+Unknown ticker:
+
+```bash
+.venv/bin/python - <<'PY'
+from datetime import date, timedelta
+from aexapp.datasource import YahooDataSource, DataSourceError
+
+try:
+    YahooDataSource().fetch_daily("NOPE123.AS", date.today() - timedelta(days=7), date.today())
+except DataSourceError as exc:
+    print(type(exc).__name__, "-", exc)
+PY
+```
+
+Expected: `EmptyResultError`.
+
+No network: disconnect from the internet (or turn off Wi-Fi), then run check 2 again. Expected: `SourceUnavailableError`, never a raw library exception. Note that the script in check 2 does not catch it, so you will see the error printed as a traceback ending in `SourceUnavailableError`.
+
+## 4. Store prices and read them back
+
+```bash
+.venv/bin/python - <<'PY'
+from datetime import date, timedelta
+from pathlib import Path
+from aexapp.datasource import YahooDataSource
+from aexapp.instruments import load_instruments
+from aexapp.repository import PriceRepository
+
+repo = PriceRepository.at_path(Path("try.db"))
+repo.upsert_instruments(load_instruments())
+rows = YahooDataSource().fetch_daily("ASML.AS", date.today() - timedelta(days=30), date.today())
+repo.upsert_prices(rows)
+print("stored:", len(repo.get_prices(["ASML.AS"])))
+print("last date:", repo.get_last_date("ASML.AS"))
+
+repo.upsert_prices(rows)   # same rows again
+print("after storing again:", len(repo.get_prices(["ASML.AS"])))   # unchanged: no duplicates
+
+start = date.today() - timedelta(days=7)
+print("last week:", [r.date.isoformat() for r in repo.get_prices(["ASML.AS"], start=start)])
+repo.close()
+PY
+```
+
+Expected: the two counts are equal, and the date range query returns only the last week. Run the script a second time: the numbers stay the same, because `try.db` persists. Delete `try.db` to start over.
+
+## 5. Look inside the database
+
+The database is a normal SQLite file. With Python only:
+
+```bash
+.venv/bin/python - <<'PY'
+import sqlite3
+con = sqlite3.connect("try.db")
+print(con.execute("select count(*) from instruments").fetchone())
+print(con.execute("select count(*) from prices_daily").fetchone())
+for row in con.execute(
+    "select i.symbol, p.date, p.close from prices_daily p "
+    "join instruments i on i.id = p.instrument_id order by p.date desc limit 3"
+):
+    print(row)
+PY
+```
+
+(This is a manual check only; the app itself never writes SQL outside the repository package.) If you have the `sqlite3` command or a tool such as DB Browser for SQLite, open `try.db` there instead.
+
+## 6. Change the instrument list
+
+The bundled list is [src/aexapp/data/instruments.csv](../src/aexapp/data/instruments.csv): `symbol,name,type,currency`, where `type` is `index` or `stock`.
+
+1. Copy it to `my-list.csv` and add or remove a line.
+2. Load it:
+
+   ```bash
+   .venv/bin/python -c "
+   from pathlib import Path
+   from aexapp.instruments import load_instruments
+   print(len(load_instruments(Path('my-list.csv'))))"
+   ```
+
+3. Break it on purpose (for example set a `type` to `fund`, repeat a symbol, or leave a name empty). Expected: `InstrumentFileError` with the line number and the reason.
+
+Note: the bundled stock list is my best knowledge of the AEX composition and is not verified against Euronext. Compare it with the official list.
+
+## 7. Where the real database goes
+
+When you create `PriceRepository()` without a path, the file is created in the per-user data folder:
+
+| System | Location |
+|---|---|
+| Windows | `%APPDATA%\AexApp\prices.db` |
+| Linux / macOS | `$XDG_DATA_HOME/AexApp/prices.db`, usually `~/.local/share/AexApp/prices.db` |
+
+```bash
+.venv/bin/python -c "from aexapp.repository import default_db_path; print(default_db_path())"
+```
+
+This only prints the path. The examples above avoid writing there.
+
+## Known behaviours to be aware of
+
+- The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.
+- Yahoo sometimes skips a day for a symbol (for example `^AEX` on 2026-12-22). This is a data gap, not a bug in the app.
+- The index has volume `0`, not empty.
+- `ARGX.BR` is argenx's Brussels listing, because Yahoo has no `ARGX.AS`.
+- Yahoo is unofficial, can break without notice, and may rate limit you if you run the checks many times in a row (`RateLimitedError`). Wait a few minutes and retry.
