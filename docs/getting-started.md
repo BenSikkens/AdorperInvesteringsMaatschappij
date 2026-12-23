@@ -33,7 +33,7 @@ In the commands below, replace `.venv/bin/python` with `.venv\Scripts\python` on
 .venv/bin/python -m pytest
 ```
 
-Expected: all tests pass (40 at the time of writing). Useful variants:
+Expected: all tests pass. Useful variants:
 
 ```bash
 .venv/bin/python -m pytest -v                       # one line per test

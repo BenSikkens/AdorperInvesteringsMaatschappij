@@ -26,6 +26,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.datasource` | `DataSource` interface, `YahooDataSource`, errors (`EmptyResultError`, `RateLimitedError`, `SourceUnavailableError`) |
 | `aexapp.repository` | `PriceRepository`, models, default database path |
 | `aexapp.instruments` | Loads the instrument list from CSV |
+| `aexapp.history` | `load_history`: downloads full history for every instrument, with progress and a failure report (`python -m aexapp.history`) |
 | `aexapp.data` | Bundled data files (`instruments.csv`) |
 | `aexapp.ui` | Reserved for the desktop UI |
 

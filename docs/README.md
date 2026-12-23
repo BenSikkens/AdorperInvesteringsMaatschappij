@@ -16,3 +16,4 @@ There is no user interface yet. The data layer is built and can be tested from P
 - **Instrument list** (task 8): the AEX index and its stocks, read from a CSV file.
 - **Yahoo data source** (task 7): daily prices from Yahoo Finance, with typed errors.
 - **Price repository** (task 6): SQLite storage of instruments and daily prices.
+- **Initial history load** (task 9): `python -m aexapp.history` downloads the full history of every instrument.

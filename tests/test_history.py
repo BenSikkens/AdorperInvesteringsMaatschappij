@@ -1,0 +1,163 @@
+"""Tests for the initial history load, using a fake data source (no network)."""
+
+from datetime import date
+
+import pytest
+
+from aexapp.datasource import (
+    DataSource,
+    EmptyResultError,
+    RateLimitedError,
+    SourceUnavailableError,
+)
+from aexapp.history import (
+    EARLIEST_DATE,
+    InstrumentResult,
+    format_report,
+    load_history,
+    main,
+)
+from aexapp.repository import Instrument, PriceRepository, PriceRow
+
+INSTRUMENTS = [
+    Instrument("^AEX", "AEX Index", "index"),
+    Instrument("ASML.AS", "ASML Holding"),
+    Instrument("SHELL.AS", "Shell"),
+]
+
+
+class FakeSource(DataSource):
+    """A data source returning canned rows, or raising canned errors per symbol."""
+
+    name = "fake"
+
+    def __init__(self, errors=None):
+        """Remember which symbols should fail and start recording calls."""
+        self.errors = errors or {}
+        self.calls = []
+
+    def fetch_daily(self, symbol, start, end):
+        """Record the call, then raise the symbol's error or return three days."""
+        self.calls.append((symbol, start, end))
+        if symbol in self.errors:
+            raise self.errors[symbol]
+        return [
+            PriceRow(symbol, date(2026, 1, d), 1.0, 2.0, 0.5, 1.5, 1.5, 10) for d in (5, 6, 7)
+        ]
+
+
+@pytest.fixture
+def repo(tmp_path):
+    """Provide an empty repository on a temporary file."""
+    repository = PriceRepository.at_path(tmp_path / "h.db")
+    yield repository
+    repository.close()
+
+
+def run(source, repo, **kwargs):
+    """Call :func:`load_history` without real pauses."""
+    kwargs.setdefault("sleep", lambda s: None)
+    return load_history(source, repo, INSTRUMENTS, **kwargs)
+
+
+def test_fetches_each_instrument_once_for_full_history(repo):
+    """Make exactly one request per instrument, from the earliest date to today."""
+    source = FakeSource()
+    run(source, repo, end=date(2026, 2, 1))
+    assert source.calls == [(i.symbol, EARLIEST_DATE, date(2026, 2, 1)) for i in INSTRUMENTS]
+
+
+def test_end_defaults_to_today(repo):
+    """Use today as the end date when none is given."""
+    source = FakeSource()
+    run(source, repo)
+    assert {call[2] for call in source.calls} == {date.today()}
+
+
+def test_stores_instruments_and_prices_through_the_repository(repo):
+    """Persist the instruments and all their rows."""
+    report = run(FakeSource(), repo)
+    assert {i.symbol for i in repo.get_instruments()} == {i.symbol for i in INSTRUMENTS}
+    for instrument in INSTRUMENTS:
+        assert len(repo.get_prices([instrument.symbol])) == 3
+    assert report.total_rows == 9
+    assert not report.failed
+
+
+def test_progress_is_reported_per_instrument(repo):
+    """Call the callback before and after every instrument with running counts."""
+    events = []
+    run(FakeSource(), repo, progress=lambda *args: events.append(args))
+    assert [(d, t, s, r is None) for d, t, s, r in events] == [
+        (0, 3, "^AEX", True),
+        (1, 3, "^AEX", False),
+        (1, 3, "ASML.AS", True),
+        (2, 3, "ASML.AS", False),
+        (2, 3, "SHELL.AS", True),
+        (3, 3, "SHELL.AS", False),
+    ]
+    assert events[1][3] == InstrumentResult("^AEX", rows=3)
+
+
+def test_a_failure_does_not_stop_the_others(repo):
+    """Keep loading after one instrument fails and list the failure."""
+    source = FakeSource({"ASML.AS": RateLimitedError("slow down")})
+    report = run(source, repo)
+    assert [c[0] for c in source.calls] == ["^AEX", "ASML.AS", "SHELL.AS"]
+    assert [r.symbol for r in report.succeeded] == ["^AEX", "SHELL.AS"]
+    assert [r.symbol for r in report.failed] == ["ASML.AS"]
+    assert report.failed[0].error == "RateLimitedError: slow down"
+    assert repo.get_prices(["ASML.AS"]) == []
+    assert len(repo.get_prices(["SHELL.AS"])) == 3
+
+
+def test_all_failure_kinds_are_collected(repo):
+    """Collect every failure, whatever its type, in load order."""
+    source = FakeSource(
+        {"^AEX": EmptyResultError("none"), "SHELL.AS": SourceUnavailableError("down")}
+    )
+    report = run(source, repo)
+    assert [(r.symbol, r.error.split(":")[0]) for r in report.failed] == [
+        ("^AEX", "EmptyResultError"),
+        ("SHELL.AS", "SourceUnavailableError"),
+    ]
+
+
+def test_pause_between_requests_but_not_before_the_first(repo):
+    """Wait between instruments only."""
+    waits = []
+    run(FakeSource(), repo, pause=0.5, sleep=waits.append)
+    assert waits == [0.5, 0.5]
+
+
+def test_running_again_creates_no_duplicates(repo):
+    """Load twice and still hold one row per day."""
+    run(FakeSource(), repo)
+    run(FakeSource(), repo)
+    assert len(repo.get_prices(["ASML.AS"])) == 3
+
+
+def test_format_report_lists_failures(repo):
+    """Show counts and each failed symbol with its reason."""
+    report = run(FakeSource({"ASML.AS": EmptyResultError("none")}), repo)
+    text = format_report(report)
+    assert "Loaded 2 of 3 instruments, 6 daily rows." in text
+    assert "1 failed:" in text
+    assert "ASML.AS: EmptyResultError: none" in text
+
+
+def test_main_returns_exit_code(monkeypatch, tmp_path, capsys):
+    """Return 1 and print progress when an instrument fails."""
+    csv = tmp_path / "i.csv"
+    csv.write_text(
+        "symbol,name,type,currency\nASML.AS,ASML,stock,EUR\nBAD.AS,Bad,stock,EUR\n",
+        encoding="utf-8",
+    )
+    fake = FakeSource({"BAD.AS": EmptyResultError("none")})
+    monkeypatch.setattr("aexapp.history.YahooDataSource", lambda: fake)
+    code = main(["--db", str(tmp_path / "m.db"), "--instruments", str(csv)])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "[1/2] ASML.AS ... 3 days" in out
+    assert "[2/2] BAD.AS ... FAILED" in out
+    assert "Loaded 1 of 2" in out

@@ -134,6 +134,18 @@ When you create `PriceRepository()` without a path, the file is created in the p
 
 This only prints the path. The examples above avoid writing there.
 
+## 8. Load the full history
+
+Download everything available for every instrument (about 140,000 rows, around 15 seconds):
+
+```bash
+.venv/bin/python -m aexapp.history --db full.db
+```
+
+Expected: a line per instrument, such as `[1/26] ^AEX ... 8727 days`, and a final `Loaded 26 of 26 instruments, ... daily rows.` Failures are listed at the end and the exit code is 1; one failing instrument does not stop the others. Run it a second time: the row total stays the same, because rows are upserted.
+
+Options: `--db FILE` (default is the per-user data folder in check 7) and `--instruments FILE` (a CSV as in check 6). Try a small CSV with one bad ticker such as `BAD.AS` to see a failure reported.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.
