@@ -224,6 +224,32 @@ AEXAPP_LOG_LEVEL=DEBUG .venv/bin/python -m aexapp.history --update
 
 The command prints the log file path at the end. What is logged: every failed Yahoo request (symbol, date range, the original library error), every failed or skipped instrument, repository errors with the full traceback, unexpected crashes of the background update, and uncaught exceptions. What the user sees never contains these details, only messages such as `Data source unavailable (...)` or `Details are in the log file.`
 
+## 12. Settings
+
+Run the settings demo:
+
+```bash
+.venv/bin/python scripts/examples/settings_demo.py
+```
+
+It stores a watchlist, "restarts" and reads it back, damages the file on purpose (the app starts with defaults and keeps the damaged file as `settings.json.corrupt`), and shows that an impossible save returns `False` instead of crashing. The log lines for the last two steps are printed at the end.
+
+By hand, the real file is `settings.json` in the same per-user data folder as the database (see check 7). It is plain JSON you can open in any editor:
+
+```bash
+.venv/bin/python - <<'PY'
+from aexapp.settings import Settings
+
+settings = Settings()                       # the real file
+print("saved watchlist:", settings.watchlist)  # None until a choice is made
+settings.set_watchlist(["^AEX", "ASML.AS"])
+print("after save:", Settings().watchlist)     # read again from disk
+settings.reset("watchlist")                    # back to the default
+PY
+```
+
+Try editing the file to something invalid (for example delete a closing brace) and run the script again: it prints `None`, and `settings.json.corrupt` appears next to the original.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.

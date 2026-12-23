@@ -21,3 +21,4 @@ There is no user interface yet. The data layer is built and can be tested from P
 - **Incremental update** (task 10): `python -m aexapp.history --update` fetches only the days missing since the last stored day, and a progress dialog runs it in a background thread.
 - **Offline and failure behaviour** (task 11): `refresh()` never raises; the app keeps its stored data and a banner says "Data source unavailable" with the date of the last successful update.
 - **Logging** (task 34): everything the data layer does or fails at is written to `aexapp.log` in the per-user data folder; the UI shows only plain-language messages.
+- **Settings store** (task 35): preferences such as the watchlist selection are kept as JSON in the per-user data folder and survive restarts and reinstalls; a damaged file never stops the app.

@@ -1,0 +1,146 @@
+"""User preferences stored as JSON in the per-user data folder.
+
+The file (``settings.json``, see :func:`aexapp.paths.app_data_dir`) lives
+outside the program folder, so settings survive upgrades and reinstalls.
+
+The store never raises because of the file. A missing file gives the
+defaults; a damaged file is moved aside to ``settings.json.corrupt`` (so
+nothing is lost), logged, and replaced by the defaults. A failed save is
+logged and reported through the return value.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from aexapp.paths import default_settings_path
+
+log = logging.getLogger(__name__)
+
+#: Values used when a key was never set. ``None`` means "no choice made yet".
+DEFAULTS: dict[str, Any] = {
+    "watchlist": None,
+}
+
+WATCHLIST = "watchlist"
+
+
+class Settings:
+    """Key-value preferences persisted to a JSON file.
+
+    Values must be JSON-serialisable. Every :meth:`set` is saved at once, with
+    an atomic write so a crash cannot leave a half-written file.
+
+    :param path: Settings file; defaults to ``settings.json`` in the per-user
+        data folder. A missing or damaged file gives the defaults.
+    """
+
+    def __init__(self, path: Path | None = None) -> None:
+        """Load the settings file, falling back to defaults when unusable."""
+        self.path = Path(path) if path else default_settings_path()
+        self._values: dict[str, Any] = self._load()
+
+    def get(self, key: str, default: Any = None) -> Any:
+        """Return a setting.
+
+        :param key: Setting name.
+        :param default: Returned when the key is unset and has no built-in default.
+        :returns: The stored value, else the built-in default, else ``default``.
+        """
+        if key in self._values:
+            return self._values[key]
+        return DEFAULTS.get(key, default)
+
+    def set(self, key: str, value: Any) -> bool:
+        """Change a setting and save the file.
+
+        :param key: Setting name.
+        :param value: A JSON-serialisable value.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed
+            (the new value still applies until the app closes).
+        """
+        self._values[key] = value
+        return self._save()
+
+    def reset(self, key: str) -> bool:
+        """Forget a setting so its default applies again, and save.
+
+        :param key: Setting name; unknown keys are ignored.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed.
+        """
+        self._values.pop(key, None)
+        return self._save()
+
+    @property
+    def watchlist(self) -> list[str] | None:
+        """Symbols the user chose to watch, or ``None`` if no choice was made yet."""
+        value = self.get(WATCHLIST)
+        if value is None:
+            return None
+        if isinstance(value, list) and all(isinstance(s, str) for s in value):
+            return list(value)
+        log.warning("Ignoring invalid watchlist setting: %r", value)
+        return None
+
+    def set_watchlist(self, symbols: Sequence[str]) -> bool:
+        """Store the watchlist selection (order and duplicates: first occurrence kept).
+
+        :param symbols: Tickers to watch, in display order.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed.
+        """
+        return self.set(WATCHLIST, list(dict.fromkeys(symbols)))
+
+    def _load(self) -> dict[str, Any]:
+        """Read the file, tolerating a missing, unreadable or damaged one."""
+        try:
+            text = self.path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            log.debug("No settings file at %s; using defaults", self.path)
+            return {}
+        except UnicodeDecodeError as exc:
+            self._set_aside(exc)
+            return {}
+        except OSError:
+            log.exception("Could not read settings file %s; using defaults", self.path)
+            return {}
+        try:
+            data = json.loads(text)
+            if not isinstance(data, dict):
+                raise ValueError(f"expected a JSON object, found {type(data).__name__}")
+        except ValueError as exc:
+            self._set_aside(exc)
+            return {}
+        return data
+
+    def _set_aside(self, reason: Exception) -> None:
+        """Move a damaged file out of the way so it is not overwritten blindly."""
+        aside = self.path.with_name(self.path.name + ".corrupt")
+        try:
+            os.replace(self.path, aside)
+            where = f"moved to {aside}"
+        except OSError:
+            where = "could not be moved aside"
+        log.warning(
+            "Settings file %s is damaged (%s) and %s; using defaults", self.path, reason, where
+        )
+
+    def _save(self) -> bool:
+        """Write the file atomically; log and report failure instead of raising."""
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(json.dumps(self._values, indent=2, sort_keys=True), encoding="utf-8")
+            os.replace(tmp, self.path)
+        except (OSError, TypeError, ValueError):
+            log.exception("Could not save settings to %s", self.path)
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            return False
+        return True
