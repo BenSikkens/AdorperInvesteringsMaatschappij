@@ -18,3 +18,4 @@ There is no user interface yet. The data layer is built and can be tested from P
 - **Price repository** (task 6): SQLite storage of instruments and daily prices.
 - **Initial history load** (task 9): `python -m aexapp.history` downloads the full history of every instrument.
 - **Incremental update** (task 10): `python -m aexapp.history --update` fetches only the days missing since the last stored day, and a progress dialog runs it in a background thread.
+- **Offline and failure behaviour** (task 11): `refresh()` never raises; the app keeps its stored data and a banner says "Data source unavailable" with the date of the last successful update.

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from sqlalchemy import (
@@ -58,6 +58,15 @@ prices_daily = Table(
     Column("adj_close", Float, nullable=False),
     Column("volume", BigInteger, nullable=True),
 )
+
+meta = Table(
+    "meta",
+    metadata,
+    Column("key", String(64), primary_key=True),
+    Column("value", String(255), nullable=False),
+)
+
+_LAST_UPDATE_KEY = "last_successful_update"
 
 _PRICE_FIELDS = ("open", "high", "low", "close", "adj_close", "volume")
 
@@ -237,6 +246,43 @@ class PriceRepository:
         )
         with self._engine.connect() as conn:
             return conn.execute(stmt).scalar()
+
+    def get_latest_date(self) -> date | None:
+        """Return the latest trading day stored for any instrument.
+
+        :returns: The latest date, or ``None`` if no prices are stored.
+        """
+        with self._engine.connect() as conn:
+            return conn.execute(select(func.max(prices_daily.c.date))).scalar()
+
+    def record_update(self, when: datetime | None = None) -> None:
+        """Remember that a data update finished successfully.
+
+        :param when: Time of the update; defaults to now. Stored in UTC.
+        """
+        when = (when or datetime.now(UTC)).astimezone(UTC)
+        values = {"key": _LAST_UPDATE_KEY, "value": when.isoformat()}
+        with self._engine.begin() as conn:
+            exists = conn.execute(
+                select(meta.c.key).where(meta.c.key == _LAST_UPDATE_KEY)
+            ).first()
+            if exists:
+                conn.execute(
+                    update(meta).where(meta.c.key == _LAST_UPDATE_KEY).values(value=values["value"])
+                )
+            else:
+                conn.execute(insert(meta), values)
+
+    def get_last_update(self) -> datetime | None:
+        """Return when the last successful update finished.
+
+        :returns: A timezone-aware UTC time, or ``None`` if none was recorded.
+        """
+        with self._engine.connect() as conn:
+            value = conn.execute(
+                select(meta.c.value).where(meta.c.key == _LAST_UPDATE_KEY)
+            ).scalar()
+        return datetime.fromisoformat(value) if value else None
 
     @staticmethod
     def _instrument_ids(conn, symbols: Iterable[str]) -> dict[str, int]:

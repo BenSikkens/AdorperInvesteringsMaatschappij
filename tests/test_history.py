@@ -261,3 +261,26 @@ def test_update_failure_does_not_stop_others(repo):
     report = update_history(source, repo, INSTRUMENTS, end=date(2026, 1, 9), sleep=lambda s: None)
     assert [r.symbol for r in report.failed] == ["ASML.AS"]
     assert len(report.succeeded) == 2
+
+
+def test_give_up_after_repeated_unavailable_errors(repo):
+    """Skip the remaining instruments after N unavailable errors in a row."""
+    source = FakeSource({i.symbol: SourceUnavailableError("down") for i in INSTRUMENTS})
+    report = update_history(
+        source, repo, INSTRUMENTS, give_up_after=2, end=date(2026, 1, 9), sleep=lambda s: None
+    )
+    assert [c[0] for c in source.calls] == ["^AEX", "ASML.AS"]
+    assert [r.symbol for r in report.failed] == ["^AEX", "ASML.AS", "SHELL.AS"]
+    assert report.failed[-1].error_type == "SourceUnavailableError"
+    assert "skipped" in report.failed[-1].error
+
+
+def test_give_up_counts_only_consecutive_unavailable_errors(repo):
+    """Reset the count after a success or a different kind of failure."""
+    source = FakeSource(
+        {"^AEX": SourceUnavailableError("down"), "ASML.AS": EmptyResultError("none")}
+    )
+    update_history(
+        source, repo, INSTRUMENTS, give_up_after=2, end=date(2026, 1, 9), sleep=lambda s: None
+    )
+    assert [c[0] for c in source.calls] == ["^AEX", "ASML.AS", "SHELL.AS"]

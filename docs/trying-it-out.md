@@ -178,6 +178,22 @@ An instrument with nothing stored gets its full history. A weekend or holiday wi
 
 A progress bar window appears and fills per instrument while a background thread downloads. The script prints how many 100 ms clock ticks the UI thread handled during the update; a high number shows the window stayed responsive. Without a display, run it with `QT_QPA_PLATFORM=offscreen`: the window is invisible but the output is the same.
 
+## 10. Start without internet
+
+Run the offline demo:
+
+```bash
+.venv/bin/python scripts/examples/offline_demo.py
+```
+
+1. An online update succeeds and records the time of the last successful update.
+2. A start with no internet (simulated) still reads the stored data. The message is `Data source unavailable (no connection or the service is down). Showing stored data up to ... Last successful update: ...`. After three failed instruments in a row the rest are skipped, so an offline start does not wait for a timeout on every instrument.
+3. A first start offline with nothing stored says `No prices are stored yet; connect to the internet to download them.`
+
+To try it for real, run `python -m aexapp.history --db full.db --update` from check 8 with Wi-Fi switched off: it prints a failure per instrument, then the summary. The stored prices in `full.db` are not touched.
+
+Other messages you may see: `too many requests; try again in a few minutes` when Yahoo rate limits, `N of M instruments could not be updated (...)` when only some fail, and `The update failed unexpectedly (...) Details are in the log.` for any other error. The unexpected-error case is logged with the `aexapp.refresh` logger.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.

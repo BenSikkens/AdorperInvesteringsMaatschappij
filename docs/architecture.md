@@ -27,8 +27,9 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.repository` | `PriceRepository`, models, default database path |
 | `aexapp.instruments` | Loads the instrument list from CSV |
 | `aexapp.history` | `load_history` (full history) and `update_history` (only days missing since the last stored day), both with progress and a failure report; `python -m aexapp.history [--update]` |
+| `aexapp.refresh` | `refresh()`: runs the update and turns every outcome (including a crash) into a `RefreshResult` with a plain-language message; never raises |
 | `aexapp.data` | Bundled data files (`instruments.csv`) |
-| `aexapp.ui` | Desktop UI. So far: `update_dialog` (progress bar, update runs in a `QThread`). It is handed a callable and does not import the database or provider |
+| `aexapp.ui` | Desktop UI. So far: `update_dialog` (progress bar, update runs in a `QThread`) and `status_banner` (shows the refresh message when data is not up to date). It is handed a callable and does not import the database or provider |
 
 ## Rules
 
@@ -48,6 +49,13 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | name | text | |
 | type | text | `index` or `stock` |
 | currency | text | such as `EUR` |
+
+`meta`
+
+| Column | Type | Notes |
+|---|---|---|
+| key | text | primary key; currently only `last_successful_update` |
+| value | text | ISO timestamp (UTC) of the last fully successful update |
 
 `prices_daily`
 
@@ -70,3 +78,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 ## Updating on app start
 
 `update_history` asks each instrument's source for `[last stored day, today]`, not for the day after. The last stored day can have been saved before the market closed, so it is fetched again and replaced. Empty answers for an instrument that already has data mean "nothing new" and are not failures. The UI wraps the call in `UpdateProgressDialog`, which runs it on a worker thread so the window stays responsive.
+
+## Offline and failure behaviour
+
+`refresh()` wraps `update_history` and never lets an error reach the UI as an exception. Outcomes: `OK` (recorded as the last successful update), `PARTIAL` (some instruments failed), `UNAVAILABLE` (every instrument failed; the message names the likely reason) and `ERROR` (an unexpected exception, also written to the log). After three consecutive `SourceUnavailableError` results the remaining instruments are skipped, so an offline start is fast. Stored prices are never changed by a failed update, so the app always opens with its stored data.

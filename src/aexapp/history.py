@@ -44,12 +44,15 @@ class InstrumentResult:
     :param new_rows: How many of those were days not stored before.
     :param error: ``None`` on success, otherwise a short message such as
         ``"EmptyResultError: no prices"``.
+    :param error_type: Class name of the error (such as ``"RateLimitedError"``),
+        or ``None`` on success.
     """
 
     symbol: str
     rows: int = 0
     new_rows: int = 0
     error: str | None = None
+    error_type: str | None = None
 
     @property
     def ok(self) -> bool:
@@ -103,6 +106,7 @@ def load_history(
     progress: ProgressCallback | None = None,
     pause: float = DEFAULT_PAUSE_SECONDS,
     sleep: Callable[[float], None] = time.sleep,
+    give_up_after: int | None = None,
 ) -> LoadReport:
     """Download and store the full history of each instrument.
 
@@ -117,10 +121,15 @@ def load_history(
     :param end: Last day to ask for; defaults to today.
     :param progress: Optional callback, see :data:`ProgressCallback`.
     :param pause: Seconds to wait between requests.
+    :param give_up_after: Stop contacting the source after this many
+        ``SourceUnavailableError`` results in a row; the remaining instruments
+        are reported as skipped. ``None`` always tries every instrument.
     :param sleep: Function used to wait; tests pass a stub.
     :returns: A :class:`LoadReport` listing successes and failures.
     """
-    return _run(source, repo, instruments, lambda last: start, end, progress, pause, sleep)
+    return _run(
+        source, repo, instruments, lambda last: start, end, progress, pause, sleep, give_up_after
+    )
 
 
 def update_history(
@@ -132,6 +141,7 @@ def update_history(
     progress: ProgressCallback | None = None,
     pause: float = DEFAULT_PAUSE_SECONDS,
     sleep: Callable[[float], None] = time.sleep,
+    give_up_after: int | None = None,
 ) -> LoadReport:
     """Fetch only the days missing since each instrument's last stored day.
 
@@ -148,13 +158,16 @@ def update_history(
     :param end: Last day to ask for; defaults to today.
     :param progress: Optional callback, see :data:`ProgressCallback`.
     :param pause: Seconds to wait between requests.
+    :param give_up_after: Stop contacting the source after this many
+        ``SourceUnavailableError`` results in a row; the remaining instruments
+        are reported as skipped. ``None`` always tries every instrument.
     :param sleep: Function used to wait; tests pass a stub.
     :returns: A :class:`LoadReport`; ``new_rows`` counts days not stored before.
     """
     def start_for(last: date | None) -> date:
         return last or EARLIEST_DATE
 
-    return _run(source, repo, instruments, start_for, end, progress, pause, sleep)
+    return _run(source, repo, instruments, start_for, end, progress, pause, sleep, give_up_after)
 
 
 def _run(
@@ -166,6 +179,7 @@ def _run(
     progress: ProgressCallback | None,
     pause: float,
     sleep: Callable[[float], None],
+    give_up_after: int | None = None,
 ) -> LoadReport:
     """Fetch and store each instrument, collecting per-instrument results.
 
@@ -176,10 +190,21 @@ def _run(
     total = len(instruments)
     repo.upsert_instruments(instruments)
     results: list[InstrumentResult] = []
+    unavailable_in_a_row = 0
     for done, instrument in enumerate(instruments):
         symbol = instrument.symbol
         if progress:
             progress(done, total, symbol, None)
+        if give_up_after and unavailable_in_a_row >= give_up_after:
+            result = InstrumentResult(
+                symbol,
+                error="SourceUnavailableError: skipped, data source unavailable",
+                error_type="SourceUnavailableError",
+            )
+            results.append(result)
+            if progress:
+                progress(done + 1, total, symbol, result)
+            continue
         if done and pause:
             sleep(pause)
         last = repo.get_last_date(symbol)
@@ -198,7 +223,12 @@ def _run(
             new = sum(1 for r in rows if last is None or r.date > last)
             result = InstrumentResult(symbol, rows=len(rows), new_rows=new)
         except DataSourceError as exc:
-            result = InstrumentResult(symbol, error=f"{type(exc).__name__}: {exc}")
+            result = InstrumentResult(
+                symbol, error=f"{type(exc).__name__}: {exc}", error_type=type(exc).__name__
+            )
+        unavailable_in_a_row = (
+            unavailable_in_a_row + 1 if result.error_type == "SourceUnavailableError" else 0
+        )
         results.append(result)
         if progress:
             progress(done + 1, total, symbol, result)

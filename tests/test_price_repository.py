@@ -1,6 +1,6 @@
 """Tests for the SQLAlchemy-backed :class:`PriceRepository`."""
 
-from datetime import date
+from datetime import UTC, date
 
 import pytest
 from sqlalchemy import inspect
@@ -36,7 +36,7 @@ def row(symbol="ASML.AS", day=date(2026, 1, 5), close=100.0, volume=10):
 def test_schema_matches_design(repo):
     """Create both tables with the designed columns and primary key."""
     inspector = inspect(repo._engine)
-    assert set(inspector.get_table_names()) == {"instruments", "prices_daily"}
+    assert set(inspector.get_table_names()) == {"instruments", "prices_daily", "meta"}
     assert [c["name"] for c in inspector.get_columns("instruments")] == [
         "id", "symbol", "name", "type", "currency",
     ]
@@ -133,3 +133,19 @@ def test_default_constructor_creates_file_in_data_dir(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     PriceRepository().close()
     assert (tmp_path / "AexApp" / "prices.db").is_file()
+
+
+def test_latest_date_and_last_update(repo):
+    """Report the newest stored day and the time of the last recorded update."""
+    from datetime import datetime
+
+    assert repo.get_latest_date() is None
+    assert repo.get_last_update() is None
+    repo.upsert_prices([row(day=date(2026, 1, 5)), row("^AEX", date(2026, 1, 9))])
+    assert repo.get_latest_date() == date(2026, 1, 9)
+    first = datetime(2026, 1, 9, 18, 0, tzinfo=UTC)
+    repo.record_update(first)
+    assert repo.get_last_update() == first
+    second = datetime(2026, 1, 10, 8, 30, tzinfo=UTC)
+    repo.record_update(second)
+    assert repo.get_last_update() == second
