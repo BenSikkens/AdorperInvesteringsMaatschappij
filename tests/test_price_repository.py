@@ -1,5 +1,6 @@
 """Tests for the SQLAlchemy-backed :class:`PriceRepository`."""
 
+import sys
 from datetime import UTC, date
 
 import pytest
@@ -171,9 +172,25 @@ def test_latest_date_and_last_update(repo):
     assert repo.get_last_update() == second
 
 
-@pytest.mark.parametrize("folder", ["with space", "Application Support", "odd#name?x%20y"])
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "with space",
+        "Application Support",
+        "odd#name%20y&z=1",
+        pytest.param(
+            "what?now",
+            marks=pytest.mark.skipif(
+                sys.platform == "win32", reason="'?' is not allowed in Windows file names"
+            ),
+        ),
+    ],
+)
 def test_database_path_with_unusual_characters(tmp_path, folder):
-    """Open a database in folders with spaces and URL-special characters."""
+    """Open a database in folders with spaces and URL-special characters.
+
+    Only characters that are legal in file names on the running system are used.
+    """
     repository = PriceRepository.at_path(tmp_path / folder / "prices.db")
     repository.upsert_instruments([Instrument("A.AS", "A")])
     assert (tmp_path / folder / "prices.db").is_file()
