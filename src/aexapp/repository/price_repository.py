@@ -1,0 +1,285 @@
+"""SQLAlchemy Core implementation of the price storage.
+
+This is the only module in the app that contains database code. It uses
+portable constructs only (no SQLite-specific SQL), so the database can be
+replaced by Postgres or TimescaleDB by changing the connection URL.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Iterable, Sequence
+from datetime import date
+from pathlib import Path
+
+from sqlalchemy import (
+    BigInteger,
+    Column,
+    Date,
+    Float,
+    ForeignKey,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    bindparam,
+    create_engine,
+    func,
+    insert,
+    select,
+    update,
+)
+from sqlalchemy.engine import Engine
+
+from aexapp.repository.models import Instrument, PriceRow
+from aexapp.repository.paths import default_db_path
+
+metadata = MetaData()
+
+instruments = Table(
+    "instruments",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("symbol", String(32), nullable=False, unique=True),
+    Column("name", String(128), nullable=False),
+    Column("type", String(16), nullable=False),
+    Column("currency", String(8), nullable=False),
+)
+
+prices_daily = Table(
+    "prices_daily",
+    metadata,
+    Column("instrument_id", Integer, ForeignKey("instruments.id"), primary_key=True),
+    Column("date", Date, primary_key=True),
+    Column("open", Float, nullable=False),
+    Column("high", Float, nullable=False),
+    Column("low", Float, nullable=False),
+    Column("close", Float, nullable=False),
+    Column("adj_close", Float, nullable=False),
+    Column("volume", BigInteger, nullable=True),
+)
+
+_PRICE_FIELDS = ("open", "high", "low", "close", "adj_close", "volume")
+
+
+class UnknownInstrumentError(LookupError):
+    """Raised when prices refer to a symbol that is not in ``instruments``."""
+
+
+class PriceRepository:
+    """Store and query instruments and daily prices.
+
+    All database access in the app goes through this class.
+
+    :param url: SQLAlchemy database URL. When omitted, a SQLite file in the
+        per-user data directory is used (``%APPDATA%`` on Windows).
+    """
+
+    def __init__(self, url: str | None = None) -> None:
+        """Create the engine and make sure the tables exist."""
+        if url is None:
+            path = default_db_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            url = f"sqlite:///{path}"
+        self._engine: Engine = create_engine(url)
+        metadata.create_all(self._engine)
+
+    @classmethod
+    def at_path(cls, path: Path) -> PriceRepository:
+        """Create a repository backed by a SQLite file at ``path``.
+
+        :param path: Database file; parent directories are created.
+        :returns: A ready repository.
+        """
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return cls(f"sqlite:///{path}")
+
+    def close(self) -> None:
+        """Release the database connections."""
+        self._engine.dispose()
+
+    def upsert_instruments(self, items: Iterable[Instrument]) -> None:
+        """Insert new instruments and update existing ones, matched by symbol.
+
+        :param items: Instruments to store.
+        """
+        items = list(items)
+        with self._engine.begin() as conn:
+            existing = {
+                row.symbol for row in conn.execute(select(instruments.c.symbol))
+            }
+            new = [_instrument_values(i) for i in items if i.symbol not in existing]
+            changed = [_instrument_values(i) for i in items if i.symbol in existing]
+            if new:
+                conn.execute(insert(instruments), new)
+            if changed:
+                conn.execute(
+                    update(instruments)
+                    .where(instruments.c.symbol == bindparam("b_symbol"))
+                    .values(
+                        name=bindparam("name"),
+                        type=bindparam("type"),
+                        currency=bindparam("currency"),
+                    ),
+                    [{**v, "b_symbol": v["symbol"]} for v in changed],
+                )
+
+    def get_instruments(self) -> list[Instrument]:
+        """Return all stored instruments ordered by symbol.
+
+        :returns: List of instruments.
+        """
+        stmt = select(
+            instruments.c.symbol,
+            instruments.c.name,
+            instruments.c.type,
+            instruments.c.currency,
+        ).order_by(instruments.c.symbol)
+        with self._engine.connect() as conn:
+            return [Instrument(*row) for row in conn.execute(stmt)]
+
+    def upsert_prices(self, rows: Iterable[PriceRow]) -> None:
+        """Insert new daily prices and overwrite existing ones.
+
+        A row is identified by ``(symbol, date)``. Storing the same rows
+        again never creates duplicates, and restated values replace old ones.
+
+        :param rows: Price rows to store.
+        :raises UnknownInstrumentError: If a row's symbol is not stored.
+        """
+        by_symbol: dict[str, list[PriceRow]] = defaultdict(list)
+        for row in rows:
+            by_symbol[row.symbol].append(row)
+        if not by_symbol:
+            return
+        with self._engine.begin() as conn:
+            ids = self._instrument_ids(conn, by_symbol)
+            for symbol, symbol_rows in by_symbol.items():
+                instrument_id = ids[symbol]
+                # Last occurrence wins if the input holds a date twice.
+                values = {r.date: _price_values(instrument_id, r) for r in symbol_rows}
+                existing = {
+                    r.date
+                    for r in conn.execute(
+                        select(prices_daily.c.date).where(
+                            prices_daily.c.instrument_id == instrument_id,
+                            prices_daily.c.date >= min(values),
+                            prices_daily.c.date <= max(values),
+                        )
+                    )
+                }
+                new = [v for d, v in values.items() if d not in existing]
+                changed = [
+                    {**v, "b_id": v["instrument_id"], "b_date": v["date"]}
+                    for d, v in values.items()
+                    if d in existing
+                ]
+                if new:
+                    conn.execute(insert(prices_daily), new)
+                if changed:
+                    conn.execute(
+                        update(prices_daily)
+                        .where(
+                            prices_daily.c.instrument_id == bindparam("b_id"),
+                            prices_daily.c.date == bindparam("b_date"),
+                        )
+                        .values({f: bindparam(f) for f in _PRICE_FIELDS}),
+                        changed,
+                    )
+
+    def get_prices(
+        self,
+        symbols: Sequence[str],
+        start: date | None = None,
+        end: date | None = None,
+    ) -> list[PriceRow]:
+        """Return daily prices for the given symbols.
+
+        :param symbols: Tickers to fetch. Unknown symbols give no rows.
+        :param start: First day to include, or ``None`` for no lower bound.
+        :param end: Last day to include, or ``None`` for no upper bound.
+        :returns: Rows ordered by symbol, then date.
+        """
+        if not symbols:
+            return []
+        stmt = (
+            select(
+                instruments.c.symbol,
+                prices_daily.c.date,
+                prices_daily.c.open,
+                prices_daily.c.high,
+                prices_daily.c.low,
+                prices_daily.c.close,
+                prices_daily.c.adj_close,
+                prices_daily.c.volume,
+            )
+            .join(instruments, instruments.c.id == prices_daily.c.instrument_id)
+            .where(instruments.c.symbol.in_(list(symbols)))
+            .order_by(instruments.c.symbol, prices_daily.c.date)
+        )
+        if start is not None:
+            stmt = stmt.where(prices_daily.c.date >= start)
+        if end is not None:
+            stmt = stmt.where(prices_daily.c.date <= end)
+        with self._engine.connect() as conn:
+            return [PriceRow(*row) for row in conn.execute(stmt)]
+
+    def get_last_date(self, symbol: str) -> date | None:
+        """Return the latest stored trading day for a symbol.
+
+        :param symbol: Ticker to look up.
+        :returns: The latest date, or ``None`` if nothing is stored.
+        """
+        stmt = (
+            select(func.max(prices_daily.c.date))
+            .join(instruments, instruments.c.id == prices_daily.c.instrument_id)
+            .where(instruments.c.symbol == symbol)
+        )
+        with self._engine.connect() as conn:
+            return conn.execute(stmt).scalar()
+
+    @staticmethod
+    def _instrument_ids(conn, symbols: Iterable[str]) -> dict[str, int]:
+        """Map symbols to instrument ids.
+
+        :param conn: Open connection.
+        :param symbols: Symbols that must exist.
+        :raises UnknownInstrumentError: If any symbol is missing.
+        """
+        wanted = set(symbols)
+        found = {
+            row.symbol: row.id
+            for row in conn.execute(
+                select(instruments.c.symbol, instruments.c.id).where(
+                    instruments.c.symbol.in_(wanted)
+                )
+            )
+        }
+        missing = wanted - found.keys()
+        if missing:
+            raise UnknownInstrumentError(", ".join(sorted(missing)))
+        return found
+
+
+def _instrument_values(item: Instrument) -> dict:
+    """Convert an :class:`Instrument` to column values."""
+    return {
+        "symbol": item.symbol,
+        "name": item.name,
+        "type": item.type,
+        "currency": item.currency,
+    }
+
+
+def _price_values(instrument_id: int, row: PriceRow) -> dict:
+    """Convert a :class:`PriceRow` to column values for ``prices_daily``."""
+    return {
+        "instrument_id": instrument_id,
+        "date": row.date,
+        "open": row.open,
+        "high": row.high,
+        "low": row.low,
+        "close": row.close,
+        "adj_close": row.adj_close,
+        "volume": row.volume,
+    }

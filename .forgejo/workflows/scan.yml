@@ -1,0 +1,20 @@
+name: scan
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  scan:
+    runs-on: scan
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          trivy fs --format json --output trivy.json .
+          scan-report trivy trivy.json
+      - run: |
+          semgrep scan --config p/default --json --output semgrep.json .
+          scan-report semgrep semgrep.json
+      - run: |
+          gitleaks detect --no-banner --report-format json --report-path gitleaks.json || true
+          scan-report gitleaks gitleaks.json

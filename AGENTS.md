@@ -10,6 +10,11 @@ Layout: `src/aexapp/{datasource,repository,ui}`, tests in `tests/`. Dependencies
 - Test: `.venv/bin/python -m pytest`
 - Lint: `.venv/bin/ruff check .`
 
+## CI
+
+- Forgejo (`.forgejo/workflows/scan.yml`, runner label `scan`): trivy, semgrep and gitleaks, reported to the Pushgateway with `scan-report`.
+- GitHub (`.github/workflows/windows.yml`): the Forgejo repo is mirrored to GitHub, and all Windows compatibility checks run there on `windows-latest`. Add new Windows checks (such as the PyInstaller build) to that workflow.
+
 ## Docstrings
 
 Use pydoc-compatible docstrings (PEP 257) on every module, package, class, function and method, including tests, so `python -m pydoc <module>` gives useful output.

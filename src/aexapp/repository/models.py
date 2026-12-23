@@ -1,0 +1,50 @@
+"""Plain data types exchanged with the repository.
+
+These are independent of SQLAlchemy so that the data source and the UI can
+use them without knowing how prices are stored.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+
+
+@dataclass(frozen=True)
+class Instrument:
+    """A tradable instrument or an index.
+
+    :param symbol: Ticker as used by the data source, such as ``^AEX`` or ``ASML.AS``.
+    :param name: Display name.
+    :param type: Either ``"index"`` or ``"stock"``.
+    :param currency: ISO currency code, such as ``EUR``.
+    """
+
+    symbol: str
+    name: str
+    type: str = "stock"
+    currency: str = "EUR"
+
+
+@dataclass(frozen=True)
+class PriceRow:
+    """One daily price record for an instrument.
+
+    :param symbol: Ticker of the instrument this row belongs to.
+    :param date: Trading day.
+    :param open: Opening price.
+    :param high: Highest price of the day.
+    :param low: Lowest price of the day.
+    :param close: Closing price.
+    :param adj_close: Close adjusted for splits and dividends.
+    :param volume: Traded volume, or ``None`` when the source gives none (indices).
+    """
+
+    symbol: str
+    date: date
+    open: float
+    high: float
+    low: float
+    close: float
+    adj_close: float
+    volume: int | None = None
