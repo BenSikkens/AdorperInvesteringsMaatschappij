@@ -1,10 +1,16 @@
 # AGENTS.md
 
-Personal desktop app that stores and charts daily data for the AEX index and its constituent stocks. It must run on a legacy Windows 10 PC. The project is at the design stage and has no code yet. Full rationale is in [AEX-design-decisions.md](AEX-design-decisions.md); read it before making architecture choices.
+Personal desktop app that stores and charts daily data for the AEX index and its constituent stocks. It must run on a legacy Windows 10 PC. The data layer is built (instrument list, Yahoo data source, SQLite repository, initial history load); there is no UI yet. Task status lives in `backlog/tasks/` (local only, gitignored), and the story list is in [BACKLOG.md](BACKLOG.md). Full rationale is in [AEX-design-decisions.md](AEX-design-decisions.md); read it before making architecture choices.
 
 ## Commands
 
-Layout: `src/aexapp/{datasource,repository,ui}`, tests in `tests/`. Dependencies are pinned in `requirements.txt` (runtime) and `requirements-dev.txt` (runtime plus pytest and ruff); loose ranges live in `pyproject.toml`.
+Layout:
+
+- `src/aexapp/`: `datasource/` (provider interface, Yahoo), `repository/` (SQLite storage), `ui/` (not built yet), `instruments.py` (CSV loader), `history.py` (full history load, also `python -m aexapp.history`), `data/` (bundled `instruments.csv`).
+- `tests/`: pytest tests; none may use the network.
+- `docs/`: user and developer documentation. `scripts/examples/`: runnable examples.
+
+Dependencies are pinned in `requirements.txt` (runtime) and `requirements-dev.txt` (runtime plus pytest and ruff); loose ranges live in `pyproject.toml`.
 
 - Setup: `python3 -m venv .venv && .venv/bin/python -m pip install -r requirements-dev.txt && .venv/bin/python -m pip install -e . --no-deps`
 - Test: `.venv/bin/python -m pytest`
@@ -14,7 +20,7 @@ Layout: `src/aexapp/{datasource,repository,ui}`, tests in `tests/`. Dependencies
 
 - Never work directly on `main`. Create a feature branch before starting any task and do all commits there.
 - Name branches after the backlog task: `feature/task-<n>-<short-slug>` (for example `feature/task-7-data-source-interface`).
-- Merge to `main` only when the user asks. Push the feature branch to `origin` when asked to push.
+- Merge to `main` only when the user asks, with a normal merge, then delete the merged branch. Push to `origin` only when the user asks.
 
 ## Finishing a task
 
