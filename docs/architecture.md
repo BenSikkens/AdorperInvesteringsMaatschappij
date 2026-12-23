@@ -28,7 +28,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.instruments` | Loads the instrument list from CSV |
 | `aexapp.history` | `load_history` (full history) and `update_history` (only days missing since the last stored day), both with progress and a failure report; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: runs the update and turns every outcome (including a crash) into a `RefreshResult` with a plain-language message; never raises |
-| `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()` (`%APPDATA%\AexApp` on Windows) |
+| `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux) |
 | `aexapp.logsetup` | `configure_logging()`: rotating file log under the `aexapp` logger, level from argument or `AEXAPP_LOG_LEVEL`, logs uncaught exceptions |
 | `aexapp.data` | Bundled data files (`instruments.csv`) |
 | `aexapp.ui` | Desktop UI. So far: `update_dialog` (progress bar, update runs in a `QThread`) and `status_banner` (shows the refresh message when data is not up to date). It is handed a callable and does not import the database or provider |

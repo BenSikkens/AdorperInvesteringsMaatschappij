@@ -14,14 +14,21 @@ LOG_FILE_NAME = "aexapp.log"
 def app_data_dir() -> Path:
     """Return the per-user data folder of the app.
 
-    On Windows this is ``%APPDATA%\\AexApp``, outside the program folder so
-    updates and reinstalls keep the data. Elsewhere it follows
-    ``XDG_DATA_HOME``. The directory is not created here.
+    The folder follows each system's convention and is always outside the
+    program folder, so updates and reinstalls keep the data:
+
+    - Windows: ``%APPDATA%\\AexApp``
+    - macOS: ``~/Library/Application Support/AexApp``
+    - Linux and others: ``$XDG_DATA_HOME/AexApp``, usually ``~/.local/share/AexApp``
+
+    The directory is not created here.
 
     :returns: Absolute path of the folder.
     """
     if sys.platform == "win32":
         base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
     else:
         base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
     return base / APP_DIR_NAME

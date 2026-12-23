@@ -31,7 +31,7 @@ from sqlalchemy import (
     select,
     update,
 )
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import URL, Engine
 
 from aexapp.paths import default_db_path
 from aexapp.repository.models import Instrument, PriceRow
@@ -105,16 +105,16 @@ class PriceRepository:
 
     All database access in the app goes through this class.
 
-    :param url: SQLAlchemy database URL. When omitted, a SQLite file in the
-        per-user data directory is used (``%APPDATA%`` on Windows).
+    :param url: SQLAlchemy database URL (string or ``URL``). When omitted, a SQLite file in the
+        per-user data directory is used (see :func:`aexapp.paths.app_data_dir`).
     """
 
-    def __init__(self, url: str | None = None) -> None:
+    def __init__(self, url: str | URL | None = None) -> None:
         """Create the engine and make sure the tables exist."""
         if url is None:
             path = default_db_path()
             path.parent.mkdir(parents=True, exist_ok=True)
-            url = f"sqlite:///{path}"
+            url = _sqlite_url(path)
         self._engine: Engine = create_engine(url)
         try:
             metadata.create_all(self._engine)
@@ -131,7 +131,7 @@ class PriceRepository:
         :returns: A ready repository.
         """
         path.parent.mkdir(parents=True, exist_ok=True)
-        return cls(f"sqlite:///{path}")
+        return cls(_sqlite_url(path))
 
     def close(self) -> None:
         """Release the database connections."""
@@ -372,3 +372,13 @@ def _price_values(instrument_id: int, row: PriceRow) -> dict:
 def _safe_url(engine: Engine) -> str:
     """Return the engine URL with any password hidden, for logging."""
     return engine.url.render_as_string(hide_password=True)
+
+
+def _sqlite_url(path: Path) -> URL:
+    """Build a SQLite URL for a file path on any operating system.
+
+    Built from parts instead of string formatting, so paths with spaces
+    (macOS ``Application Support``), backslashes (Windows) or characters such
+    as ``#`` and ``?`` work.
+    """
+    return URL.create("sqlite", database=str(path))

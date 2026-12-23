@@ -2,8 +2,8 @@
 
 Call :func:`configure_logging` once at program start. Everything logged under
 the ``aexapp`` logger then goes to a rotating file (``aexapp.log`` in
-``%APPDATA%\\AexApp`` on Windows). Technical details belong in this log; the UI
-only shows plain-language messages.
+the per-user data folder, see :func:`aexapp.paths.app_data_dir`). Technical
+details belong in this log; the UI only shows plain-language messages.
 
 The level comes from the ``level`` argument, otherwise from the
 ``AEXAPP_LOG_LEVEL`` environment variable (``DEBUG``, ``INFO``, ``WARNING``,

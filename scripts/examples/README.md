@@ -1,6 +1,6 @@
 # Examples
 
-Runnable scripts, one or more per feature. Run them from the project root with the project's virtual environment (`.venv\Scripts\python` on Windows). They use live Yahoo data, so they need internet, and they use a temporary database unless you pass a file name.
+Runnable scripts, one or more per feature. Run them from the project root with the project's virtual environment (`.venv/bin/python` on Linux and macOS, `.venv\Scripts\python` on Windows). They use live Yahoo data, so they need internet, and they use a temporary database unless you pass a file name.
 
 | Script | Shows | Tasks |
 |---|---|---|

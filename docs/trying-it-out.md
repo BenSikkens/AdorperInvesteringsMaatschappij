@@ -126,7 +126,8 @@ When you create `PriceRepository()` without a path, the file is created in the p
 | System | Location |
 |---|---|
 | Windows | `%APPDATA%\AexApp\prices.db` |
-| Linux / macOS | `$XDG_DATA_HOME/AexApp/prices.db`, usually `~/.local/share/AexApp/prices.db` |
+| macOS | `~/Library/Application Support/AexApp/prices.db` |
+| Linux | `$XDG_DATA_HOME/AexApp/prices.db`, usually `~/.local/share/AexApp/prices.db` |
 
 ```bash
 .venv/bin/python -c "from aexapp.repository import default_db_path; print(default_db_path())"
@@ -201,7 +202,8 @@ Every command line run and every app run writes a log file:
 | System | Location |
 |---|---|
 | Windows | `%APPDATA%\AexApp\aexapp.log` |
-| Linux / macOS | `$XDG_DATA_HOME/AexApp/aexapp.log`, usually `~/.local/share/AexApp/aexapp.log` |
+| macOS | `~/Library/Application Support/AexApp/aexapp.log` |
+| Linux | `$XDG_DATA_HOME/AexApp/aexapp.log`, usually `~/.local/share/AexApp/aexapp.log` |
 
 The file rotates at 1 MB and keeps 3 older files (`aexapp.log.1`, ...). Each line has the time, level, the part of the app and the message.
 

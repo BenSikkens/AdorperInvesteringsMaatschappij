@@ -5,7 +5,7 @@ Run from the project root::
     .venv/bin/python scripts/examples/demo.py [DATABASE_FILE]
 
 Without an argument a temporary database is used, so your real data in
-``%APPDATA%`` is never touched. Needs an internet connection.
+the per-user data folder is never touched. Needs an internet connection.
 """
 
 import sys

@@ -38,6 +38,17 @@ def test_default_log_path_is_in_appdata_on_windows(monkeypatch, tmp_path):
     assert app_data_dir() == tmp_path / "AexApp"
 
 
+def test_default_log_path_on_macos_and_linux(monkeypatch, tmp_path):
+    """Write the log next to the database on macOS and Linux as well."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setattr("aexapp.paths.sys.platform", "darwin")
+    assert default_log_path() == tmp_path / "Library/Application Support/AexApp/aexapp.log"
+    monkeypatch.setattr("aexapp.paths.sys.platform", "linux")
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    assert default_log_path() == tmp_path / ".local/share/AexApp/aexapp.log"
+
+
 def test_configure_creates_folder_and_file_and_logs(tmp_path):
     """Create the log file (and its folder) and write records to it."""
     path = configure_logging("INFO", tmp_path / "sub" / "x.log")

@@ -35,7 +35,7 @@ When a backlog task is finished, always do all of these before reporting it done
 ## CI
 
 - Forgejo (`.forgejo/workflows/scan.yml`, runner label `scan`): trivy, semgrep and gitleaks, reported to the Pushgateway with `scan-report`.
-- GitHub (`.github/workflows/windows.yml`): the Forgejo repo is mirrored to GitHub, and all Windows compatibility checks run there on `windows-latest`. Add new Windows checks (such as the PyInstaller build) to that workflow.
+- GitHub (`.github/workflows/tests.yml`): the Forgejo repo is mirrored to GitHub, and all cross-platform checks run there: lint and tests on `windows-latest`, `ubuntu-latest` and `macos-latest`. Add new platform checks (such as the PyInstaller build on Windows) to that workflow.
 
 ## Docstrings
 
@@ -61,7 +61,8 @@ Use pydoc-compatible docstrings (PEP 257) on every module, package, class, funct
 3. The data source sits behind its own interface, separate from the repository. `yfinance` is one implementation, so a fallback provider can be added without touching the UI.
 4. The UI must not know about the database or provider. A different UI could be added on the same data layer.
 5. Refresh data on app start, not by cron: if the last stored date is behind, fetch the missing days with a progress bar. The app must keep working offline on stored data.
-6. On Windows the database file lives in `%APPDATA%`, never next to the program.
+6. User files (database, log, settings) live in the per-user data folder from `aexapp.paths.app_data_dir()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `$XDG_DATA_HOME/AexApp` on Linux), never next to the program. Never hard-code a platform path; use `aexapp.paths`.
+7. The app must work on Windows, macOS and Linux. Use `pathlib`, no shell-specific or OS-specific code outside `aexapp.paths` (and packaging); any platform branch needs a test for each platform.
 
 ## Schema
 

@@ -2,12 +2,13 @@
 
 ## Requirements
 
-- Python 3.11 or newer (developed on 3.15).
+- Python 3.11 or newer (developed on 3.15). Windows 10 or later, macOS or Linux; the app and its tests run on all three.
+- On Linux, Qt needs a few system libraries when running the UI tests (`libegl1`, `libxkbcommon0`); on a desktop install they are normally present.
 - An internet connection for the live checks (`pip install`, Yahoo data). The automated tests need no network.
 
 ## Set up
 
-Linux or macOS, from the project root:
+Linux and macOS (identical), from the project root:
 
 ```bash
 python3 -m venv .venv

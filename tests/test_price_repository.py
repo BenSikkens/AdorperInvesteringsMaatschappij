@@ -127,6 +127,26 @@ def test_default_path_uses_appdata_on_windows(monkeypatch, tmp_path):
     assert default_db_path() == tmp_path / "AexApp" / "prices.db"
 
 
+def test_default_path_on_macos(monkeypatch, tmp_path):
+    """Place the database under ``~/Library/Application Support`` on macOS."""
+    monkeypatch.setattr("aexapp.paths.sys.platform", "darwin")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    expected = tmp_path / "Library" / "Application Support" / "AexApp" / "prices.db"
+    assert default_db_path() == expected
+
+
+def test_default_path_on_linux_follows_xdg(monkeypatch, tmp_path):
+    """Use ``$XDG_DATA_HOME`` on Linux, and ``~/.local/share`` when it is unset."""
+    monkeypatch.setattr("aexapp.paths.sys.platform", "linux")
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
+    assert default_db_path() == tmp_path / "xdg" / "AexApp" / "prices.db"
+    monkeypatch.delenv("XDG_DATA_HOME")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    assert default_db_path() == tmp_path / ".local" / "share" / "AexApp" / "prices.db"
+
+
 def test_default_constructor_creates_file_in_data_dir(monkeypatch, tmp_path):
     """Create the database file in the per-user data directory by default."""
     monkeypatch.setattr("aexapp.paths.sys.platform", "linux")
@@ -149,3 +169,13 @@ def test_latest_date_and_last_update(repo):
     second = datetime(2026, 1, 10, 8, 30, tzinfo=UTC)
     repo.record_update(second)
     assert repo.get_last_update() == second
+
+
+@pytest.mark.parametrize("folder", ["with space", "Application Support", "odd#name?x%20y"])
+def test_database_path_with_unusual_characters(tmp_path, folder):
+    """Open a database in folders with spaces and URL-special characters."""
+    repository = PriceRepository.at_path(tmp_path / folder / "prices.db")
+    repository.upsert_instruments([Instrument("A.AS", "A")])
+    assert (tmp_path / folder / "prices.db").is_file()
+    assert [i.symbol for i in repository.get_instruments()] == ["A.AS"]
+    repository.close()
