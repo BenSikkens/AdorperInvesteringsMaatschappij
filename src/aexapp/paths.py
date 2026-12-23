@@ -9,6 +9,7 @@ from pathlib import Path
 APP_DIR_NAME = "AexApp"
 DB_FILE_NAME = "prices.db"
 LOG_FILE_NAME = "aexapp.log"
+SETTINGS_FILE_NAME = "settings.json"
 
 
 def app_data_dir() -> Path:
@@ -42,3 +43,8 @@ def default_db_path() -> Path:
 def default_log_path() -> Path:
     """Return the default log file path (``aexapp.log`` in the data folder)."""
     return app_data_dir() / LOG_FILE_NAME
+
+
+def default_settings_path() -> Path:
+    """Return the default settings file path (``settings.json`` in the data folder)."""
+    return app_data_dir() / SETTINGS_FILE_NAME

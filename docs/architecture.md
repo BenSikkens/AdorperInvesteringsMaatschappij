@@ -28,7 +28,8 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.instruments` | Loads the instrument list from CSV |
 | `aexapp.history` | `load_history` (full history) and `update_history` (only days missing since the last stored day), both with progress and a failure report; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: runs the update and turns every outcome (including a crash) into a `RefreshResult` with a plain-language message; never raises |
-| `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux) |
+| `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux) |
+| `aexapp.settings` | `Settings`: key-value preferences as JSON (`settings.json` in the data folder); `watchlist` accessors; tolerates a missing, damaged or unwritable file |
 | `aexapp.logsetup` | `configure_logging()`: rotating file log under the `aexapp` logger, level from argument or `AEXAPP_LOG_LEVEL`, logs uncaught exceptions |
 | `aexapp.data` | Bundled data files (`instruments.csv`) |
 | `aexapp.ui` | Desktop UI. So far: `update_dialog` (progress bar, update runs in a `QThread`) and `status_banner` (shows the refresh message when data is not up to date). It is handed a callable and does not import the database or provider |
@@ -88,3 +89,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 ## Logging
 
 Call `configure_logging()` once at program start. All modules use `logging.getLogger(__name__)`, so records land under the `aexapp` logger and in `aexapp.log`. Rule: technical details (exception types, tracebacks, symbols, date ranges) go to the log only; messages shown in the UI are plain language and never contain exception text. The data source logs failed requests (warning) and the repository logs every exception with its traceback before re-raising it.
+
+## Settings
+
+`Settings` reads `settings.json` once at start and writes it after every change, using a temporary file and an atomic replace so a crash cannot leave a half-written file. It never raises because of the file: a missing file gives the defaults; a damaged one (bad JSON, not an object, not UTF-8) is moved to `settings.json.corrupt` and logged; a failed save is logged and `set()` returns `False`. `watchlist` is `None` until the user makes a choice, which is different from an empty list (the user chose to watch nothing). The UI (task 15) reads and writes the selection only through this class.

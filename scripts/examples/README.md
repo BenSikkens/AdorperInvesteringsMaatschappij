@@ -10,6 +10,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [update_dialog_demo.py](update_dialog_demo.py) | The progress dialog running an update in a background thread (needs a display, or `QT_QPA_PLATFORM=offscreen`) | 10 |
 | [offline_demo.py](offline_demo.py) | Offline start: stored data stays usable and a "Data source unavailable" message shows the last update | 11 |
 | [logging_demo.py](logging_demo.py) | The same failure as the user sees it (plain words) and as the log records it (details); optional log level argument | 34 |
+| [settings_demo.py](settings_demo.py) | Save a watchlist, restart and read it back, survive a damaged file and an impossible save | 35 |
 
 ```bash
 .venv/bin/python scripts/examples/demo.py
@@ -18,6 +19,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/update_dialog_demo.py
 .venv/bin/python scripts/examples/offline_demo.py
 .venv/bin/python scripts/examples/logging_demo.py DEBUG
+.venv/bin/python scripts/examples/settings_demo.py
 ```
 
 When a task is finished, its example is added or updated here and listed in the table above.
