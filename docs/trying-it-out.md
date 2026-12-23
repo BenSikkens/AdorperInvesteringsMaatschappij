@@ -148,6 +148,36 @@ The same load, with a deliberately invalid ticker to show failure handling, is i
 
 Options: `--db FILE` (default is the per-user data folder in check 7) and `--instruments FILE` (a CSV as in check 6). Try a small CSV with one bad ticker such as `BAD.AS` to see a failure reported.
 
+## 9. Update only what is missing
+
+This is what the app does at start. Run the demo that imitates an app last used a month ago:
+
+```bash
+.venv/bin/python scripts/examples/update_demo.py
+```
+
+Expected, in three steps:
+
+1. An initial load up to 30 days ago (thousands of rows per instrument).
+2. The update fetches about 22 days per instrument, of which about 21 are new. The first day it asks for is the last stored day, which is refreshed in case it was saved before the market closed.
+3. A second update fetches 1 day per instrument and reports `0 new`, so running it again changes nothing.
+
+On your own database from check 8:
+
+```bash
+.venv/bin/python -m aexapp.history --db full.db --update
+```
+
+An instrument with nothing stored gets its full history. A weekend or holiday with no new prices is not an error.
+
+### The progress dialog
+
+```bash
+.venv/bin/python scripts/examples/update_dialog_demo.py
+```
+
+A progress bar window appears and fills per instrument while a background thread downloads. The script prints how many 100 ms clock ticks the UI thread handled during the update; a high number shows the window stayed responsive. Without a display, run it with `QT_QPA_PLATFORM=offscreen`: the window is invisible but the output is the same.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.

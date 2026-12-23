@@ -26,9 +26,9 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.datasource` | `DataSource` interface, `YahooDataSource`, errors (`EmptyResultError`, `RateLimitedError`, `SourceUnavailableError`) |
 | `aexapp.repository` | `PriceRepository`, models, default database path |
 | `aexapp.instruments` | Loads the instrument list from CSV |
-| `aexapp.history` | `load_history`: downloads full history for every instrument, with progress and a failure report (`python -m aexapp.history`) |
+| `aexapp.history` | `load_history` (full history) and `update_history` (only days missing since the last stored day), both with progress and a failure report; `python -m aexapp.history [--update]` |
 | `aexapp.data` | Bundled data files (`instruments.csv`) |
-| `aexapp.ui` | Reserved for the desktop UI |
+| `aexapp.ui` | Desktop UI. So far: `update_dialog` (progress bar, update runs in a `QThread`). It is handed a callable and does not import the database or provider |
 
 ## Rules
 
@@ -66,3 +66,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 2. Implement `fetch_daily(symbol, start, end)`, returning `PriceRow` objects with the end date inclusive.
 3. Translate every library error into the errors in `datasource/errors.py`.
 4. Test with a stubbed fetcher, as in `tests/test_yahoo_datasource.py`. Tests must not use the network.
+
+## Updating on app start
+
+`update_history` asks each instrument's source for `[last stored day, today]`, not for the day after. The last stored day can have been saved before the market closed, so it is fetched again and replaced. Empty answers for an instrument that already has data mean "nothing new" and are not failures. The UI wraps the call in `UpdateProgressDialog`, which runs it on a worker thread so the window stays responsive.

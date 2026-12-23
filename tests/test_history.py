@@ -16,6 +16,7 @@ from aexapp.history import (
     format_report,
     load_history,
     main,
+    update_history,
 )
 from aexapp.repository import Instrument, PriceRepository, PriceRow
 
@@ -96,7 +97,7 @@ def test_progress_is_reported_per_instrument(repo):
         (2, 3, "SHELL.AS", True),
         (3, 3, "SHELL.AS", False),
     ]
-    assert events[1][3] == InstrumentResult("^AEX", rows=3)
+    assert events[1][3] == InstrumentResult("^AEX", rows=3, new_rows=3)
 
 
 def test_a_failure_does_not_stop_the_others(repo):
@@ -141,7 +142,7 @@ def test_format_report_lists_failures(repo):
     """Show counts and each failed symbol with its reason."""
     report = run(FakeSource({"ASML.AS": EmptyResultError("none")}), repo)
     text = format_report(report)
-    assert "Loaded 2 of 3 instruments, 6 daily rows." in text
+    assert "Loaded 2 of 3 instruments, 6 daily rows (6 new)." in text
     assert "1 failed:" in text
     assert "ASML.AS: EmptyResultError: none" in text
 
@@ -161,3 +162,102 @@ def test_main_returns_exit_code(monkeypatch, tmp_path, capsys):
     assert "[1/2] ASML.AS ... 3 days" in out
     assert "[2/2] BAD.AS ... FAILED" in out
     assert "Loaded 1 of 2" in out
+
+
+class DatedSource(DataSource):
+    """A source holding a fixed set of days per symbol, honouring the date range."""
+
+    name = "dated"
+
+    def __init__(self, days):
+        """Store the available days (a list of ``date``) and start recording calls."""
+        self.days = days
+        self.calls = []
+
+    def fetch_daily(self, symbol, start, end):
+        """Return the stored days inside ``[start, end]``, or raise if there are none."""
+        self.calls.append((symbol, start, end))
+        rows = [
+            PriceRow(symbol, d, 1.0, 2.0, 0.5, 1.5, 1.5, 10)
+            for d in self.days
+            if start <= d <= end
+        ]
+        if not rows:
+            raise EmptyResultError("no prices")
+        return rows
+
+
+def days(*numbers):
+    """Return January 2026 dates for the given day numbers."""
+    return [date(2026, 1, n) for n in numbers]
+
+
+def test_update_fetches_only_missing_days(repo):
+    """Start the request at the last stored day instead of the earliest date."""
+    run(DatedSource(days(5, 6, 7)), repo, end=date(2026, 1, 7))
+    source = DatedSource(days(5, 6, 7, 8, 9))
+    report = update_history(source, repo, INSTRUMENTS, end=date(2026, 1, 9), sleep=lambda s: None)
+    assert {call[1] for call in source.calls} == {date(2026, 1, 7)}
+    assert [r.new_rows for r in report.results] == [2, 2, 2]
+    assert len(repo.get_prices(["ASML.AS"])) == 5
+
+
+def test_update_twice_changes_nothing_the_second_time(repo):
+    """Report no new days and keep the stored rows identical on a repeat update."""
+    kwargs = {"end": date(2026, 1, 9), "sleep": lambda s: None}
+    update_history(DatedSource(days(5, 6, 7, 8, 9)), repo, INSTRUMENTS, **kwargs)
+    before = repo.get_prices(["^AEX", "ASML.AS", "SHELL.AS"])
+    report = update_history(DatedSource(days(5, 6, 7, 8, 9)), repo, INSTRUMENTS, **kwargs)
+    assert report.total_new_rows == 0
+    assert not report.failed
+    assert repo.get_prices(["^AEX", "ASML.AS", "SHELL.AS"]) == before
+
+
+def test_update_without_stored_data_loads_full_history(repo):
+    """Ask for the earliest date when an instrument has nothing stored."""
+    source = DatedSource(days(5, 6))
+    report = update_history(source, repo, INSTRUMENTS, end=date(2026, 1, 9), sleep=lambda s: None)
+    assert {call[1] for call in source.calls} == {EARLIEST_DATE}
+    assert report.total_new_rows == 6
+
+
+def test_update_refreshes_the_last_stored_day(repo):
+    """Replace the latest stored day, which may have been an unfinished day."""
+    repo.upsert_instruments(INSTRUMENTS)
+    repo.upsert_prices([PriceRow("^AEX", date(2026, 1, 7), 1.0, 2.0, 0.5, 1.2, 1.2, 0)])
+    update_history(
+        DatedSource(days(7)), repo, INSTRUMENTS[:1], end=date(2026, 1, 9), sleep=lambda s: None
+    )
+    assert repo.get_prices(["^AEX"])[0].close == 1.5
+
+
+def test_update_treats_empty_answer_as_up_to_date(repo):
+    """Do not report a failure when the source has nothing newer."""
+    run(DatedSource(days(5)), repo, end=date(2026, 1, 5))
+
+    class Nothing(DatedSource):
+        def fetch_daily(self, symbol, start, end):
+            raise EmptyResultError("nothing")
+
+    report = update_history(
+        Nothing([]), repo, INSTRUMENTS, end=date(2026, 1, 9), sleep=lambda s: None
+    )
+    assert not report.failed
+    assert report.total_new_rows == 0
+
+
+def test_update_skips_request_when_last_day_is_after_end(repo):
+    """Make no request when the stored data already goes past the end date."""
+    run(DatedSource(days(5, 6)), repo, end=date(2026, 1, 6))
+    source = DatedSource(days(5, 6))
+    update_history(source, repo, INSTRUMENTS, end=date(2026, 1, 5), sleep=lambda s: None)
+    assert source.calls == []
+
+
+def test_update_failure_does_not_stop_others(repo):
+    """Record a failing instrument and still update the rest."""
+    run(DatedSource(days(5)), repo, end=date(2026, 1, 5))
+    source = FakeSource({"ASML.AS": SourceUnavailableError("down")})
+    report = update_history(source, repo, INSTRUMENTS, end=date(2026, 1, 9), sleep=lambda s: None)
+    assert [r.symbol for r in report.failed] == ["ASML.AS"]
+    assert len(report.succeeded) == 2

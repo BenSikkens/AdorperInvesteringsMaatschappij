@@ -1,12 +1,18 @@
-"""Initial history load: download the full daily history of every instrument.
+"""Download daily history: the initial full load and the incremental update.
 
-The loader ties the three parts together: the instrument list, a
+This module ties together the instrument list, a
 :class:`~aexapp.datasource.DataSource` and the
-:class:`~aexapp.repository.PriceRepository`. Each instrument is fetched once,
-with one request covering all available history. A failure on one instrument
-is recorded and the others still run.
+:class:`~aexapp.repository.PriceRepository`.
 
-Run it from the command line with ``python -m aexapp.history``.
+- :func:`load_history` fetches all available history of every instrument.
+- :func:`update_history` fetches only what is missing since the last stored
+  day of each instrument (this is what runs when the app starts).
+
+Each instrument is fetched with one request. A failure on one instrument is
+recorded and the others still run.
+
+Run from the command line with ``python -m aexapp.history`` (full load) or
+``python -m aexapp.history --update`` (incremental update).
 """
 
 from __future__ import annotations
@@ -18,7 +24,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from aexapp.datasource import DataSource, DataSourceError, YahooDataSource
+from aexapp.datasource import DataSource, DataSourceError, EmptyResultError, YahooDataSource
 from aexapp.instruments import load_instruments
 from aexapp.repository import Instrument, PriceRepository
 
@@ -34,13 +40,15 @@ class InstrumentResult:
     """Outcome of loading one instrument.
 
     :param symbol: The instrument's ticker.
-    :param rows: Number of daily rows stored (0 on failure).
+    :param rows: Number of daily rows fetched and stored (0 on failure).
+    :param new_rows: How many of those were days not stored before.
     :param error: ``None`` on success, otherwise a short message such as
         ``"EmptyResultError: no prices"``.
     """
 
     symbol: str
     rows: int = 0
+    new_rows: int = 0
     error: str | None = None
 
     @property
@@ -70,8 +78,13 @@ class LoadReport:
 
     @property
     def total_rows(self) -> int:
-        """Total number of daily rows stored."""
+        """Total number of daily rows fetched and stored."""
         return sum(r.rows for r in self.results)
+
+    @property
+    def total_new_rows(self) -> int:
+        """Total number of days that were not stored before."""
+        return sum(r.new_rows for r in self.results)
 
 
 #: Called as ``progress(done, total, symbol, result)``. ``result`` is ``None``
@@ -107,6 +120,58 @@ def load_history(
     :param sleep: Function used to wait; tests pass a stub.
     :returns: A :class:`LoadReport` listing successes and failures.
     """
+    return _run(source, repo, instruments, lambda last: start, end, progress, pause, sleep)
+
+
+def update_history(
+    source: DataSource,
+    repo: PriceRepository,
+    instruments: Sequence[Instrument],
+    *,
+    end: date | None = None,
+    progress: ProgressCallback | None = None,
+    pause: float = DEFAULT_PAUSE_SECONDS,
+    sleep: Callable[[float], None] = time.sleep,
+) -> LoadReport:
+    """Fetch only the days missing since each instrument's last stored day.
+
+    An instrument with no stored prices gets its full history. Otherwise the
+    request starts at the last stored day, not the day after, because that
+    day may have been stored before the market closed and the new values
+    replace it. An answer with no prices at all (nothing new yet) counts as
+    up to date, not as a failure. Running it twice in a row changes nothing
+    the second time.
+
+    :param source: Where prices come from.
+    :param repo: Where prices are stored.
+    :param instruments: Instruments to update, in order.
+    :param end: Last day to ask for; defaults to today.
+    :param progress: Optional callback, see :data:`ProgressCallback`.
+    :param pause: Seconds to wait between requests.
+    :param sleep: Function used to wait; tests pass a stub.
+    :returns: A :class:`LoadReport`; ``new_rows`` counts days not stored before.
+    """
+    def start_for(last: date | None) -> date:
+        return last or EARLIEST_DATE
+
+    return _run(source, repo, instruments, start_for, end, progress, pause, sleep)
+
+
+def _run(
+    source: DataSource,
+    repo: PriceRepository,
+    instruments: Sequence[Instrument],
+    start_for: Callable[[date | None], date],
+    end: date | None,
+    progress: ProgressCallback | None,
+    pause: float,
+    sleep: Callable[[float], None],
+) -> LoadReport:
+    """Fetch and store each instrument, collecting per-instrument results.
+
+    :param start_for: Maps an instrument's last stored date (``None`` if it
+        has none) to the first day to request.
+    """
     end = end or date.today()
     total = len(instruments)
     repo.upsert_instruments(instruments)
@@ -117,10 +182,21 @@ def load_history(
             progress(done, total, symbol, None)
         if done and pause:
             sleep(pause)
+        last = repo.get_last_date(symbol)
+        start = start_for(last)
         try:
-            rows = source.fetch_daily(symbol, start, end)
+            if start > end:
+                rows = []
+            else:
+                try:
+                    rows = source.fetch_daily(symbol, start, end)
+                except EmptyResultError:
+                    if last is None:
+                        raise
+                    rows = []  # nothing new since the last stored day
             repo.upsert_prices(rows)
-            result = InstrumentResult(symbol, rows=len(rows))
+            new = sum(1 for r in rows if last is None or r.date > last)
+            result = InstrumentResult(symbol, rows=len(rows), new_rows=new)
         except DataSourceError as exc:
             result = InstrumentResult(symbol, error=f"{type(exc).__name__}: {exc}")
         results.append(result)
@@ -137,7 +213,7 @@ def format_report(report: LoadReport) -> str:
     """
     lines = [
         f"Loaded {len(report.succeeded)} of {len(report.results)} instruments, "
-        f"{report.total_rows} daily rows."
+        f"{report.total_rows} daily rows ({report.total_new_rows} new)."
     ]
     if report.failed:
         lines.append(f"{len(report.failed)} failed:")
@@ -146,7 +222,7 @@ def format_report(report: LoadReport) -> str:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Command line entry point: load all history into the database.
+    """Command line entry point: load or update history in the database.
 
     :param argv: Arguments; defaults to ``sys.argv[1:]``.
     :returns: Exit code: 0 when everything loaded, 1 when any instrument failed.
@@ -154,6 +230,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m aexapp.history",
         description="Download the full daily history of every instrument.",
+    )
+    parser.add_argument(
+        "--update", action="store_true", help="fetch only days missing since the last stored day"
     )
     parser.add_argument("--db", type=Path, help="SQLite file (default: per-user data folder)")
     parser.add_argument("--instruments", type=Path, help="CSV file (default: bundled list)")
@@ -166,11 +245,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         if result is None:
             print(f"[{done + 1}/{total}] {symbol} ...", end=" ", flush=True)
         elif result.ok:
-            print(f"{result.rows} days")
+            print(f"{result.rows} days ({result.new_rows} new)")
         else:
             print(f"FAILED ({result.error})")
 
-    report = load_history(YahooDataSource(), repo, instruments, progress=show)
+    run = update_history if args.update else load_history
+    report = run(YahooDataSource(), repo, instruments, progress=show)
     repo.close()
     print(format_report(report))
     return 1 if report.failed else 0

@@ -6,10 +6,14 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 |---|---|---|
 | [demo.py](demo.py) | Instrument list, Yahoo source, repository: fetch a few symbols, store, query | 6, 7, 8 |
 | [history_demo.py](history_demo.py) | Full history load with per-instrument progress and a failure report | 9 |
+| [update_demo.py](update_demo.py) | Incremental update: load up to a month ago, update, update again (nothing new) | 10 |
+| [update_dialog_demo.py](update_dialog_demo.py) | The progress dialog running an update in a background thread (needs a display, or `QT_QPA_PLATFORM=offscreen`) | 10 |
 
 ```bash
 .venv/bin/python scripts/examples/demo.py
 .venv/bin/python scripts/examples/history_demo.py
+.venv/bin/python scripts/examples/update_demo.py
+.venv/bin/python scripts/examples/update_dialog_demo.py
 ```
 
 When a task is finished, its example is added or updated here and listed in the table above.
