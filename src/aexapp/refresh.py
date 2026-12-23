@@ -97,13 +97,12 @@ def refresh(
         last_update, latest = repo.get_last_update(), repo.get_latest_date()
         return RefreshResult(status, _message(status, report, last_update, latest),
                              report, last_update, latest)
-    except Exception as exc:  # noqa: BLE001 - never crash the app on startup
+    except Exception:  # noqa: BLE001 - never crash the app on startup
         log.exception("Price update failed unexpectedly")
         last_update, latest = _safe_stored_state(repo)
-        text = f"{type(exc).__name__}: {exc}"
         message = (
-            f"The update failed unexpectedly ({text}). "
-            f"{_stored_text(last_update, latest)} Details are in the log."
+            f"The update failed unexpectedly. {_stored_text(last_update, latest)} "
+            "Details are in the log file."
         )
         return RefreshResult(Status.ERROR, message, report, last_update, latest)
 

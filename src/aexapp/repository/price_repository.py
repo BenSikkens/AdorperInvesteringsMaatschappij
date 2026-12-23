@@ -7,6 +7,8 @@ replaced by Postgres or TimescaleDB by changing the connection URL.
 
 from __future__ import annotations
 
+import functools
+import logging
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from datetime import UTC, date, datetime
@@ -31,8 +33,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.engine import Engine
 
+from aexapp.paths import default_db_path
 from aexapp.repository.models import Instrument, PriceRow
-from aexapp.repository.paths import default_db_path
+
+log = logging.getLogger(__name__)
 
 metadata = MetaData()
 
@@ -75,6 +79,27 @@ class UnknownInstrumentError(LookupError):
     """Raised when prices refer to a symbol that is not in ``instruments``."""
 
 
+def _logged(method):
+    """Log any exception raised by a repository method, then re-raise it.
+
+    The log entry names the method and carries the full traceback, so a
+    database problem can be diagnosed from the log file.
+    """
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        try:
+            return method(self, *args, **kwargs)
+        except UnknownInstrumentError as exc:
+            log.warning("%s: unknown instrument(s): %s", method.__name__, exc)
+            raise
+        except Exception:
+            log.exception("Repository error in %s", method.__name__)
+            raise
+
+    return wrapper
+
+
 class PriceRepository:
     """Store and query instruments and daily prices.
 
@@ -91,7 +116,12 @@ class PriceRepository:
             path.parent.mkdir(parents=True, exist_ok=True)
             url = f"sqlite:///{path}"
         self._engine: Engine = create_engine(url)
-        metadata.create_all(self._engine)
+        try:
+            metadata.create_all(self._engine)
+        except Exception:
+            log.exception("Could not open or create the database %s", _safe_url(self._engine))
+            raise
+        log.debug("Database ready: %s", _safe_url(self._engine))
 
     @classmethod
     def at_path(cls, path: Path) -> PriceRepository:
@@ -107,6 +137,7 @@ class PriceRepository:
         """Release the database connections."""
         self._engine.dispose()
 
+    @_logged
     def upsert_instruments(self, items: Iterable[Instrument]) -> None:
         """Insert new instruments and update existing ones, matched by symbol.
 
@@ -133,6 +164,7 @@ class PriceRepository:
                     [{**v, "b_symbol": v["symbol"]} for v in changed],
                 )
 
+    @_logged
     def get_instruments(self) -> list[Instrument]:
         """Return all stored instruments ordered by symbol.
 
@@ -147,6 +179,7 @@ class PriceRepository:
         with self._engine.connect() as conn:
             return [Instrument(*row) for row in conn.execute(stmt)]
 
+    @_logged
     def upsert_prices(self, rows: Iterable[PriceRow]) -> None:
         """Insert new daily prices and overwrite existing ones.
 
@@ -196,6 +229,7 @@ class PriceRepository:
                         changed,
                     )
 
+    @_logged
     def get_prices(
         self,
         symbols: Sequence[str],
@@ -233,6 +267,7 @@ class PriceRepository:
         with self._engine.connect() as conn:
             return [PriceRow(*row) for row in conn.execute(stmt)]
 
+    @_logged
     def get_last_date(self, symbol: str) -> date | None:
         """Return the latest stored trading day for a symbol.
 
@@ -247,6 +282,7 @@ class PriceRepository:
         with self._engine.connect() as conn:
             return conn.execute(stmt).scalar()
 
+    @_logged
     def get_latest_date(self) -> date | None:
         """Return the latest trading day stored for any instrument.
 
@@ -255,6 +291,7 @@ class PriceRepository:
         with self._engine.connect() as conn:
             return conn.execute(select(func.max(prices_daily.c.date))).scalar()
 
+    @_logged
     def record_update(self, when: datetime | None = None) -> None:
         """Remember that a data update finished successfully.
 
@@ -273,6 +310,7 @@ class PriceRepository:
             else:
                 conn.execute(insert(meta), values)
 
+    @_logged
     def get_last_update(self) -> datetime | None:
         """Return when the last successful update finished.
 
@@ -329,3 +367,8 @@ def _price_values(instrument_id: int, row: PriceRow) -> dict:
         "adj_close": row.adj_close,
         "volume": row.volume,
     }
+
+
+def _safe_url(engine: Engine) -> str:
+    """Return the engine URL with any password hidden, for logging."""
+    return engine.url.render_as_string(hide_password=True)

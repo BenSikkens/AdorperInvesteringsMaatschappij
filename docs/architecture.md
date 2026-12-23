@@ -28,6 +28,8 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.instruments` | Loads the instrument list from CSV |
 | `aexapp.history` | `load_history` (full history) and `update_history` (only days missing since the last stored day), both with progress and a failure report; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: runs the update and turns every outcome (including a crash) into a `RefreshResult` with a plain-language message; never raises |
+| `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()` (`%APPDATA%\AexApp` on Windows) |
+| `aexapp.logsetup` | `configure_logging()`: rotating file log under the `aexapp` logger, level from argument or `AEXAPP_LOG_LEVEL`, logs uncaught exceptions |
 | `aexapp.data` | Bundled data files (`instruments.csv`) |
 | `aexapp.ui` | Desktop UI. So far: `update_dialog` (progress bar, update runs in a `QThread`) and `status_banner` (shows the refresh message when data is not up to date). It is handed a callable and does not import the database or provider |
 
@@ -82,3 +84,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 ## Offline and failure behaviour
 
 `refresh()` wraps `update_history` and never lets an error reach the UI as an exception. Outcomes: `OK` (recorded as the last successful update), `PARTIAL` (some instruments failed), `UNAVAILABLE` (every instrument failed; the message names the likely reason) and `ERROR` (an unexpected exception, also written to the log). After three consecutive `SourceUnavailableError` results the remaining instruments are skipped, so an offline start is fast. Stored prices are never changed by a failed update, so the app always opens with its stored data.
+
+## Logging
+
+Call `configure_logging()` once at program start. All modules use `logging.getLogger(__name__)`, so records land under the `aexapp` logger and in `aexapp.log`. Rule: technical details (exception types, tracebacks, symbols, date ranges) go to the log only; messages shown in the UI are plain language and never contain exception text. The data source logs failed requests (warning) and the repository logs every exception with its traceback before re-raising it.

@@ -127,9 +127,12 @@ def test_unexpected_error_is_reported_and_logged(repo, caplog, monkeypatch):
     with caplog.at_level(logging.ERROR, logger="aexapp.refresh"):
         result = go(Source(), repo)
     assert result.status is Status.ERROR
-    assert "RuntimeError: disk full" in result.message
-    assert "Details are in the log" in result.message
-    assert any("failed unexpectedly" in r.message for r in caplog.records)
+    assert "RuntimeError" not in result.message and "disk full" not in result.message
+    assert "Details are in the log file" in result.message
+    logged = [r for r in caplog.records if "failed unexpectedly" in r.message]
+    assert logged and "disk full" in "".join(
+        __import__("traceback").format_exception(*logged[0].exc_info)
+    )
 
 
 def test_progress_callback_is_passed_through(repo):

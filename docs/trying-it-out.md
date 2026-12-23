@@ -194,6 +194,34 @@ To try it for real, run `python -m aexapp.history --db full.db --update` from ch
 
 Other messages you may see: `too many requests; try again in a few minutes` when Yahoo rate limits, `N of M instruments could not be updated (...)` when only some fail, and `The update failed unexpectedly (...) Details are in the log.` for any other error. The unexpected-error case is logged with the `aexapp.refresh` logger.
 
+## 11. Read the log
+
+Every command line run and every app run writes a log file:
+
+| System | Location |
+|---|---|
+| Windows | `%APPDATA%\AexApp\aexapp.log` |
+| Linux / macOS | `$XDG_DATA_HOME/AexApp/aexapp.log`, usually `~/.local/share/AexApp/aexapp.log` |
+
+The file rotates at 1 MB and keeps 3 older files (`aexapp.log.1`, ...). Each line has the time, level, the part of the app and the message.
+
+See the same failure as the user sees it and as the log records it:
+
+```bash
+.venv/bin/python scripts/examples/logging_demo.py          # INFO
+.venv/bin/python scripts/examples/logging_demo.py DEBUG    # more detail
+.venv/bin/python scripts/examples/logging_demo.py ERROR    # almost nothing
+```
+
+Choose the level for a real run with `--log-level` or the `AEXAPP_LOG_LEVEL` environment variable (`DEBUG`, `INFO`, `WARNING`, `ERROR`; default `INFO`):
+
+```bash
+.venv/bin/python -m aexapp.history --update --log-level DEBUG
+AEXAPP_LOG_LEVEL=DEBUG .venv/bin/python -m aexapp.history --update
+```
+
+The command prints the log file path at the end. What is logged: every failed Yahoo request (symbol, date range, the original library error), every failed or skipped instrument, repository errors with the full traceback, unexpected crashes of the background update, and uncaught exceptions. What the user sees never contains these details, only messages such as `Data source unavailable (...)` or `Details are in the log file.`
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.

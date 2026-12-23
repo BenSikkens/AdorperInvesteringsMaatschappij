@@ -6,6 +6,7 @@ without notice, which is why every failure is mapped to a typed error.
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Callable
 from datetime import date, timedelta
@@ -19,6 +20,8 @@ from aexapp.datasource.errors import (
     SourceUnavailableError,
 )
 from aexapp.repository.models import PriceRow
+
+log = logging.getLogger(__name__)
 
 #: Signature of the function that downloads history: ``(symbol, start, end_exclusive)``.
 HistoryFetcher = Callable[[str, date, date], Any]
@@ -100,10 +103,22 @@ class YahooDataSource(DataSource):
         except DataSourceError:
             raise
         except Exception as exc:
-            raise _translate(exc) from exc
+            error = _translate(exc)
+            log.warning(
+                "Yahoo request for %s (%s to %s) failed: %s (%s: %s)",
+                symbol, start, end, type(error).__name__, type(exc).__name__, exc,
+            )
+            log.debug("Traceback for %s", symbol, exc_info=True)
+            raise error from exc
 
-        rows = self._to_rows(symbol, frame, start, end)
+        try:
+            rows = self._to_rows(symbol, frame, start, end)
+        except SourceUnavailableError as exc:
+            log.warning("Yahoo response for %s could not be read: %s", symbol, exc)
+            raise
+        log.debug("Fetched %d rows for %s (%s to %s)", len(rows), symbol, start, end)
         if not rows:
+            log.info("Yahoo returned no prices for %s (%s to %s)", symbol, start, end)
             raise EmptyResultError(f"No prices for {symbol} from {start} to {end}")
         return rows
 

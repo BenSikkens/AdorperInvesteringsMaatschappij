@@ -18,6 +18,7 @@ Run from the command line with ``python -m aexapp.history`` (full load) or
 from __future__ import annotations
 
 import argparse
+import logging
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -26,7 +27,10 @@ from pathlib import Path
 
 from aexapp.datasource import DataSource, DataSourceError, EmptyResultError, YahooDataSource
 from aexapp.instruments import load_instruments
+from aexapp.logsetup import LEVELS, configure_logging
 from aexapp.repository import Instrument, PriceRepository
+
+log = logging.getLogger(__name__)
 
 #: Start date used to ask for "everything"; providers return what they have.
 EARLIEST_DATE = date(1980, 1, 1)
@@ -226,6 +230,10 @@ def _run(
             result = InstrumentResult(
                 symbol, error=f"{type(exc).__name__}: {exc}", error_type=type(exc).__name__
             )
+        if result.ok:
+            log.info("%s: fetched %d rows, %d new", symbol, result.rows, result.new_rows)
+        else:
+            log.warning("%s: %s", symbol, result.error)
         unavailable_in_a_row = (
             unavailable_in_a_row + 1 if result.error_type == "SourceUnavailableError" else 0
         )
@@ -264,9 +272,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--update", action="store_true", help="fetch only days missing since the last stored day"
     )
+    parser.add_argument(
+        "--log-level", choices=LEVELS, help="log level (default: INFO or $AEXAPP_LOG_LEVEL)"
+    )
     parser.add_argument("--db", type=Path, help="SQLite file (default: per-user data folder)")
     parser.add_argument("--instruments", type=Path, help="CSV file (default: bundled list)")
     args = parser.parse_args(argv)
+    log_path = configure_logging(args.log_level)
 
     repo = PriceRepository.at_path(args.db) if args.db else PriceRepository()
     instruments = load_instruments(args.instruments)
@@ -283,6 +295,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     report = run(YahooDataSource(), repo, instruments, progress=show)
     repo.close()
     print(format_report(report))
+    print(f"Log file: {log_path}")
     return 1 if report.failed else 0
 
 

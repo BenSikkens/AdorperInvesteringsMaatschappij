@@ -7,10 +7,13 @@ the database or the data provider; it is given a callable that does the work.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import QProgressDialog, QWidget
+
+log = logging.getLogger(__name__)
 
 #: The work to run: called with a ``progress(done, total, symbol, result)``
 #: callback (see :data:`aexapp.history.ProgressCallback`), returns a report.
@@ -42,7 +45,8 @@ class UpdateWorker(QThread):
             report = self._task(lambda done, total, symbol, result: self.progressed.emit(
                 done, total, symbol
             ))
-        except Exception as exc:  # noqa: BLE001 - shown to the user, never silent
+        except Exception as exc:  # noqa: BLE001 - logged, never silent
+            log.exception("Background update crashed")
             self.crashed.emit(f"{type(exc).__name__}: {exc}")
         else:
             self.succeeded.emit(report)

@@ -122,14 +122,14 @@ def test_get_last_date(repo):
 
 def test_default_path_uses_appdata_on_windows(monkeypatch, tmp_path):
     """Place the database under ``%APPDATA%`` on Windows."""
-    monkeypatch.setattr("aexapp.repository.paths.sys.platform", "win32")
+    monkeypatch.setattr("aexapp.paths.sys.platform", "win32")
     monkeypatch.setenv("APPDATA", str(tmp_path))
     assert default_db_path() == tmp_path / "AexApp" / "prices.db"
 
 
 def test_default_constructor_creates_file_in_data_dir(monkeypatch, tmp_path):
     """Create the database file in the per-user data directory by default."""
-    monkeypatch.setattr("aexapp.repository.paths.sys.platform", "linux")
+    monkeypatch.setattr("aexapp.paths.sys.platform", "linux")
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     PriceRepository().close()
     assert (tmp_path / "AexApp" / "prices.db").is_file()
