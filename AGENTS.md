@@ -10,6 +10,12 @@ Layout: `src/aexapp/{datasource,repository,ui}`, tests in `tests/`. Dependencies
 - Test: `.venv/bin/python -m pytest`
 - Lint: `.venv/bin/ruff check .`
 
+## Git workflow
+
+- Never work directly on `main`. Create a feature branch before starting any task and do all commits there.
+- Name branches after the backlog task: `feature/task-<n>-<short-slug>` (for example `feature/task-7-data-source-interface`).
+- Merge to `main` only when the user asks. Push the feature branch to `origin` when asked to push.
+
 ## CI
 
 - Forgejo (`.forgejo/workflows/scan.yml`, runner label `scan`): trivy, semgrep and gitleaks, reported to the Pushgateway with `scan-report`.
