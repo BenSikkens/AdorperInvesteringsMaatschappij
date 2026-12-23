@@ -1,0 +1,48 @@
+# AGENTS.md
+
+Personal desktop app that stores and charts daily data for the AEX index and its constituent stocks. It must run on a legacy Windows 10 PC. The project is at the design stage and has no code yet. Full rationale is in [AEX-design-decisions.md](AEX-design-decisions.md); read it before making architecture choices.
+
+## Decisions already made (don't re-litigate)
+
+- **Scope:** personal use only, no redistribution. End-of-day data first; intraday is a possible later step. Native desktop app, not a web app, and not a terminal UI.
+- **Data source:** Yahoo Finance via `yfinance`. Index `^AEX`; Amsterdam stocks use the `.AS` suffix (e.g. `ASML.AS`). Fallbacks are EODHD or FMP free tiers (untested for these tickers).
+- **Storage:** SQLite behind a `PriceRepository`, using SQLAlchemy Core.
+- **Front end:** Python with PySide6 and pyqtgraph.
+- **Packaging:** PyInstaller one-folder mode, wrapped in an Inno Setup installer.
+
+## Architecture rules
+
+1. All database access goes through `PriceRepository` (`get_prices(symbols, start, end)`, `upsert_prices(rows)`). No SQL anywhere else.
+2. Use SQLAlchemy Core and avoid SQLite-specific features, so a move to Postgres or TimescaleDB is mostly a connection-string change.
+3. The data source sits behind its own interface, separate from the repository. `yfinance` is one implementation, so a fallback provider can be added without touching the UI.
+4. The UI must not know about the database or provider. A different UI could be added on the same data layer.
+5. Refresh data on app start, not by cron: if the last stored date is behind, fetch the missing days with a progress bar. The app must keep working offline on stored data.
+6. On Windows the database file lives in `%APPDATA%`, never next to the program.
+
+## Schema
+
+- `instruments(id, symbol, name, type, currency)`
+- `prices_daily(instrument_id, date, open, high, low, close, adj_close, volume)`, primary key `(instrument_id, date)`
+
+## UI plan
+
+Watchlist table (last price, daily % change, sparkline). Double-click opens a candlestick chart with volume. Multi-stock comparison as lines rebased to 100 with the AEX as reference. Charts can open in separate windows or docks with linked time axes. Provide a pyqtgraph software-rendering setting for old graphics drivers.
+
+## Windows target constraints
+
+- PySide6 is 64-bit only on Windows. If the target PC turns out to be 32-bit, use PyQt5 instead. This is still unconfirmed.
+- Recent Qt 6 needs a fairly current Windows 10 build. The exact minimum is unverified, so test early on the real machine or an old VM.
+- PyInstaller cannot cross-compile. Build on Windows (GitHub Actions Windows runner or a VM), not on Linux.
+- Use one-folder mode, not one-file, to reduce antivirus false positives.
+
+## Open questions
+
+- Is the target PC 64-bit, and what are its RAM and Windows 10 build?
+- AEX only, or AMX and AScX as well?
+- Do EODHD and FMP free tiers return `^AEX` and `.AS` tickers?
+
+## Working notes
+
+- Yahoo data is unofficial and can break without notice. Surface a clear "data source unavailable" message instead of failing silently, and spot-check closing levels against live.euronext.com.
+- Don't add anything that implies redistribution of the data. Yahoo's terms allow personal use only.
+- Keep this file, CLAUDE.md and AEX-design-decisions.md in step when a decision changes.
