@@ -1,0 +1,30 @@
+# Backlog.md task tool
+backlog/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Build output (PyInstaller, Inno Setup)
+build/
+dist/
+*.spec.bak
+Output/
+
+# Local data
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

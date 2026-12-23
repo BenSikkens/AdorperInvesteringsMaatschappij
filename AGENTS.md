@@ -2,6 +2,23 @@
 
 Personal desktop app that stores and charts daily data for the AEX index and its constituent stocks. It must run on a legacy Windows 10 PC. The project is at the design stage and has no code yet. Full rationale is in [AEX-design-decisions.md](AEX-design-decisions.md); read it before making architecture choices.
 
+## Commands
+
+Layout: `src/aexapp/{datasource,repository,ui}`, tests in `tests/`. Dependencies are pinned in `requirements.txt` (runtime) and `requirements-dev.txt` (runtime plus pytest and ruff); loose ranges live in `pyproject.toml`.
+
+- Setup: `python3 -m venv .venv && .venv/bin/python -m pip install -r requirements-dev.txt && .venv/bin/python -m pip install -e . --no-deps`
+- Test: `.venv/bin/python -m pytest`
+- Lint: `.venv/bin/ruff check .`
+
+## Docstrings
+
+Use pydoc-compatible docstrings (PEP 257) on every module, package, class, function and method, including tests, so `python -m pydoc <module>` gives useful output.
+
+- Triple double quotes. A one-line summary in the imperative mood, ending with a period. Add a blank line and more detail only when needed.
+- Document parameters, return values and raised exceptions with Sphinx/reST fields (`:param name:`, `:returns:`, `:raises ExcType:`) when they are not obvious from the name.
+- Do not repeat type hints in the docstring (no `:type:` or `:rtype:` fields); put types in the signature.
+- Check with `.venv/bin/python -m pydoc aexapp.<module>`.
+
 ## Decisions already made (don't re-litigate)
 
 - **Scope:** personal use only, no redistribution. End-of-day data first; intraday is a possible later step. Native desktop app, not a web app, and not a terminal UI.
