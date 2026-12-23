@@ -5,6 +5,7 @@
 | [Getting started](getting-started.md) | Install the project, run the tests and the linter |
 | [Trying it out](trying-it-out.md) | Test what is built by hand, step by step |
 | [Architecture](architecture.md) | Understand the layers, the schema and the rules |
+| [Installation how-to](installation-how-to.md) | Check the target PC's specs for task 1 (architecture, RAM, Windows build) |
 | [scripts/examples/](../scripts/examples/README.md) | Runnable examples, one per feature, against live Yahoo data |
 
 Background and decisions: [AEX-design-decisions.md](../AEX-design-decisions.md). Contributor rules: [AGENTS.md](../AGENTS.md).

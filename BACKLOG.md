@@ -11,9 +11,9 @@ Source: [AEX-design-decisions.md](AEX-design-decisions.md). Stories are in prior
 
 | Release | Goal | Epics |
 |---|---|---|
-| 0 | Remove the biggest unknowns | E0 |
-| 1 (MVP) | Daily data stored and charted, installed on the target PC | E1, E2, E3, E4 (US-401 only), E6 |
-| 2 | Compare stocks and work with several charts | E4, E5 |
+| 0 | Remove the biggest unknowns | E0 (incl. US-005 vertical slice) |
+| 1 (MVP) | Daily data stored and charted, installed on the target PC | E1, E2, E3 (incl. US-304), E4 (US-401 only), E5 (US-504, US-505), E6 |
+| 2 | Compare stocks and work with several charts | E4, E5 (incl. US-503) |
 | 3 | Resilience and wider scope | E7, E8 |
 
 ---
@@ -41,6 +41,14 @@ As the product owner, I want to know whether EODHD and FMP free tiers return `^A
 ### US-004 Decide index scope (S, S)
 As the product owner, I want to confirm whether AMX and AScX are wanted besides the AEX, so that the instrument list and storage estimates are right.
 - The decision is recorded and the open question is closed in the design doc.
+
+### US-005 Vertical slice UI on target PC (M, M)
+As a developer, I want a minimal window that shows stored prices in a table, running on the target PC, so that we prove PySide6 works on legacy Windows 10 before building full UI features.
+- A PySide6 window opens on the target PC and displays a table of instruments with their last stored close price.
+- The window reads data only through PriceRepository; it does not import the database or provider directly.
+- The window runs without errors on the target PC's Windows 10 build and graphics drivers.
+- The result is recorded in AEX-design-decisions.md (PySide6 confirmed or PyQt5 needed).
+- Depends on US-001.
 
 ---
 
@@ -117,6 +125,13 @@ As the investor, I want a small trend line per row, so that I see direction with
 As the investor, I want to add and remove stocks in my watchlist, so that it shows what I care about.
 - The selection is saved and restored on the next start.
 
+### US-304 Settings and preferences store (S, S)
+As a developer, I want a settings store in `%APPDATA%`, so that the UI can persist the watchlist selection and other preferences across restarts.
+- A settings module reads and writes key-value preferences as JSON in `%APPDATA%` on Windows.
+- The watchlist selection (US-303) is stored and restored through this module.
+- Settings survive app upgrades and reinstalls (stored outside the program folder).
+- Corrupt or missing settings file does not crash the app; defaults are used.
+
 ---
 
 ## E4. Charting
@@ -155,6 +170,28 @@ As a non-technical user, I want errors and status messages in plain language, so
 ### US-502 Data accuracy check (S, S)
 As the product owner, I want a documented spot-check procedure against live.euronext.com, so that wrong closing levels are caught.
 - A short checklist and a command or script that prints the latest stored closes for comparison.
+
+### US-503 Data export to CSV (S, S)
+As the investor, I want to export my stored prices to a CSV file, so that I own my data and can use it in other tools.
+- The user can export all stored prices for one or all instruments to a CSV file.
+- The CSV uses European conventions (semicolon separator, comma decimal mark) or a documented alternative.
+- The export is triggered from the UI with a clear menu item or button.
+- The export works offline on stored data.
+
+### US-504 Logging infrastructure (S, S)
+As a developer, I want structured logging to a file in `%APPDATA%`, so that errors and status details are available for diagnosis without showing stack traces to the user.
+- A logging module writes to a file in `%APPDATA%` on Windows (e.g. `aexapp.log`).
+- Log levels (debug, info, warning, error) are configurable.
+- Data source errors and repository errors are logged with enough detail to diagnose.
+- The UI shows plain-language messages to the user; technical details go only to the log.
+
+### US-505 First-run experience (S, M)
+As the investor, I want a clear first-run experience when the app starts with an empty database, so that I understand what is happening while history downloads.
+- On first start (no database), the app shows a welcome screen explaining what it does.
+- The initial history load runs with a progress bar showing per-instrument progress.
+- The user can cancel the initial load and retry later.
+- After loading, the watchlist is populated and ready to use.
+- Depends on US-005.
 
 ---
 
@@ -223,6 +260,7 @@ As a developer, I want a second UI on the same data layer, so that the repositor
 | Risk | Story |
 |---|---|
 | Target PC is 32-bit | US-001 |
+| Qt 6 does not work on target PC's Windows build or drivers | US-005 |
 | Yahoo changes or blocks `yfinance` | US-003, US-701, US-202 |
 | Unofficial data inaccurate | US-002, US-502 |
 | Old graphics drivers | US-405 |
