@@ -53,7 +53,7 @@ Schema:
 - `instruments(id, symbol, name, type, currency)`
 - `prices_daily(instrument_id, date, open, high, low, close, adj_close, volume)`, primary key `(instrument_id, date)`
 
-On Windows the database file lives in `%APPDATA%`, not next to the program, so updates and reinstalls keep the history.
+The database file lives in the per-user data folder (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux), not next to the program, so updates and reinstalls keep the history.
 
 ## Front end
 

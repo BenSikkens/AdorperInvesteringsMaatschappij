@@ -66,7 +66,7 @@ As a developer, I want all database access behind a `PriceRepository`, so that t
 - Tables `instruments` and `prices_daily` follow the schema, with primary key `(instrument_id, date)`.
 - Uses SQLAlchemy Core only; no SQL outside the repository; no SQLite-specific features.
 - Upserting the same rows twice does not create duplicates.
-- The database file is created in `%APPDATA%` on Windows.
+- The database file is created in the per-user data folder of the operating system (see `aexapp.paths`: `%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux).
 
 ### US-103 Data source interface with Yahoo implementation (M, M)
 As a developer, I want the data source behind its own interface, with `yfinance` as the first implementation, so that a fallback provider can be added without changing the UI.
@@ -126,8 +126,8 @@ As the investor, I want to add and remove stocks in my watchlist, so that it sho
 - The selection is saved and restored on the next start.
 
 ### US-304 Settings and preferences store (S, S)
-As a developer, I want a settings store in `%APPDATA%`, so that the UI can persist the watchlist selection and other preferences across restarts.
-- A settings module reads and writes key-value preferences as JSON in `%APPDATA%` on Windows.
+As a developer, I want a settings store in the per-user data folder, so that the UI can persist the watchlist selection and other preferences across restarts.
+- A settings module reads and writes key-value preferences as JSON in the per-user data folder.
 - The watchlist selection (US-303) is stored and restored through this module.
 - Settings survive app upgrades and reinstalls (stored outside the program folder).
 - Corrupt or missing settings file does not crash the app; defaults are used.
@@ -165,7 +165,7 @@ As the investor with old graphics drivers, I want a setting for software renderi
 
 ### US-501 Plain-language messages (S, S)
 As a non-technical user, I want errors and status messages in plain language, so that I know what to do.
-- No stack traces in the UI; details go to a log file in `%APPDATA%`.
+- No stack traces in the UI; details go to a log file in the per-user data folder.
 
 ### US-502 Data accuracy check (S, S)
 As the product owner, I want a documented spot-check procedure against live.euronext.com, so that wrong closing levels are caught.
@@ -179,8 +179,8 @@ As the investor, I want to export my stored prices to a CSV file, so that I own 
 - The export works offline on stored data.
 
 ### US-504 Logging infrastructure (S, S)
-As a developer, I want structured logging to a file in `%APPDATA%`, so that errors and status details are available for diagnosis without showing stack traces to the user.
-- A logging module writes to a file in `%APPDATA%` on Windows (e.g. `aexapp.log`).
+As a developer, I want structured logging to a file in the per-user data folder, so that errors and status details are available for diagnosis without showing stack traces to the user.
+- A logging module writes to a file in the per-user data folder (e.g. `aexapp.log`).
 - Log levels (debug, info, warning, error) are configurable.
 - Data source errors and repository errors are logged with enough detail to diagnose.
 - The UI shows plain-language messages to the user; technical details go only to the log.
@@ -205,7 +205,7 @@ As a developer, I want an automated Windows build, so that releases don't depend
 As the investor, I want a `setup.exe` with a Start menu shortcut, so that I can install the app like any other.
 - Built with Inno Setup from the one-folder output.
 - Installs and uninstalls cleanly on the target PC with nothing else to install.
-- Uninstall keeps the database in `%APPDATA%` unless the user chooses to remove it.
+- Uninstall keeps the database in the per-user data folder unless the user chooses to remove it.
 - Reinstalling or upgrading keeps stored history.
 
 ### US-603 Antivirus check (S, S)
