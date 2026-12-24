@@ -1,0 +1,4 @@
+# Extra tools to build the packaged app (see docs/building.md).
+-r requirements.txt
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11

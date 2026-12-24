@@ -29,3 +29,15 @@ def test_main_builds_window_from_stored_data(tmp_path, monkeypatch):
 
     assert app_module.main() == 0
     assert shown == [26]  # every bundled instrument is listed, even without prices
+
+
+def test_self_check_passes_without_network(tmp_path, monkeypatch):
+    """``--self-check`` starts the window on bundled data and exits 0."""
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    assert app_module.main(["--self-check"]) == 0
+
+
+def test_self_check_reports_failure(monkeypatch):
+    """A broken start gives exit code 1 instead of an exception."""
+    monkeypatch.setattr(app_module, "load_instruments", lambda: [])
+    assert app_module.self_check() == 1

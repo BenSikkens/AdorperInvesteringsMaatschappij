@@ -1,0 +1,36 @@
+name: build
+
+# Runs on GitHub only (the repository is mirrored there from Forgejo).
+# Builds the PyInstaller one-folder app on Windows, runs its self-check and
+# keeps the folder as a downloadable artifact. PyInstaller cannot cross-compile,
+# so this must run on a Windows runner.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-build.txt
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install -r requirements-build.txt
+          python -m pip install -e . --no-deps
+      - name: Build and self-check
+        run: python scripts/build.py
+      - name: Keep the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: AexApp-windows
+          path: dist/AexApp/
+          if-no-files-found: error

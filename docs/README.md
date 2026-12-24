@@ -6,6 +6,7 @@
 | [Trying it out](trying-it-out.md) | Test what is built by hand, step by step |
 | [Architecture](architecture.md) | Understand the layers, the schema and the rules |
 | [Data verification](data-verification.md) | See how the instrument list and Yahoo prices were verified, and spot-check against Euronext |
+| [Building](building.md) | Build the packaged app (PyInstaller one-folder) locally or on GitHub's Windows runner |
 | [Installation how-to](installation-how-to.md) | Check the target PC's specs for task 1 (architecture, RAM, Windows build) |
 | [scripts/examples/](../scripts/examples/README.md) | Runnable examples, one per feature, against live Yahoo data |
 
@@ -25,3 +26,4 @@ The first window exists (`python -m aexapp`); the data layer behind it can also 
 - **Settings store** (task 35): preferences such as the watchlist selection are kept as JSON in the per-user data folder and survive restarts and reinstalls; a damaged file never stops the app.
 - **Data verification** (task 2): `python -m aexapp.checks coverage` verifies every ticker returns prices and lists gaps; `python -m aexapp.checks compare FILE` compares closes with Euronext values you provide.
 - **Watchlist table** (task 13): `python -m aexapp` opens a window with name, symbol, last close, change % (▲ / ▼ / ■, readable without colour) and date; columns sort; stored data shows at once and the update runs in the background.
+- **Windows build pipeline** (task 23): `python scripts/build.py` builds the one-folder app and tests it with `--self-check`; a GitHub workflow does the same on Windows and keeps the result as a download.

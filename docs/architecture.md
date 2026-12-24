@@ -95,6 +95,10 @@ Call `configure_logging()` once at program start. All modules use `logging.getLo
 
 `aexapp.watchlist.build_watchlist(repo, symbols)` is plain Python: it reads recent prices through `PriceRepository` and returns one `WatchlistEntry` per instrument (last close, change % versus the previous stored close, date). Instruments without prices stay in the list with empty values. `MainWindow` is given two callables, one that loads entries and one that runs the update, so it never imports the repository or the provider. `aexapp.app.main` (`python -m aexapp`) wires them together: logging, instruments, repository, `refresh`. On start the stored data is shown immediately; the update runs in the background dialog, then the table reloads and the banner reports the outcome. Gain and loss are shown with ▲ / ▼ / ■ and a sign, colour is only a hint. Sorting uses raw numbers and dates, with empty cells always last. The change is based on the closes in the database, so on a day Yahoo has no row for an instrument it compares the two latest days that exist.
 
+## Packaging
+
+`packaging/aexapp.spec` builds the one-folder app from `packaging/launch.py`; `scripts/build.py` runs it and then `AexApp --self-check`. `.github/workflows/build.yml` does this on a Windows runner. Details in [building.md](building.md).
+
 ## Settings
 
 `Settings` reads `settings.json` once at start and writes it after every change, using a temporary file and an atomic replace so a crash cannot leave a half-written file. It never raises because of the file: a missing file gives the defaults; a damaged one (bad JSON, not an object, not UTF-8) is moved to `settings.json.corrupt` and logged; a failed save is logged and `set()` returns `False`. `watchlist` is `None` until the user makes a choice, which is different from an empty list (the user chose to watch nothing). The UI (task 15) reads and writes the selection only through this class.
