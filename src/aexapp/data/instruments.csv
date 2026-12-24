@@ -1,11 +1,10 @@
 symbol,name,type,currency
 ^AEX,AEX Index,index,EUR
 ABN.AS,ABN AMRO Bank,stock,EUR
-ADYEN.AS,Adyen,stock,EUR
 AD.AS,Ahold Delhaize,stock,EUR
+ADYEN.AS,Adyen,stock,EUR
 AGN.AS,Aegon,stock,EUR
 AKZA.AS,AkzoNobel,stock,EUR
-ARGX.BR,argenx,stock,EUR
 ASM.AS,ASM International,stock,EUR
 ASML.AS,ASML Holding,stock,EUR
 ASRNL.AS,ASR Nederland,stock,EUR
@@ -21,6 +20,7 @@ NN.AS,NN Group,stock,EUR
 PHIA.AS,Philips,stock,EUR
 PRX.AS,Prosus,stock,EUR
 RAND.AS,Randstad,stock,EUR
+REN.AS,RELX,stock,EUR
 SHELL.AS,Shell,stock,EUR
 UMG.AS,Universal Music Group,stock,EUR
 UNA.AS,Unilever,stock,EUR

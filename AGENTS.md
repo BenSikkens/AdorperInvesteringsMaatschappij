@@ -49,7 +49,7 @@ Use pydoc-compatible docstrings (PEP 257) on every module, package, class, funct
 ## Decisions already made (don't re-litigate)
 
 - **Scope:** personal use only, no redistribution. End-of-day data first; intraday is a possible later step. Native desktop app, not a web app, and not a terminal UI.
-- **Data source:** Yahoo Finance via `yfinance`. Index `^AEX`; Amsterdam stocks use the `.AS` suffix (e.g. `ASML.AS`). The bundled constituent list is `src/aexapp/data/instruments.csv`; `ARGX.BR` (Brussels) is the exception because Yahoo has no `ARGX.AS`. Fallbacks are EODHD or FMP free tiers (untested for these tickers).
+- **Data source:** Yahoo Finance via `yfinance`. Index `^AEX`; Amsterdam stocks use the `.AS` suffix (e.g. `ASML.AS`). The bundled constituent list is `src/aexapp/data/instruments.csv` (25 stocks plus `^AEX`); its source and verification status are in `docs/data-verification.md`. Check coverage with `python -m aexapp.checks coverage`. Fallbacks are EODHD or FMP free tiers (untested for these tickers).
 - **Storage:** SQLite behind a `PriceRepository`, using SQLAlchemy Core.
 - **Front end:** Python with PySide6 and pyqtgraph.
 - **Packaging:** PyInstaller one-folder mode, wrapped in an Inno Setup installer.
