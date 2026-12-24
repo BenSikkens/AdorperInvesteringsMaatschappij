@@ -11,6 +11,8 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [offline_demo.py](offline_demo.py) | Offline start: stored data stays usable and a "Data source unavailable" message shows the last update | 11 |
 | [logging_demo.py](logging_demo.py) | The same failure as the user sees it (plain words) and as the log records it (details); optional log level argument | 34 |
 | [settings_demo.py](settings_demo.py) | Save a watchlist, restart and read it back, survive a damaged file and an impossible save | 35 |
+| [compare_demo.py](compare_demo.py) | Closing-price comparison: a reference file with one wrong value, shown as `ok` and `DIFFERENT` (stand-in values, not from Euronext) | 2 |
+| [euronext_reference_template.csv](euronext_reference_template.csv) | Empty template for your Euronext closes (`symbol,date,close`) | 2 |
 
 ```bash
 .venv/bin/python scripts/examples/demo.py
@@ -20,6 +22,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/offline_demo.py
 .venv/bin/python scripts/examples/logging_demo.py DEBUG
 .venv/bin/python scripts/examples/settings_demo.py
+.venv/bin/python scripts/examples/compare_demo.py
 ```
 
 When a task is finished, its example is added or updated here and listed in the table above.

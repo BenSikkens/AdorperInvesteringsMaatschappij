@@ -9,14 +9,13 @@ HEADER = "symbol,name,type,currency\n"
 
 
 def test_bundled_list_has_index_and_amsterdam_stocks():
-    """Ship the AEX index plus stocks with Euronext tickers, all with valid fields."""
+    """Ship the AEX index plus stocks with Amsterdam (``.AS``) tickers, all with valid fields."""
     items = load_instruments()
     by_symbol = {i.symbol: i for i in items}
     assert by_symbol["^AEX"].type == "index"
     stocks = [i for i in items if i.type == "stock"]
-    assert len(stocks) >= 20
-    # argenx trades on Yahoo under its Brussels listing (ARGX.BR), not .AS.
-    assert all(i.symbol.endswith((".AS", ".BR")) for i in stocks)
+    assert len(stocks) == 25
+    assert all(i.symbol.endswith(".AS") for i in stocks)
     assert len(by_symbol) == len(items)
     assert all(i.name and i.currency for i in items)
 

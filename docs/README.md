@@ -5,6 +5,7 @@
 | [Getting started](getting-started.md) | Install the project, run the tests and the linter |
 | [Trying it out](trying-it-out.md) | Test what is built by hand, step by step |
 | [Architecture](architecture.md) | Understand the layers, the schema and the rules |
+| [Data verification](data-verification.md) | See how the instrument list and Yahoo prices were verified, and spot-check against Euronext |
 | [Installation how-to](installation-how-to.md) | Check the target PC's specs for task 1 (architecture, RAM, Windows build) |
 | [scripts/examples/](../scripts/examples/README.md) | Runnable examples, one per feature, against live Yahoo data |
 
@@ -22,3 +23,4 @@ There is no user interface yet. The data layer is built and can be tested from P
 - **Offline and failure behaviour** (task 11): `refresh()` never raises; the app keeps its stored data and a banner says "Data source unavailable" with the date of the last successful update.
 - **Logging** (task 34): everything the data layer does or fails at is written to `aexapp.log` in the per-user data folder; the UI shows only plain-language messages.
 - **Settings store** (task 35): preferences such as the watchlist selection are kept as JSON in the per-user data folder and survive restarts and reinstalls; a damaged file never stops the app.
+- **Data verification** (task 2): `python -m aexapp.checks coverage` verifies every ticker returns prices and lists gaps; `python -m aexapp.checks compare FILE` compares closes with Euronext values you provide.

@@ -8,7 +8,7 @@ Hands-on checks for what is built so far. Run everything from the project root a
 .venv/bin/python scripts/examples/demo.py
 ```
 
-It stores the 26 bundled instruments, fetches two weeks of prices for `^AEX`, `ASML.AS`, `SHELL.AS` and `ARGX.BR`, stores them, and prints the last 5 days of each.
+It stores the 26 bundled instruments, fetches two weeks of prices for `^AEX`, `ASML.AS`, `SHELL.AS` and `REN.AS`, stores them, and prints the last 5 days of each.
 
 You should see: `Stored 26 instruments`, a "days stored" line per symbol (about 10 to 11 days), and a table of prices. It uses a temporary database, so nothing is kept.
 
@@ -31,7 +31,7 @@ for row in source.fetch_daily("ASML.AS", date.today() - timedelta(days=7), date.
 PY
 ```
 
-Expected: one line per trading day. Try `^AEX` (the index; volume is `0`) and `ARGX.BR`.
+Expected: one line per trading day. Try `^AEX` (the index; volume is `0`) and `REN.AS`.
 
 ## 3. Check the typed errors
 
@@ -250,10 +250,18 @@ PY
 
 Try editing the file to something invalid (for example delete a closing brace) and run the script again: it prints `None`, and `settings.json.corrupt` appears next to the original.
 
+## 13. Verify tickers and prices
+
+```bash
+.venv/bin/python -m aexapp.checks coverage
+.venv/bin/python scripts/examples/compare_demo.py
+```
+
+The first lists every instrument with its number of rows and first and last day, followed by `Missing or wrong tickers:` (expected: `none`), stale instruments and days with no price. It takes about 10 seconds. The second shows the comparison output with stand-in values: four `ok` and one `DIFFERENT`. For the real spot-check against live.euronext.com, follow [data-verification.md](data-verification.md).
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.
-- Yahoo sometimes skips a day for a symbol (for example `^AEX` on 2026-12-22). This is a data gap, not a bug in the app.
+- Yahoo sometimes skips a day for a symbol (for example `^AEX` on 2026-12-22, found by the coverage check). This is a data gap, not a bug in the app.
 - The index has volume `0`, not empty.
-- `ARGX.BR` is argenx's Brussels listing, because Yahoo has no `ARGX.AS`.
 - Yahoo is unofficial, can break without notice, and may rate limit you if you run the checks many times in a row (`RateLimitedError`). Wait a few minutes and retry.

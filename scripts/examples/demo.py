@@ -17,7 +17,7 @@ from aexapp.datasource import DataSourceError, YahooDataSource
 from aexapp.instruments import load_instruments
 from aexapp.repository import PriceRepository
 
-SYMBOLS = ["^AEX", "ASML.AS", "SHELL.AS", "ARGX.BR"]
+SYMBOLS = ["^AEX", "ASML.AS", "SHELL.AS", "REN.AS"]
 
 
 def main(db_path: Path) -> None:

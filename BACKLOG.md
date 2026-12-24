@@ -247,6 +247,14 @@ As the investor, I want intraday prices, so that I can see movement during the d
 As a developer, I want a second UI on the same data layer, so that the repository boundary is proven.
 - A minimal terminal UI reads prices only through `PriceRepository`.
 
+### US-804 DAX index and constituents (C, M)
+As the investor, I want the DAX index and its constituent stocks, so that I can follow German blue chips alongside the AEX.
+- `^GDAXI` and DAX constituents' `.DE` tickers return daily history from the data source.
+- The instrument list (CSV) can include DAX constituents alongside AEX constituents.
+- The UI can show DAX data alongside or instead of AEX data (index picker or separate watchlist).
+- Adding a new index is done by data (CSV), not code.
+- Closing levels for at least 5 sample dates are spot-checked against a German source (e.g. boerse-frankfurt.de).
+
 ---
 
 ## Out of scope
