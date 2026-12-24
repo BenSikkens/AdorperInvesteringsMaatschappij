@@ -259,6 +259,15 @@ Try editing the file to something invalid (for example delete a closing brace) a
 
 The first lists every instrument with its number of rows and first and last day, followed by `Missing or wrong tickers:` (expected: `none`), stale instruments and days with no price. It takes about 10 seconds. The second shows the comparison output with stand-in values: four `ok` and one `DIFFERENT`. For the real spot-check against live.euronext.com, follow [data-verification.md](data-verification.md).
 
+## 14. The watchlist window
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/watchlist_demo.py watchlist.png
+```
+
+The first opens the app: the table appears at once with whatever is stored (empty on a first run, with "No data stored yet."), a progress bar runs the update, and afterwards the table shows ▲ / ▼ changes, with "Data as of <date>" underneath. Click a column header to sort; empty cells stay at the bottom. Switch off the network and start again: the stored rows stay visible and a banner says "Data source unavailable". The second command prints the table and saves a picture of the window without needing a display. The first start downloads the full history of all instruments (about 15 seconds).
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.

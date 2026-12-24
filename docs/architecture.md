@@ -33,7 +33,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.settings` | `Settings`: key-value preferences as JSON (`settings.json` in the data folder); `watchlist` accessors; tolerates a missing, damaged or unwritable file |
 | `aexapp.logsetup` | `configure_logging()`: rotating file log under the `aexapp` logger, level from argument or `AEXAPP_LOG_LEVEL`, logs uncaught exceptions |
 | `aexapp.data` | Bundled data files (`instruments.csv`) |
-| `aexapp.ui` | Desktop UI. So far: `update_dialog` (progress bar, update runs in a `QThread`) and `status_banner` (shows the refresh message when data is not up to date). It is handed a callable and does not import the database or provider |
+| `aexapp.ui` | Desktop UI. So far: `update_dialog` (progress bar, update runs in a `QThread`) `status_banner` (shows the refresh message when data is not up to date), `watchlist_model` (table model and numeric sorting) and `main_window` (table, banner, "data as of" line). It is handed a callable and does not import the database or provider |
 
 ## Rules
 
@@ -90,6 +90,10 @@ Both the data source and the repository speak in the plain data classes `Instrum
 ## Logging
 
 Call `configure_logging()` once at program start. All modules use `logging.getLogger(__name__)`, so records land under the `aexapp` logger and in `aexapp.log`. Rule: technical details (exception types, tracebacks, symbols, date ranges) go to the log only; messages shown in the UI are plain language and never contain exception text. The data source logs failed requests (warning) and the repository logs every exception with its traceback before re-raising it.
+
+## Watchlist and main window
+
+`aexapp.watchlist.build_watchlist(repo, symbols)` is plain Python: it reads recent prices through `PriceRepository` and returns one `WatchlistEntry` per instrument (last close, change % versus the previous stored close, date). Instruments without prices stay in the list with empty values. `MainWindow` is given two callables, one that loads entries and one that runs the update, so it never imports the repository or the provider. `aexapp.app.main` (`python -m aexapp`) wires them together: logging, instruments, repository, `refresh`. On start the stored data is shown immediately; the update runs in the background dialog, then the table reloads and the banner reports the outcome. Gain and loss are shown with ▲ / ▼ / ■ and a sign, colour is only a hint. Sorting uses raw numbers and dates, with empty cells always last. The change is based on the closes in the database, so on a day Yahoo has no row for an instrument it compares the two latest days that exist.
 
 ## Settings
 
