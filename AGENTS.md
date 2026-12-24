@@ -8,7 +8,7 @@ Layout:
 
 - `src/aexapp/`: `datasource/` (provider interface, Yahoo), `repository/` (SQLite storage), `ui/` (update dialog, banner, watchlist table, main window), `app.py` (`python -m aexapp`), `watchlist.py`, `instruments.py` (CSV loader), `history.py` (full history load, also `python -m aexapp.history`), `data/` (bundled `instruments.csv`).
 - `tests/`: pytest tests; none may use the network.
-- `docs/`: user and developer documentation. `scripts/examples/`: runnable examples.
+- `packaging/`: PyInstaller spec and launcher. `docs/`: user and developer documentation. `scripts/examples/`: runnable examples.
 
 Dependencies are pinned in `requirements.txt` (runtime) and `requirements-dev.txt` (runtime plus pytest and ruff); loose ranges live in `pyproject.toml`.
 
@@ -35,7 +35,7 @@ When a backlog task is finished, always do all of these before reporting it done
 ## CI
 
 - Forgejo (`.forgejo/workflows/scan.yml`, runner label `scan`): trivy, semgrep and gitleaks, reported to the Pushgateway with `scan-report`.
-- GitHub (`.github/workflows/tests.yml`): the Forgejo repo is mirrored to GitHub, and all cross-platform checks run there: lint and tests on `windows-latest`, `ubuntu-latest` and `macos-latest`. Add new platform checks (such as the PyInstaller build on Windows) to that workflow.
+- GitHub (`.github/workflows/tests.yml`): the Forgejo repo is mirrored to GitHub, and all cross-platform checks run there: lint and tests on `windows-latest`, `ubuntu-latest` and `macos-latest`. Add new platform checks to that workflow. `.github/workflows/build.yml` builds the PyInstaller one-folder app on Windows (`scripts/build.py`, see `docs/building.md`).
 
 ## Docstrings
 

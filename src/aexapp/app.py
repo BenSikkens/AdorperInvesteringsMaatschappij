@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import logging
 import sys
+import tempfile
+from collections.abc import Sequence
+from pathlib import Path
 
 from aexapp.datasource import YahooDataSource
 from aexapp.instruments import load_instruments
@@ -17,17 +20,23 @@ from aexapp.watchlist import build_watchlist
 log = logging.getLogger(__name__)
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Start the app: show stored data, then update it in the background.
 
+    :param argv: Command-line arguments without the program name. ``--self-check``
+        starts the app against an empty temporary database without network,
+        then exits (used to test the packaged build).
     :returns: Process exit code.
     """
+    args = list(sys.argv[1:] if argv is None else argv)
+    if "--self-check" in args:
+        return self_check()
     from PySide6.QtWidgets import QApplication
 
     from aexapp.ui.main_window import MainWindow
 
     configure_logging()
-    app = QApplication(sys.argv)
+    app = QApplication(sys.argv[:1])
     instruments = load_instruments()
     repo = PriceRepository.at_path(default_db_path())
     repo.upsert_instruments(instruments)
@@ -44,3 +53,31 @@ def main() -> int:
     repo.close()
     shutdown_logging()
     return code
+
+
+def self_check() -> int:
+    """Check that the app can start: window, bundled data and storage, no network.
+
+    Uses a temporary database. The result is the exit code, because the packaged
+    app has no console to print to.
+
+    :returns: 0 if everything works, 1 if not.
+    """
+    from PySide6.QtWidgets import QApplication
+
+    from aexapp.ui.main_window import MainWindow
+
+    try:
+        _app = QApplication.instance() or QApplication(sys.argv[:1])
+        instruments = load_instruments()
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = PriceRepository.at_path(Path(tmp) / "check.db")
+            repo.upsert_instruments(instruments)
+            window = MainWindow(lambda: build_watchlist(repo))
+            window.reload()
+            rows = window.proxy.rowCount()
+            repo.close()
+        return 0 if rows == len(instruments) and rows > 0 else 1
+    except Exception:  # noqa: BLE001 - the exit code is the report
+        log.exception("Self-check failed")
+        return 1

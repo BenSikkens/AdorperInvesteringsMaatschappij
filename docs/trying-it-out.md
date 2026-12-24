@@ -268,6 +268,15 @@ The first lists every instrument with its number of rows and first and last day,
 
 The first opens the app: the table appears at once with whatever is stored (empty on a first run, with "No data stored yet."), a progress bar runs the update, and afterwards the table shows ▲ / ▼ changes, with "Data as of <date>" underneath. Click a column header to sort; empty cells stay at the bottom. Switch off the network and start again: the stored rows stay visible and a banner says "Data source unavailable". The second command prints the table and saves a picture of the window without needing a display. The first start downloads the full history of all instruments (about 15 seconds).
 
+## 15. Build the packaged app
+
+```bash
+.venv/bin/python -m pip install -r requirements-build.txt
+.venv/bin/python scripts/build.py
+```
+
+It takes about a minute and ends with `Built .../dist/AexApp/AexApp (... MB ...)` and `Self-check of the built program: exit code 0`. Start the built program yourself with `dist/AexApp/AexApp` (on Windows `dist\AexApp\AexApp.exe`): the same window as `python -m aexapp` opens, without Python installed. `AexApp --self-check` exits with 0 and shows nothing. On GitHub, run the "build" workflow and download the `AexApp-windows` artifact. See [building.md](building.md).
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.
