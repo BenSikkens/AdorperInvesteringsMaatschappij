@@ -1,0 +1,69 @@
+"""Watchlist data: last close and daily change per instrument.
+
+Pure Python, no Qt: the table in :mod:`aexapp.ui.watchlist_model` only displays
+what this module computes, and all data comes through the repository.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from aexapp.repository import Instrument, PriceRepository
+
+#: How many calendar days back to look for the previous close (covers holidays).
+LOOKBACK_DAYS = 14
+
+
+@dataclass(frozen=True)
+class WatchlistEntry:
+    """One row of the watchlist.
+
+    :param symbol: Ticker.
+    :param name: Display name.
+    :param last_close: Latest stored close, or ``None`` if nothing is stored.
+    :param change_pct: Change versus the previous close in percent, or ``None``
+        if there is no previous close.
+    :param as_of: Date of ``last_close``, or ``None``.
+    """
+
+    symbol: str
+    name: str
+    last_close: float | None
+    change_pct: float | None
+    as_of: date | None
+
+
+def build_watchlist(
+    repo: PriceRepository, symbols: Sequence[str] | None = None
+) -> list[WatchlistEntry]:
+    """Compute the watchlist from stored prices.
+
+    :param repo: Where prices are stored.
+    :param symbols: Tickers to show, in order; ``None`` shows every stored instrument.
+    :returns: One entry per instrument. Instruments without prices are included
+        with empty values, so they are visible rather than silently missing.
+    """
+    known = {item.symbol: item for item in repo.get_instruments()}
+    if symbols is None:
+        order = sorted(known, key=lambda s: (known[s].type != "index", known[s].name))
+    else:
+        order = [s for s in symbols if s in known]
+    latest = repo.get_latest_date()
+    start = latest - timedelta(days=LOOKBACK_DAYS) if latest else None
+    rows_by_symbol: dict[str, list] = {s: [] for s in order}
+    for row in repo.get_prices(order, start=start):
+        rows_by_symbol[row.symbol].append(row)
+    return [_entry(known[s], rows_by_symbol[s]) for s in order]
+
+
+def _entry(item: Instrument, rows: list) -> WatchlistEntry:
+    """Build one entry from an instrument's recent rows (oldest first)."""
+    if not rows:
+        return WatchlistEntry(item.symbol, item.name, None, None, None)
+    last = rows[-1]
+    change = None
+    if len(rows) > 1 and rows[-2].close:
+        change = (last.close / rows[-2].close - 1) * 100
+    return WatchlistEntry(item.symbol, item.name, last.close, change, last.date)

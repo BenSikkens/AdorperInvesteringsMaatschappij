@@ -12,6 +12,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [logging_demo.py](logging_demo.py) | The same failure as the user sees it (plain words) and as the log records it (details); optional log level argument | 34 |
 | [settings_demo.py](settings_demo.py) | Save a watchlist, restart and read it back, survive a damaged file and an impossible save | 35 |
 | [compare_demo.py](compare_demo.py) | Closing-price comparison: a reference file with one wrong value, shown as `ok` and `DIFFERENT` (stand-in values, not from Euronext) | 2 |
+| [watchlist_demo.py](watchlist_demo.py) | The watchlist table: last close, ▲/▼ change %, date; prints it sorted by change and saves a picture of the window | 13 |
 | [euronext_reference_template.csv](euronext_reference_template.csv) | Empty template for your Euronext closes (`symbol,date,close`) | 2 |
 
 ```bash
@@ -23,6 +24,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/logging_demo.py DEBUG
 .venv/bin/python scripts/examples/settings_demo.py
 .venv/bin/python scripts/examples/compare_demo.py
+.venv/bin/python scripts/examples/watchlist_demo.py
 ```
 
 When a task is finished, its example is added or updated here and listed in the table above.

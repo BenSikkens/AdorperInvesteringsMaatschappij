@@ -1,12 +1,12 @@
 # AGENTS.md
 
-Personal desktop app that stores and charts daily data for the AEX index and its constituent stocks. It must run on a legacy Windows 10 PC. The data layer is built (instrument list, Yahoo data source, SQLite repository, initial history load); there is no UI yet. Task status lives in `backlog/tasks/` (local only, gitignored), and the story list is in [BACKLOG.md](BACKLOG.md). Full rationale is in [AEX-design-decisions.md](AEX-design-decisions.md); read it before making architecture choices.
+Personal desktop app that stores and charts daily data for the AEX index and its constituent stocks. It must run on a legacy Windows 10 PC. The data layer is built (instrument list, Yahoo data source, SQLite repository, initial history load); the first UI (watchlist table) is built. Task status lives in `backlog/tasks/` (local only, gitignored), and the story list is in [BACKLOG.md](BACKLOG.md). Full rationale is in [AEX-design-decisions.md](AEX-design-decisions.md); read it before making architecture choices.
 
 ## Commands
 
 Layout:
 
-- `src/aexapp/`: `datasource/` (provider interface, Yahoo), `repository/` (SQLite storage), `ui/` (not built yet), `instruments.py` (CSV loader), `history.py` (full history load, also `python -m aexapp.history`), `data/` (bundled `instruments.csv`).
+- `src/aexapp/`: `datasource/` (provider interface, Yahoo), `repository/` (SQLite storage), `ui/` (update dialog, banner, watchlist table, main window), `app.py` (`python -m aexapp`), `watchlist.py`, `instruments.py` (CSV loader), `history.py` (full history load, also `python -m aexapp.history`), `data/` (bundled `instruments.csv`).
 - `tests/`: pytest tests; none may use the network.
 - `docs/`: user and developer documentation. `scripts/examples/`: runnable examples.
 

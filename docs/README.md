@@ -13,7 +13,7 @@ Background and decisions: [AEX-design-decisions.md](../AEX-design-decisions.md).
 
 ## What exists today
 
-There is no user interface yet. The data layer is built and can be tested from Python:
+The first window exists (`python -m aexapp`); the data layer behind it can also be tested from Python:
 
 - **Instrument list** (task 8): the AEX index and its stocks, read from a CSV file.
 - **Yahoo data source** (task 7): daily prices from Yahoo Finance, with typed errors.
@@ -24,3 +24,4 @@ There is no user interface yet. The data layer is built and can be tested from P
 - **Logging** (task 34): everything the data layer does or fails at is written to `aexapp.log` in the per-user data folder; the UI shows only plain-language messages.
 - **Settings store** (task 35): preferences such as the watchlist selection are kept as JSON in the per-user data folder and survive restarts and reinstalls; a damaged file never stops the app.
 - **Data verification** (task 2): `python -m aexapp.checks coverage` verifies every ticker returns prices and lists gaps; `python -m aexapp.checks compare FILE` compares closes with Euronext values you provide.
+- **Watchlist table** (task 13): `python -m aexapp` opens a window with name, symbol, last close, change % (▲ / ▼ / ■, readable without colour) and date; columns sort; stored data shows at once and the update runs in the background.
