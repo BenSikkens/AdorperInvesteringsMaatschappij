@@ -16,7 +16,7 @@ from aexapp.paths import default_db_path, default_settings_path
 from aexapp.refresh import refresh
 from aexapp.repository import PriceRepository, PriceRow
 from aexapp.settings import Settings
-from aexapp.watchlist import build_watchlist
+from aexapp.watchlist import build_watchlist, list_choices
 
 log = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return self_check()
     from PySide6.QtWidgets import QApplication
 
-    from aexapp.ui.main_window import MainWindow
+    from aexapp.ui.main_window import MainWindow, WatchlistChoice
 
     configure_logging()
     app = QApplication(sys.argv[:1])
@@ -48,6 +48,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         load_entries=lambda: build_watchlist(repo, settings.watchlist),
         update_task=lambda progress: refresh(source, repo, instruments, progress=progress),
         load_prices=lambda symbol: repo.get_prices([symbol]),
+        watchlist_choice=WatchlistChoice(
+            choices=lambda: list_choices(repo),
+            current=lambda: settings.watchlist,
+            save=settings.set_watchlist,
+        ),
     )
     window.show()
     window.start()

@@ -295,6 +295,15 @@ In the app, double-click a row: a chart window opens with the last year of candl
 
 In the app, Ctrl-click (or Shift-click) two or three rows, then press "Compare selected" (it stays disabled until a stock other than the AEX is selected). One window opens with the AEX (thick dashed black) and your stocks, all starting at 100 on the same day; the legend and the ticker at each line's end say which is which, and the line above the chart shows every line's value for the day under the mouse. Click 1M ... Max: the lines restart at 100 at the start of that period. Before this check the table is unsorted (AEX first, then by name) until you click a header. The demo prints, per range, the common start day and the end value of each line, and saves a picture.
 
+## 18. Choose what to watch
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/watchlist_choice_demo.py
+```
+
+In the app press "Edit watchlist...", untick a few instruments (or "Select none" and tick the ones you want) and press OK: the table shows only those. Close and start the app again: the same instruments are there. To start over, delete `settings.json` in the data folder (see check 7 for where it is). The demo works offline: it shows nothing saved at first, three instruments ticked and saved, the same three restored by a fresh `Settings`, and what a damaged settings file does (everything is shown again and the file is kept as `settings.json.corrupt`).
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.

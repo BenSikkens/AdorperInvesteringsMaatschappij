@@ -58,6 +58,16 @@ def build_watchlist(
     return [_entry(known[s], rows_by_symbol[s]) for s in order]
 
 
+def list_choices(repo: PriceRepository) -> list[tuple[str, str]]:
+    """List every instrument the user can put on the watchlist.
+
+    :param repo: Where instruments are stored.
+    :returns: ``(symbol, name)`` pairs, the index first, then stocks by name.
+    """
+    items = sorted(repo.get_instruments(), key=lambda i: (i.type != "index", i.name.lower()))
+    return [(item.symbol, item.name) for item in items]
+
+
 def _entry(item: Instrument, rows: list) -> WatchlistEntry:
     """Build one entry from an instrument's recent rows (oldest first)."""
     if not rows:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -22,8 +23,23 @@ from aexapp.ui.chart_window import ChartWindow
 from aexapp.ui.compare_window import CompareWindow
 from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
+from aexapp.ui.watchlist_dialog import WatchlistDialog
 from aexapp.ui.watchlist_model import SORT_ROLE, WatchlistModel, WatchlistSortProxy
 from aexapp.watchlist import WatchlistEntry
+
+
+@dataclass(frozen=True)
+class WatchlistChoice:
+    """Callables that let the window edit the saved watchlist.
+
+    :param choices: Returns ``(symbol, name)`` for every instrument that can be watched.
+    :param current: Returns the saved selection, or ``None`` if the user never chose.
+    :param save: Saves a selection; returns ``False`` if it could not be stored.
+    """
+
+    choices: Callable[[], list[tuple[str, str]]]
+    current: Callable[[], list[str] | None]
+    save: Callable[[list[str]], bool]
 
 
 class MainWindow(QWidget):
@@ -38,6 +54,7 @@ class MainWindow(QWidget):
     :param load_prices: Returns the stored prices of one symbol; a double-click on a
         row opens its chart, and "Compare selected" compares the selected rows with the
         AEX. ``None`` disables charts.
+    :param watchlist_choice: Lets the user add and remove stocks; ``None`` hides the button.
     :param parent: Optional Qt parent.
     """
 
@@ -46,6 +63,7 @@ class MainWindow(QWidget):
         load_entries: Callable[[], list[WatchlistEntry]],
         update_task: UpdateTask | None = None,
         load_prices: Callable[[str], list[PriceRow]] | None = None,
+        watchlist_choice: WatchlistChoice | None = None,
         parent: QWidget | None = None,
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
@@ -55,6 +73,7 @@ class MainWindow(QWidget):
         self._load_entries = load_entries
         self._update_task = update_task
         self._load_prices = load_prices
+        self._choice = watchlist_choice
         self._dialog: UpdateProgressDialog | None = None
         #: Open chart windows (kept so they are not garbage-collected).
         self.charts: list[ChartWindow | CompareWindow] = []
@@ -90,6 +109,10 @@ class MainWindow(QWidget):
         self.compare_button.setEnabled(False)
         self.compare_button.clicked.connect(self._open_compare)
         bottom.addWidget(self.compare_button)
+        self.edit_button = QPushButton("Edit watchlist...")
+        self.edit_button.clicked.connect(self.edit_watchlist)
+        self.edit_button.setVisible(watchlist_choice is not None)
+        bottom.addWidget(self.edit_button)
         layout.addLayout(bottom)
         self.table.selectionModel().selectionChanged.connect(self._update_compare_button)
 
@@ -97,6 +120,11 @@ class MainWindow(QWidget):
         """Re-read the stored data and show it."""
         entries = self._load_entries()
         self.model.set_entries(entries)
+        if not entries and self._choice is not None and self._choice.current() == []:
+            self.as_of_label.setText(
+                'Your watchlist is empty. Press "Edit watchlist..." to add instruments.'
+            )
+            return
         if not entries or all(e.as_of is None for e in entries):
             self.as_of_label.setText("No data stored yet.")
             return
@@ -122,6 +150,23 @@ class MainWindow(QWidget):
             self.banner.setText(
                 "The update failed unexpectedly. Showing stored data. "
                 "Details are in the log file."
+            )
+            self.banner.show()
+        self.reload()
+
+    def edit_watchlist(self) -> None:
+        """Let the user tick the instruments to watch, save the choice and reload."""
+        if self._choice is None:
+            return
+        dialog = WatchlistDialog(self._choice.choices(), self._choice.current(), self)
+        if dialog.exec() != WatchlistDialog.Accepted:
+            return
+        saved = self._choice.save(dialog.selected_symbols())
+        if not saved:
+            self.banner.setStyleSheet("background:#fff4ce; color:#5c4400;")
+            self.banner.setText(
+                "Your watchlist could not be saved; it will be forgotten when you close "
+                "the app. Details are in the log file."
             )
             self.banner.show()
         self.reload()

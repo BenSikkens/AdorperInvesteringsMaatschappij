@@ -195,3 +195,149 @@ def test_window_starts_unsorted_in_the_given_order(qapp):
     window = MainWindow(entries)
     window.reload()
     assert [window.proxy.index(r, 1).data() for r in range(3)] == ["B.AS", "A.AS", "N.AS"]
+
+
+# --- choosing what to watch (task 15) ---------------------------------------
+
+from PySide6.QtWidgets import QDialog  # noqa: E402
+
+from aexapp.settings import Settings  # noqa: E402
+from aexapp.ui.main_window import WatchlistChoice  # noqa: E402
+from aexapp.ui.watchlist_dialog import WatchlistDialog  # noqa: E402
+from aexapp.watchlist import list_choices  # noqa: E402
+
+
+def test_list_choices_puts_index_first_then_names(repo):
+    """Every instrument is offered, the index first and the rest by name."""
+    assert list_choices(repo) == [
+        ("^AEX", "AEX Index"), ("ASML.AS", "ASML Holding"), ("EMPTY.AS", "No Prices")]
+
+
+def test_dialog_starts_with_everything_checked_or_the_saved_selection(qapp):
+    """No saved choice checks all; a saved choice checks only those."""
+    choices = [("A.AS", "Alpha"), ("B.AS", "Beta"), ("C.AS", "Gamma")]
+    assert WatchlistDialog(choices, None).selected_symbols() == ["A.AS", "B.AS", "C.AS"]
+    assert WatchlistDialog(choices, ["B.AS"]).selected_symbols() == ["B.AS"]
+    assert WatchlistDialog(choices, []).selected_symbols() == []
+
+
+def test_dialog_select_all_and_none_buttons(qapp):
+    """The helper buttons check or uncheck everything."""
+    from PySide6.QtWidgets import QPushButton
+
+    dialog = WatchlistDialog([("A.AS", "Alpha"), ("B.AS", "Beta")], ["A.AS"])
+    buttons = {b.text(): b for b in dialog.findChildren(QPushButton)}
+    buttons["Select all"].click()
+    assert dialog.selected_symbols() == ["A.AS", "B.AS"]
+    buttons["Select none"].click()
+    assert dialog.selected_symbols() == []
+
+
+class FakeStore:
+    """A stand-in for the settings: remembers the saved selection."""
+
+    def __init__(self, saved=None, ok=True):
+        """Start with an optional saved selection; ``ok`` False makes saving fail."""
+        self.saved, self.ok, self.saves = saved, ok, []
+
+    def choice(self):
+        """Return the :class:`WatchlistChoice` backed by this store."""
+        def save(symbols):
+            self.saves.append(symbols)
+            self.saved = symbols
+            return self.ok
+
+        return WatchlistChoice(
+            choices=lambda: [("A.AS", "Alpha"), ("B.AS", "Beta"), ("N.AS", "None")],
+            current=lambda: self.saved,
+            save=save,
+        )
+
+
+def tick(monkeypatch, symbols, accept=True):
+    """Make the dialog tick exactly ``symbols`` and close with OK (or Cancel)."""
+    def fake_exec(self):
+        for i in range(self.list.count()):
+            item = self.list.item(i)
+            item.setCheckState(
+                Qt.Checked if item.data(Qt.UserRole) in symbols else Qt.Unchecked)
+        return QDialog.Accepted if accept else QDialog.Rejected
+
+    monkeypatch.setattr(WatchlistDialog, "exec", fake_exec)
+
+
+def shown_symbols(window):
+    """Symbols currently in the table, in row order."""
+    return [window.proxy.index(r, 1).data() for r in range(window.proxy.rowCount())]
+
+
+def window_for(store, qapp):
+    """A window whose rows follow the store's selection."""
+    everything = {e.symbol: e for e in entries()}
+
+    def load():
+        chosen = store.saved if store.saved is not None else list(everything)
+        return [everything[s] for s in chosen if s in everything]
+
+    window = MainWindow(load, watchlist_choice=store.choice())
+    window.reload()
+    return window
+
+
+def test_edit_watchlist_saves_and_updates_the_table(qapp, monkeypatch):
+    """Choosing two instruments saves them and shows only those rows."""
+    store = FakeStore()
+    window = window_for(store, qapp)
+    assert shown_symbols(window) == ["B.AS", "A.AS", "N.AS"]
+    tick(monkeypatch, {"A.AS", "B.AS"})
+    window.edit_watchlist()
+    assert store.saves == [["A.AS", "B.AS"]]
+    assert shown_symbols(window) == ["A.AS", "B.AS"]
+    assert window.banner.isHidden()
+
+
+def test_edit_watchlist_cancel_changes_nothing(qapp, monkeypatch):
+    """Cancelling the dialog saves nothing."""
+    store = FakeStore()
+    window = window_for(store, qapp)
+    tick(monkeypatch, {"A.AS"}, accept=False)
+    window.edit_watchlist()
+    assert store.saves == [] and len(shown_symbols(window)) == 3
+
+
+def test_edit_watchlist_save_failure_is_reported(qapp, monkeypatch):
+    """If the choice cannot be stored the user is told, and it still applies for now."""
+    store = FakeStore(ok=False)
+    window = window_for(store, qapp)
+    tick(monkeypatch, {"A.AS"})
+    window.edit_watchlist()
+    assert not window.banner.isHidden()
+    assert "could not be saved" in window.banner.text()
+    assert shown_symbols(window) == ["A.AS"]
+
+
+def test_empty_watchlist_explains_itself(qapp, monkeypatch):
+    """Choosing nothing gives a message that says how to add instruments."""
+    store = FakeStore()
+    window = window_for(store, qapp)
+    tick(monkeypatch, set())
+    window.edit_watchlist()
+    assert window.proxy.rowCount() == 0
+    assert "watchlist is empty" in window.as_of_label.text()
+
+
+def test_edit_button_hidden_without_a_choice_store(qapp):
+    """Without a store there is nothing to edit."""
+    window = MainWindow(entries)
+    window.show()
+    assert not window.edit_button.isVisible()
+    window.edit_watchlist()  # does nothing, no error
+
+
+def test_selection_survives_a_restart(repo, tmp_path):
+    """A saved selection is read back by a new Settings and applied to the table data."""
+    path = tmp_path / "settings.json"
+    assert Settings(path).set_watchlist(["ASML.AS", "^AEX"])
+    restored = Settings(path).watchlist  # a "next start"
+    assert restored == ["ASML.AS", "^AEX"]
+    assert [e.symbol for e in build_watchlist(repo, restored)] == ["ASML.AS", "^AEX"]
