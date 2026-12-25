@@ -1,6 +1,6 @@
 """Tests for the initial history load, using a fake data source (no network)."""
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -12,6 +12,7 @@ from aexapp.datasource import (
 )
 from aexapp.history import (
     EARLIEST_DATE,
+    OVERLAP_DAYS,
     InstrumentResult,
     format_report,
     load_history,
@@ -197,7 +198,7 @@ def test_update_fetches_only_missing_days(repo):
     run(DatedSource(days(5, 6, 7)), repo, end=date(2026, 1, 7))
     source = DatedSource(days(5, 6, 7, 8, 9))
     report = update_history(source, repo, INSTRUMENTS, end=date(2026, 1, 9), sleep=lambda s: None)
-    assert {call[1] for call in source.calls} == {date(2026, 1, 7)}
+    assert {call[1] for call in source.calls} == {date(2026, 1, 7) - timedelta(days=OVERLAP_DAYS)}
     assert [r.new_rows for r in report.results] == [2, 2, 2]
     assert len(repo.get_prices(["ASML.AS"])) == 5
 
@@ -284,3 +285,76 @@ def test_give_up_counts_only_consecutive_unavailable_errors(repo):
         source, repo, INSTRUMENTS, give_up_after=2, end=date(2026, 1, 9), sleep=lambda s: None
     )
     assert [c[0] for c in source.calls] == ["^AEX", "ASML.AS", "SHELL.AS"]
+
+
+class RestatingSource(DatedSource):
+    """A source whose prices all scale by ``factor``, like Yahoo after a split or dividend."""
+
+    name = "restating"
+
+    def __init__(self, days, factor=1.0):
+        """Store the days and the factor applied to every price."""
+        super().__init__(days)
+        self.factor = factor
+
+    def fetch_daily(self, symbol, start, end):
+        """Return the days in range with prices multiplied by the factor."""
+        return [
+            PriceRow(r.symbol, r.date, r.open * self.factor, r.high * self.factor,
+                     r.low * self.factor, r.close * self.factor, r.adj_close * self.factor,
+                     r.volume)
+            for r in super().fetch_daily(symbol, start, end)
+        ]
+
+
+def test_update_reloads_history_after_a_restatement(repo):
+    """A dividend or split changes old adjusted prices: reload the whole history."""
+    kwargs = {"end": date(2026, 1, 9), "sleep": lambda s: None}
+    run(DatedSource(days(2, 3, 4, 5, 6, 7)), repo, end=date(2026, 1, 7))
+    source = RestatingSource(days(2, 3, 4, 5, 6, 7, 8), factor=0.5)
+    report = update_history(source, repo, INSTRUMENTS, **kwargs)
+    assert [r.restated for r in report.results] == [True, True, True]
+    assert len(report.restated) == 3 and not report.failed
+    # Days older than the overlap window were rewritten too.
+    first = repo.get_prices(["ASML.AS"], date(2026, 1, 2), date(2026, 1, 2))[0]
+    assert (first.close, first.adj_close) == (0.75, 0.75)
+    assert any(call[1] == EARLIEST_DATE for call in source.calls)
+    # The next update finds nothing changed.
+    again = update_history(RestatingSource(days(2, 3, 4, 5, 6, 7, 8), 0.5), repo, INSTRUMENTS,
+                           **kwargs)
+    assert not again.restated and again.total_new_rows == 0
+
+
+def test_update_does_not_reload_when_only_the_last_day_changed(repo):
+    """An unfinished last day is overwritten without reloading everything."""
+    repo.upsert_instruments(INSTRUMENTS)
+    run(DatedSource(days(5, 6, 7)), repo, end=date(2026, 1, 7))
+    repo.upsert_prices([PriceRow("^AEX", date(2026, 1, 7), 1.0, 2.0, 0.5, 1.2, 1.2, 0)])
+    source = DatedSource(days(5, 6, 7))
+    report = update_history(source, repo, INSTRUMENTS[:1], end=date(2026, 1, 9),
+                            sleep=lambda s: None)
+    assert not report.restated
+    assert len(source.calls) == 1
+
+
+def test_update_on_a_weekend_is_not_an_error(repo):
+    """Friday stored, Sunday update: the source has no newer day and that is fine."""
+    friday, sunday = date(2026, 1, 9), date(2026, 1, 11)
+    run(DatedSource([date(2026, 1, 8), friday]), repo, end=friday)
+
+    class Closed(DatedSource):
+        def fetch_daily(self, symbol, start, end):
+            raise EmptyResultError("market closed")
+
+    report = update_history(Closed([]), repo, INSTRUMENTS, end=sunday, sleep=lambda s: None)
+    assert not report.failed and report.total_new_rows == 0
+    assert repo.get_last_date("^AEX") == friday
+
+
+def test_update_over_a_holiday_gap_only_adds_new_days(repo):
+    """A gap of non-trading days is neither filled in nor reported."""
+    run(DatedSource(days(2, 5)), repo, end=date(2026, 1, 5))  # 3rd and 4th: weekend
+    report = update_history(DatedSource(days(2, 5, 9)), repo, INSTRUMENTS, end=date(2026, 1, 9),
+                            sleep=lambda s: None)
+    assert report.total_new_rows == 3 and not report.failed
+    assert [r.date for r in repo.get_prices(["^AEX"])] == days(2, 5, 9)

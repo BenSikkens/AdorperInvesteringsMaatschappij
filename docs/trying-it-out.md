@@ -160,8 +160,8 @@ This is what the app does at start. Run the demo that imitates an app last used 
 Expected, in three steps:
 
 1. An initial load up to 30 days ago (thousands of rows per instrument).
-2. The update fetches about 22 days per instrument, of which about 21 are new. The first day it asks for is the last stored day, which is refreshed in case it was saved before the market closed.
-3. A second update fetches 1 day per instrument and reports `0 new`, so running it again changes nothing.
+2. The update fetches about 22 days per instrument, of which about 21 are new. The first day it asks for is a week before the last stored day: the last stored day is refreshed in case it was saved before the market closed, and the week before it is compared with what is stored to notice restated history.
+3. A second update fetches about 6 days per instrument and reports `0 new`, so running it again changes nothing.
 
 On your own database from check 8:
 
@@ -267,6 +267,14 @@ The first lists every instrument with its number of rows and first and last day,
 ```
 
 The first opens the app: the table appears at once with whatever is stored (empty on a first run, with "No data stored yet."), a progress bar runs the update, and afterwards the table shows ▲ / ▼ changes, with "Data as of <date>" underneath. Click a column header to sort; empty cells stay at the bottom. Switch off the network and start again: the stored rows stay visible and a banner says "Data source unavailable". Each row has a small trend line of the last three months; hover over it to read the change in words, and click the "Trend" header to sort by that change. The second command prints the table (with a 3-month trend column) and saves a picture of the window without needing a display. The first start downloads the full history of all instruments (about 15 seconds).
+
+## 14b. Weekends, holidays and corrections
+
+```bash
+.venv/bin/python scripts/examples/restatement_demo.py
+```
+
+Works offline. After the first load it shows an update on a Sunday (`ok`, 0 new rows, the last stored day stays Friday), an update after a 2-for-1 split (`history reloaded: True`, a second request from 1980, and the close of 2026-12-01 changing from 100.0 to 50.0) and the same update again (`history reloaded: False`).
 
 ## 15. Build the packaged app
 
