@@ -21,7 +21,7 @@ from aexapp.chartdata import REFERENCE_SYMBOL
 from aexapp.refresh import RefreshResult
 from aexapp.repository import PriceRow
 from aexapp.ui.axis_link import AxisLinker
-from aexapp.ui.chart_window import ChartWindow
+from aexapp.ui.chart_window import ChartWindow, IndicatorStore
 from aexapp.ui.compare_window import CompareWindow
 from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
@@ -77,6 +77,8 @@ class MainWindow(QWidget):
     :param watchlist_choice: Lets the user add and remove stocks; ``None`` hides the button.
     :param rendering_choice: Lets the user switch software rendering, which applies after
         a restart; ``None`` hides the checkbox.
+    :param indicator_store: Restores and saves the indicator choice of the chart windows;
+        ``None`` keeps the choice per window only.
     :param parent: Optional Qt parent.
     """
 
@@ -87,6 +89,7 @@ class MainWindow(QWidget):
         load_prices: Callable[[str], list[PriceRow]] | None = None,
         watchlist_choice: WatchlistChoice | None = None,
         rendering_choice: RenderingChoice | None = None,
+        indicator_store: IndicatorStore | None = None,
         parent: QWidget | None = None,
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
@@ -98,6 +101,7 @@ class MainWindow(QWidget):
         self._load_prices = load_prices
         self._choice = watchlist_choice
         self._rendering = rendering_choice
+        self._indicator_store = indicator_store
         self._dialog: UpdateProgressDialog | None = None
         #: Open chart windows (kept so they are not garbage-collected).
         self.charts: list[ChartWindow | CompareWindow] = []
@@ -282,4 +286,5 @@ class MainWindow(QWidget):
             return
         symbol = self.proxy.index(index.row(), 1).data()
         name = self.proxy.index(index.row(), 0).data()
-        self._show_window(ChartWindow(symbol, name, self._load_prices(symbol)))
+        self._show_window(ChartWindow(
+            symbol, name, self._load_prices(symbol), self._indicator_store))

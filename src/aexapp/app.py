@@ -66,6 +66,8 @@ def _build_window(repo: PriceRepository, settings: Settings):
     :param settings: The user's saved preferences.
     :returns: The (not yet shown) main window.
     """
+    from aexapp.chartdata import IndicatorSettings
+    from aexapp.ui.chart_window import IndicatorStore
     from aexapp.ui.main_window import MainWindow, RenderingChoice, WatchlistChoice
 
     instruments = load_instruments()
@@ -83,6 +85,10 @@ def _build_window(repo: PriceRepository, settings: Settings):
         rendering_choice=RenderingChoice(
             current=lambda: settings.software_rendering,
             save=settings.set_software_rendering,
+        ),
+        indicator_store=IndicatorStore(
+            load=lambda: IndicatorSettings.from_dict(settings.indicators),
+            save=lambda chosen: settings.set_indicators(chosen.to_dict()),
         ),
     )
 

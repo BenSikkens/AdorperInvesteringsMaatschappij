@@ -26,10 +26,12 @@ log = logging.getLogger(__name__)
 DEFAULTS: dict[str, Any] = {
     "watchlist": None,
     "software_rendering": False,
+    "indicators": None,
 }
 
 WATCHLIST = "watchlist"
 SOFTWARE_RENDERING = "software_rendering"
+INDICATORS = "indicators"
 
 
 class Settings:
@@ -113,6 +115,28 @@ class Settings:
         :returns: ``True`` if the file was saved, ``False`` if saving failed.
         """
         return self.set(SOFTWARE_RENDERING, bool(enabled))
+
+    @property
+    def indicators(self) -> dict | None:
+        """The saved indicator choice for charts, or ``None`` if none was saved yet.
+
+        The content is not checked here; :meth:`aexapp.chartdata.IndicatorSettings.from_dict`
+        reads it tolerantly.
+        """
+        value = self.get(INDICATORS)
+        if value is None or isinstance(value, dict):
+            return value
+        log.warning("Ignoring invalid indicators setting: %r", value)
+        return None
+
+    def set_indicators(self, data: dict) -> bool:
+        """Store the indicator choice (which are on, per chart type, and their parameters).
+
+        :param data: JSON-ready nested dictionaries, as made by
+            :meth:`aexapp.chartdata.IndicatorSettings.to_dict`.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed.
+        """
+        return self.set(INDICATORS, data)
 
     def _load(self) -> dict[str, Any]:
         """Read the file, tolerating a missing, unreadable or damaged one."""

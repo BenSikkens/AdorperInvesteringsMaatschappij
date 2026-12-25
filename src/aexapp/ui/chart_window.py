@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -26,6 +30,7 @@ from aexapp.chartdata import (
     RSI_OVERSOLD,
     Bars,
     BollingerSetting,
+    IndicatorSettings,
     MacdSetting,
     Overlays,
     RsiSetting,
@@ -40,6 +45,8 @@ from aexapp.chartdata import (
 )
 from aexapp.repository import PriceRow
 from aexapp.ui.indicator_dialog import BollingerDialog, MacdDialog, OverlayDialog
+
+log = logging.getLogger(__name__)
 
 DAY = 86400.0
 UP_COLOUR = "#0b6b2d"
@@ -57,6 +64,23 @@ MACD_COLOUR = "#0072B2"
 SIGNAL_COLOUR = "#E69F00"
 HISTOGRAM_UP = "#0b6b2d"
 HISTOGRAM_DOWN = "#a4121f"
+
+
+@dataclass(frozen=True)
+class IndicatorStore:
+    """Callables that let a chart restore and save the user's indicator choice.
+
+    :param load: Returns the saved choice (the defaults if nothing was saved).
+    :param save: Saves the choice; returns ``False`` if it could not be stored.
+    """
+
+    load: Callable[[], IndicatorSettings]
+    save: Callable[[IndicatorSettings], bool]
+
+
+#: Shown under the controls when the indicator choice could not be saved.
+SAVE_FAILED = ("Your indicator choices could not be saved, so they will be forgotten when "
+               "you close the app. The chart still works.")
 
 
 class CandlestickItem(pg.GraphicsObject):
@@ -113,10 +137,13 @@ class ChartWindow(QWidget):
     :param symbol: Ticker, shown in the title.
     :param name: Display name.
     :param rows: Stored daily prices of this instrument.
+    :param indicator_store: Restores the saved indicator choice when the window opens and
+        saves every change; ``None`` keeps the choice for this window only.
     :param parent: Optional Qt parent.
     """
 
     def __init__(self, symbol: str, name: str, rows: list[PriceRow],
+                 indicator_store: IndicatorStore | None = None,
                  parent: QWidget | None = None) -> None:
         """Build the plots and connect the hover."""
         super().__init__(parent)
@@ -145,6 +172,12 @@ class ChartWindow(QWidget):
         self.macd = MacdSetting()
         self._macd_lines: dict[str, np.ndarray] = {}
         self._bar_index = 0
+        self._store = indicator_store
+        self._restoring = False
+        self.save_notice = QLabel(SAVE_FAILED)
+        self.save_notice.setStyleSheet("color:#a4121f;")
+        self.save_notice.setWordWrap(True)
+        self.save_notice.hide()
         layout = QVBoxLayout(self)
         top = QHBoxLayout()
         top.addWidget(self.readout, 1)
@@ -202,6 +235,7 @@ class ChartWindow(QWidget):
         indicators.addStretch(1)
         layout.addLayout(top)
         layout.addLayout(indicators)
+        layout.addWidget(self.save_notice)
         if not len(self.bars):
             self.readout.setText(f"No data stored for {symbol}.")
             self.price_plot = self.volume_plot = self.rsi_plot = self.macd_plot = None
@@ -271,12 +305,47 @@ class ChartWindow(QWidget):
         self.price_plot.scene().sigMouseMoved.connect(self._on_mouse_moved)
         self.price_plot.sigXRangeChanged.connect(self._on_x_range_changed)
         self.show_bar(len(self.bars) - 1)
+        self._restore_indicators()
         self.select_range("1Y")
 
     @property
     def time_plot(self):
         """The plot whose time axis can be linked, or ``None`` when there is no data."""
         return self.price_plot
+
+    @property
+    def indicator_settings(self) -> IndicatorSettings:
+        """Every indicator choice currently made in this window."""
+        return IndicatorSettings(self.overlays, self.bollinger, self.rsi, self.macd)
+
+    def _restore_indicators(self) -> None:
+        """Apply the saved indicator choice without saving it again."""
+        if self._store is None:
+            return
+        try:
+            saved = self._store.load()
+        except Exception:  # noqa: BLE001 - a bad store must never stop a chart from opening
+            log.exception("Could not read the saved indicator choice")
+            return
+        self._restoring = True
+        try:
+            self.set_overlays(saved.overlays)
+            self.set_bollinger(saved.bollinger)
+            self.set_rsi(saved.rsi)
+            self.set_macd(saved.macd)
+        finally:
+            self._restoring = False
+
+    def _persist(self) -> None:
+        """Save the indicator choice, and say so in plain words if that fails."""
+        if self._store is None or self._restoring:
+            return
+        try:
+            saved = self._store.save(self.indicator_settings)
+        except Exception:  # noqa: BLE001 - report instead of crashing the chart
+            log.exception("Could not save the indicator choice")
+            saved = False
+        self.save_notice.setVisible(not saved)
 
     def set_overlays(self, overlays: Overlays) -> None:
         """Show the chosen moving averages over the candles.
@@ -290,6 +359,7 @@ class ChartWindow(QWidget):
         self._sync_overlay_controls()
         if self.price_plot is None:
             return
+        self._persist()
         for item in self._overlay_items:
             self.price_plot.removeItem(item)
         self._overlay_items = []
@@ -317,6 +387,7 @@ class ChartWindow(QWidget):
         self._sync_rsi_controls()
         if self.rsi_plot is None:
             return
+        self._persist()
         self._rsi_values = rsi_line(self.bars, setting.period) if setting.on else None
         if self._rsi_values is not None:
             self._rsi_item.setData(self.bars.x, self._rsi_values)
@@ -337,6 +408,7 @@ class ChartWindow(QWidget):
         self._sync_band_controls()
         if self.price_plot is None:
             return
+        self._persist()
         for item in self._band_items:
             self.price_plot.removeItem(item)
         self._band_items = []
@@ -403,6 +475,7 @@ class ChartWindow(QWidget):
         self._sync_macd_controls()
         if self.macd_plot is None:
             return
+        self._persist()
         for item in self._macd_items:
             self.macd_plot.removeItem(item)
         self._macd_items = []
