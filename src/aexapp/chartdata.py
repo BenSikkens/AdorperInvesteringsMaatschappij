@@ -286,6 +286,77 @@ def describe_bollinger(lines: dict[str, np.ndarray], i: int) -> str:
     return "  BB " + " / ".join(parts)
 
 
+#: Accepted range of each MACD period.
+MACD_MIN_PERIOD = 2
+MACD_MAX_PERIOD = 200
+
+
+@dataclass(frozen=True)
+class MacdSetting:
+    """Whether the MACD panel is shown, and its three periods.
+
+    :param on: Whether the panel is shown.
+    :param fast: Period of the fast EMA, 2..200.
+    :param slow: Period of the slow EMA, 2..200; always above ``fast``.
+    :param signal: Period of the signal EMA, 2..200.
+    """
+
+    on: bool = False
+    fast: int = indicators.MACD_FAST
+    slow: int = indicators.MACD_SLOW
+    signal: int = indicators.MACD_SIGNAL
+
+    def __post_init__(self) -> None:
+        """Keep the periods in range and ordered, so a bad value can never reach the maths."""
+        def clamp(value: int) -> int:
+            return min(MACD_MAX_PERIOD, max(MACD_MIN_PERIOD, int(value)))
+
+        fast, slow = sorted((clamp(self.fast), clamp(self.slow)))
+        if fast == slow:  # the slow EMA must be slower than the fast one
+            fast, slow = (fast - 1, slow) if slow == MACD_MAX_PERIOD else (fast, slow + 1)
+        object.__setattr__(self, "fast", fast)
+        object.__setattr__(self, "slow", slow)
+        object.__setattr__(self, "signal", clamp(self.signal))
+
+    @property
+    def label(self) -> str:
+        """Text of the checkbox and panel axis, for example ``"MACD 12/26/9"``."""
+        return f"MACD {self.fast}/{self.slow}/{self.signal}"
+
+
+def macd_lines(bars: Bars, setting: MacdSetting) -> dict[str, np.ndarray]:
+    """Compute the MACD, signal and histogram over the whole history.
+
+    :param bars: The instrument's history.
+    :param setting: The three periods.
+    :returns: ``"macd"``, ``"signal"`` and ``"histogram"`` to values (one per bar, ``nan``
+        where there is none yet); empty when there are no bars.
+    """
+    if not len(bars):
+        return {}
+    result = indicators.macd(bars.close.tolist(), setting.fast, setting.slow, setting.signal)
+    return {"macd": _to_array(result.macd), "signal": _to_array(result.signal),
+            "histogram": _to_array(result.histogram)}
+
+
+def describe_macd(lines: dict[str, np.ndarray], i: int) -> str:
+    """Return the MACD values of bar ``i`` for the hover text.
+
+    :param lines: Output of :func:`macd_lines`.
+    :param i: Bar index.
+    :returns: For example ``"  MACD 1.20 Signal 0.95 Hist 0.25"`` (dashes before the first
+        values), or an empty string when the panel is off.
+    """
+    if not lines:
+        return ""
+
+    def text(key: str) -> str:
+        value = lines[key][i]
+        return "-" if np.isnan(value) else f"{value:,.2f}"
+
+    return f"  MACD {text('macd')} Signal {text('signal')} Hist {text('histogram')}"
+
+
 def _to_array(values: list[float | None]) -> np.ndarray:
     """Turn an indicator result into floats, with ``nan`` for ``None``."""
     return np.array([np.nan if v is None else v for v in values], dtype=float)

@@ -12,15 +12,19 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
     QLabel,
+    QSpinBox,
     QWidget,
 )
 
 from aexapp.chartdata import (
     BOLLINGER_MAX_DEVIATIONS,
     BOLLINGER_MIN_DEVIATIONS,
+    MACD_MAX_PERIOD,
+    MACD_MIN_PERIOD,
     MAX_PERIOD,
     PERIOD_PRESETS,
     BollingerSetting,
+    MacdSetting,
     Overlays,
 )
 
@@ -131,3 +135,48 @@ class BollingerDialog(QDialog):
             _read_period(self.period, self._start.period),
             self.deviations.value(),
         )
+
+
+class MacdDialog(QDialog):
+    """Lets the user switch the MACD panel on or off and set its three periods.
+
+    :param setting: The current choice.
+    :param parent: Optional Qt parent.
+    """
+
+    def __init__(self, setting: MacdSetting, parent: QWidget | None = None) -> None:
+        """Build the form."""
+        super().__init__(parent)
+        self.setWindowTitle("MACD")
+        self.on_box = QCheckBox("Show MACD panel")
+        self.on_box.setChecked(setting.on)
+        form = QFormLayout(self)
+        form.addRow(self.on_box)
+        self.fast = self._spin(setting.fast)
+        self.slow = self._spin(setting.slow)
+        self.signal = self._spin(setting.signal)
+        form.addRow("Fast EMA (days)", self.fast)
+        form.addRow("Slow EMA (days)", self.slow)
+        form.addRow("Signal EMA (days)", self.signal)
+        form.addRow(QLabel(f"Periods from {MACD_MIN_PERIOD} to {MACD_MAX_PERIOD}; "
+                           "the slow EMA must be slower than the fast one."))
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        form.addRow(buttons)
+
+    @staticmethod
+    def _spin(value: int) -> QSpinBox:
+        """Build a spin box for one period."""
+        box = QSpinBox()
+        box.setRange(MACD_MIN_PERIOD, MACD_MAX_PERIOD)
+        box.setValue(value)
+        return box
+
+    def setting(self) -> MacdSetting:
+        """Return the choice made in the dialog.
+
+        :returns: The new settings; if fast is not below slow the two are put in order.
+        """
+        return MacdSetting(self.on_box.isChecked(), self.fast.value(), self.slow.value(),
+                           self.signal.value())

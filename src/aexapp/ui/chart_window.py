@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -25,17 +26,20 @@ from aexapp.chartdata import (
     RSI_OVERSOLD,
     Bars,
     BollingerSetting,
+    MacdSetting,
     Overlays,
     RsiSetting,
     bollinger_lines,
     describe_bollinger,
+    describe_macd,
     describe_overlays,
     describe_rsi,
+    macd_lines,
     overlay_lines,
     rsi_line,
 )
 from aexapp.repository import PriceRow
-from aexapp.ui.indicator_dialog import BollingerDialog, OverlayDialog
+from aexapp.ui.indicator_dialog import BollingerDialog, MacdDialog, OverlayDialog
 
 DAY = 86400.0
 UP_COLOUR = "#0b6b2d"
@@ -48,6 +52,11 @@ EMA_COLOUR = "#E69F00"
 RSI_COLOUR = "#7b3294"
 #: Bollinger Bands: bluish green; thin dotted outer lines, solid middle, light shaded area.
 BAND_COLOUR = "#009E73"
+#: MACD panel: dark blue MACD line, dashed orange signal line, grey-blue histogram.
+MACD_COLOUR = "#0072B2"
+SIGNAL_COLOUR = "#E69F00"
+HISTOGRAM_UP = "#0b6b2d"
+HISTOGRAM_DOWN = "#a4121f"
 
 
 class CandlestickItem(pg.GraphicsObject):
@@ -116,6 +125,9 @@ class ChartWindow(QWidget):
         self.bars = Bars.from_rows(rows)
         self.readout = QLabel()
         self.readout.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        # A long hover line (many indicators) must not force the window wider.
+        self.readout.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.readout.setWordWrap(True)
         self._setting_range = False
         self.range_buttons: dict[str, QPushButton] = {}
         #: The moving averages currently chosen (off until the user turns them on).
@@ -129,10 +141,14 @@ class ChartWindow(QWidget):
         self.bollinger = BollingerSetting()
         self._band_lines: dict[str, np.ndarray] = {}
         self._band_items: list[object] = []
+        #: The MACD panel choice (off until the user turns it on).
+        self.macd = MacdSetting()
+        self._macd_lines: dict[str, np.ndarray] = {}
         self._bar_index = 0
         layout = QVBoxLayout(self)
         top = QHBoxLayout()
         top.addWidget(self.readout, 1)
+        indicators = QHBoxLayout()  # second row, so the window can stay narrow
         self.sma_check = QCheckBox()
         self.ema_check = QCheckBox()
         self.sma_check.toggled.connect(lambda on: self._toggle_overlay(sma=on))
@@ -140,7 +156,7 @@ class ChartWindow(QWidget):
         self.overlay_button = QPushButton("Moving averages...")
         self.overlay_button.clicked.connect(self.edit_overlays)
         for widget in (self.sma_check, self.ema_check, self.overlay_button):
-            top.addWidget(widget)
+            indicators.addWidget(widget)
         self.rsi_check = QCheckBox()
         self.rsi_check.toggled.connect(lambda on: self.set_rsi(RsiSetting(on, self.rsi.period)))
         self.rsi_period = QSpinBox()
@@ -153,13 +169,21 @@ class ChartWindow(QWidget):
             on, self.bollinger.period, self.bollinger.deviations)))
         self.band_button = QPushButton("Bands...")
         self.band_button.clicked.connect(self.edit_bollinger)
-        top.addWidget(self.band_check)
-        top.addWidget(self.band_button)
-        top.addWidget(self.rsi_check)
-        top.addWidget(self.rsi_period)
+        indicators.addWidget(self.band_check)
+        indicators.addWidget(self.band_button)
+        indicators.addWidget(self.rsi_check)
+        indicators.addWidget(self.rsi_period)
+        self.macd_check = QCheckBox()
+        self.macd_check.toggled.connect(lambda on: self.set_macd(MacdSetting(
+            on, self.macd.fast, self.macd.slow, self.macd.signal)))
+        self.macd_button = QPushButton("MACD...")
+        self.macd_button.clicked.connect(self.edit_macd)
+        indicators.addWidget(self.macd_check)
+        indicators.addWidget(self.macd_button)
         self._sync_overlay_controls()
         self._sync_rsi_controls()
         self._sync_band_controls()
+        self._sync_macd_controls()
         group = QButtonGroup(self)
         group.setExclusive(True)
         for label in RANGES:
@@ -175,13 +199,15 @@ class ChartWindow(QWidget):
             top.addWidget(button)
             self.range_buttons[label] = button
         self._group = group
+        indicators.addStretch(1)
         layout.addLayout(top)
+        layout.addLayout(indicators)
         if not len(self.bars):
             self.readout.setText(f"No data stored for {symbol}.")
-            self.price_plot = self.volume_plot = self.rsi_plot = None
+            self.price_plot = self.volume_plot = self.rsi_plot = self.macd_plot = None
             for widget in (self.sma_check, self.ema_check, self.overlay_button,
                            self.rsi_check, self.rsi_period, self.band_check,
-                           self.band_button):
+                           self.band_button, self.macd_check, self.macd_button):
                 widget.setEnabled(False)
             return
 
@@ -194,16 +220,16 @@ class ChartWindow(QWidget):
                                             axisItems={"bottom": pg.DateAxisItem()})
         self.rsi_plot = self.glw.addPlot(row=2, col=0,
                                          axisItems={"bottom": pg.DateAxisItem()})
+        self.macd_plot = self.glw.addPlot(row=3, col=0,
+                                          axisItems={"bottom": pg.DateAxisItem()})
         self.glw.ci.layout.setRowStretchFactor(0, 4)
         self.glw.ci.layout.setRowStretchFactor(1, 1)
-        self.glw.ci.layout.setRowStretchFactor(2, 2)
         self.volume_plot.setXLink(self.price_plot)
         self.rsi_plot.setXLink(self.price_plot)
+        self.macd_plot.setXLink(self.price_plot)
         self.price_plot.hideAxis("bottom")
-        self.rsi_plot.hideAxis("bottom")
-        self.rsi_plot.setVisible(False)
-        self._reserve_rsi_row(False)
-        for plot in (self.price_plot, self.volume_plot, self.rsi_plot):
+        self._arrange_panels()
+        for plot in (self.price_plot, self.volume_plot, self.rsi_plot, self.macd_plot):
             plot.showGrid(x=True, y=True, alpha=0.2)
             plot.setMouseEnabled(x=True, y=False)  # pan/zoom in time; y follows the data
             plot.setClipToView(True)
@@ -223,6 +249,10 @@ class ChartWindow(QWidget):
                 pen=pg.mkPen("#888888", width=1, style=Qt.DashLine)), ignoreBounds=True)
         self._rsi_item = self.rsi_plot.plot(
             pen=pg.mkPen(RSI_COLOUR, width=2), connect="finite")
+        self.macd_plot.addItem(pg.InfiniteLine(
+            pos=0, angle=0, movable=False, pen=pg.mkPen("#888888", width=1)), ignoreBounds=True)
+        self._macd_items: list[object] = []
+        self.macd_legend = self.macd_plot.addLegend(offset=(10, 5), labelTextColor="#000000")
 
         self.price_plot.addItem(CandlestickItem(self.bars))
         self.legend = self.price_plot.addLegend(offset=(10, 10), labelTextColor="#000000")
@@ -291,11 +321,7 @@ class ChartWindow(QWidget):
         if self._rsi_values is not None:
             self._rsi_item.setData(self.bars.x, self._rsi_values)
         self.rsi_plot.setLabel("left", setting.label)
-        self.rsi_plot.setVisible(setting.on)
-        self._reserve_rsi_row(setting.on)
-        # The time labels belong to the bottom-most visible panel.
-        self.volume_plot.showAxis("bottom", not setting.on)
-        self.rsi_plot.showAxis("bottom", setting.on)
+        self._arrange_panels()
         self.show_bar(self._bar_index)
 
     def set_bollinger(self, setting: BollingerSetting) -> None:
@@ -350,10 +376,76 @@ class ChartWindow(QWidget):
         if dialog.exec() == BollingerDialog.Accepted:
             self.set_bollinger(dialog.setting())
 
-    def _reserve_rsi_row(self, on: bool) -> None:
-        """Give the RSI row its share of the height, or none at all while it is hidden."""
-        self.glw.ci.layout.setRowStretchFactor(2, 2 if on else 0)
-        self.rsi_plot.setMaximumHeight(16777215 if on else 0)
+    def _arrange_panels(self) -> None:
+        """Show the chosen sub-panels, give hidden ones no height, and put dates at the bottom.
+
+        The time labels belong to the bottom-most visible panel. A hidden panel keeps
+        no stretch and no height, otherwise it would leave a blank strip.
+        """
+        panels = [(self.rsi_plot, 2, self.rsi.on), (self.macd_plot, 3, self.macd.on)]
+        for plot, row, on in panels:
+            plot.setVisible(on)
+            self.glw.ci.layout.setRowStretchFactor(row, 2 if on else 0)
+            plot.setMaximumHeight(16777215 if on else 0)
+        shown = [plot for plot, _, on in panels if on] or [self.volume_plot]
+        for plot in (self.volume_plot, self.rsi_plot, self.macd_plot):
+            plot.showAxis("bottom", plot is shown[-1])
+
+    def set_macd(self, setting: MacdSetting) -> None:
+        """Show or hide the MACD panel at the bottom, and set its periods.
+
+        The MACD is computed from the stored closes of the whole history, so it is
+        correct at any zoom level. The panel shares the time axis of the price chart.
+
+        :param setting: Whether to show the panel and the three periods.
+        """
+        self.macd = setting
+        self._sync_macd_controls()
+        if self.macd_plot is None:
+            return
+        for item in self._macd_items:
+            self.macd_plot.removeItem(item)
+        self._macd_items = []
+        self._macd_lines = macd_lines(self.bars, setting) if setting.on else {}
+        if self._macd_lines:
+            self._draw_macd(setting)
+        self.macd_plot.setLabel("left", "MACD")
+        self._arrange_panels()
+        self._fit_y()
+        self.show_bar(self._bar_index)
+
+    def _draw_macd(self, setting: MacdSetting) -> None:
+        """Add the histogram, the MACD line and the signal line to the MACD plot."""
+        lines = self._macd_lines
+        histogram = lines["histogram"]
+        valid = ~np.isnan(histogram)
+        if valid.any():
+            heights = np.where(valid, histogram, 0.0)
+            brushes = [pg.mkBrush(HISTOGRAM_UP if h >= 0 else HISTOGRAM_DOWN)
+                       for h in heights]
+            bars = pg.BarGraphItem(x=self.bars.x, height=heights, width=DAY * 0.6,
+                                   brushes=brushes, pen=None)
+            self.macd_plot.addItem(bars)
+            self._macd_items.append(bars)
+        for key, colour, style, name in (
+                ("macd", MACD_COLOUR, Qt.SolidLine, f"MACD {setting.fast}/{setting.slow}"),
+                ("signal", SIGNAL_COLOUR, Qt.DashLine, f"Signal {setting.signal}")):
+            self._macd_items.append(self.macd_plot.plot(
+                self.bars.x, lines[key], pen=pg.mkPen(colour, width=2, style=style),
+                name=name, connect="finite"))
+
+    def edit_macd(self) -> None:
+        """Open the dialog for the MACD periods and apply it."""
+        dialog = MacdDialog(self.macd, self)
+        if dialog.exec() == MacdDialog.Accepted:
+            self.set_macd(dialog.setting())
+
+    def _sync_macd_controls(self) -> None:
+        """Make the MACD checkbox show :attr:`macd` without firing its handler."""
+        self.macd_check.blockSignals(True)
+        self.macd_check.setText(self.macd.label)
+        self.macd_check.setChecked(self.macd.on)
+        self.macd_check.blockSignals(False)
 
     def _sync_band_controls(self) -> None:
         """Make the Bollinger checkbox show :attr:`bollinger` without firing handlers."""
@@ -437,11 +529,12 @@ class ChartWindow(QWidget):
         self._bar_index = i
         self.readout.setText(self.bars.describe(i) + describe_overlays(self._overlay_lines, i)
             + describe_bollinger(self._band_lines, i)
-            + describe_rsi(self._rsi_values, self.rsi.label, i))
+            + describe_rsi(self._rsi_values, self.rsi.label, i)
+            + describe_macd(self._macd_lines, i))
 
     def _on_mouse_moved(self, pos: QPointF) -> None:
         """Follow the mouse over either plot with a vertical line and the bar's figures."""
-        for plot in (self.price_plot, self.volume_plot, self.rsi_plot):
+        for plot in (self.price_plot, self.volume_plot, self.rsi_plot, self.macd_plot):
             if plot.isVisible() and plot.sceneBoundingRect().contains(pos):
                 x = plot.vb.mapSceneToView(pos).x()
                 i = self.bars.nearest(x)
@@ -471,6 +564,14 @@ class ChartWindow(QWidget):
                 low, high = min(low, shown.min()), max(high, shown.max())
         pad = (high - low) * 0.05 or 1.0
         self.price_plot.setYRange(low - pad, high + pad, padding=0)
+        if self._macd_lines:
+            shown = np.concatenate([self._macd_lines[k][mask] for k in
+                                    ("macd", "signal", "histogram")])
+            shown = shown[~np.isnan(shown)]
+            if len(shown):
+                low, high = min(0.0, shown.min()), max(0.0, shown.max())
+                pad = (high - low) * 0.08 or 1.0
+                self.macd_plot.setYRange(low - pad, high + pad, padding=0)
         top = self.bars.volume[mask].max()
         if top > 0:
             self.volume_plot.setYRange(0, top * 1.05, padding=0)
