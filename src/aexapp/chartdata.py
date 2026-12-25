@@ -168,6 +168,61 @@ def describe_overlays(lines: dict[str, np.ndarray], i: int) -> str:
     return ("  " + "  ".join(parts)) if parts else ""
 
 
+#: Shortest and longest RSI period the chart accepts.
+RSI_MIN_PERIOD = 2
+RSI_MAX_PERIOD = 100
+#: Oversold and overbought reference levels drawn in the RSI panel.
+RSI_OVERSOLD = 30.0
+RSI_OVERBOUGHT = 70.0
+
+
+@dataclass(frozen=True)
+class RsiSetting:
+    """Whether the RSI panel is shown, and its period.
+
+    :param on: Whether the panel is shown.
+    :param period: Look-back in trading days; kept within 2..100.
+    """
+
+    on: bool = False
+    period: int = indicators.RSI_PERIOD
+
+    def __post_init__(self) -> None:
+        """Keep the period in the accepted range, so a bad value can never reach the maths."""
+        object.__setattr__(
+            self, "period", min(RSI_MAX_PERIOD, max(RSI_MIN_PERIOD, int(self.period))))
+
+    @property
+    def label(self) -> str:
+        """Text of the checkbox and panel axis, for example ``"RSI 14"``."""
+        return f"RSI {self.period}"
+
+
+def rsi_line(bars: Bars, period: int) -> np.ndarray:
+    """Compute the RSI over the whole history from the stored closes.
+
+    :param bars: The instrument's history.
+    :param period: RSI period in trading days.
+    :returns: One value per bar between 0 and 100; ``nan`` where there is none yet.
+    """
+    if not len(bars):
+        return np.array([], dtype=float)
+    return _to_array(indicators.rsi(bars.close.tolist(), period))
+
+
+def describe_rsi(values: np.ndarray | None, label: str, i: int) -> str:
+    """Return the RSI of bar ``i`` for the hover text.
+
+    :param values: Output of :func:`rsi_line`, or ``None`` while the panel is off.
+    :param label: Name shown, for example ``"RSI 14"``.
+    :param i: Bar index.
+    :returns: For example ``"  RSI 14 63.2"``, or an empty string when the panel is off.
+    """
+    if values is None or not len(values):
+        return ""
+    return f"  {label} -" if np.isnan(values[i]) else f"  {label} {values[i]:.1f}"
+
+
 def _to_array(values: list[float | None]) -> np.ndarray:
     """Turn an indicator result into floats, with ``nan`` for ``None``."""
     return np.array([np.nan if v is None else v for v in values], dtype=float)

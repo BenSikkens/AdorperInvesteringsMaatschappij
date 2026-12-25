@@ -12,11 +12,25 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
-from aexapp.chartdata import RANGES, Bars, Overlays, describe_overlays, overlay_lines
+from aexapp.chartdata import (
+    RANGES,
+    RSI_MAX_PERIOD,
+    RSI_MIN_PERIOD,
+    RSI_OVERBOUGHT,
+    RSI_OVERSOLD,
+    Bars,
+    Overlays,
+    RsiSetting,
+    describe_overlays,
+    describe_rsi,
+    overlay_lines,
+    rsi_line,
+)
 from aexapp.repository import PriceRow
 from aexapp.ui.indicator_dialog import OverlayDialog
 
@@ -27,6 +41,8 @@ DOWN_COLOUR = "#a4121f"
 #: and told apart by dash style and legend label as well).
 SMA_COLOUR = "#0072B2"
 EMA_COLOUR = "#E69F00"
+#: RSI line colour (purple, distinct from the average lines).
+RSI_COLOUR = "#7b3294"
 
 
 class CandlestickItem(pg.GraphicsObject):
@@ -101,6 +117,9 @@ class ChartWindow(QWidget):
         self.overlays = Overlays()
         self._overlay_lines: dict[str, object] = {}
         self._overlay_items: list[object] = []
+        #: The RSI panel choice (off until the user turns it on).
+        self.rsi = RsiSetting()
+        self._rsi_values: np.ndarray | None = None
         self._bar_index = 0
         layout = QVBoxLayout(self)
         top = QHBoxLayout()
@@ -113,7 +132,17 @@ class ChartWindow(QWidget):
         self.overlay_button.clicked.connect(self.edit_overlays)
         for widget in (self.sma_check, self.ema_check, self.overlay_button):
             top.addWidget(widget)
+        self.rsi_check = QCheckBox()
+        self.rsi_check.toggled.connect(lambda on: self.set_rsi(RsiSetting(on, self.rsi.period)))
+        self.rsi_period = QSpinBox()
+        self.rsi_period.setRange(RSI_MIN_PERIOD, RSI_MAX_PERIOD)
+        self.rsi_period.setToolTip("RSI period in trading days")
+        self.rsi_period.valueChanged.connect(
+            lambda value: self.set_rsi(RsiSetting(self.rsi.on, value)))
+        top.addWidget(self.rsi_check)
+        top.addWidget(self.rsi_period)
         self._sync_overlay_controls()
+        self._sync_rsi_controls()
         group = QButtonGroup(self)
         group.setExclusive(True)
         for label in RANGES:
@@ -132,8 +161,9 @@ class ChartWindow(QWidget):
         layout.addLayout(top)
         if not len(self.bars):
             self.readout.setText(f"No data stored for {symbol}.")
-            self.price_plot = self.volume_plot = None
-            for widget in (self.sma_check, self.ema_check, self.overlay_button):
+            self.price_plot = self.volume_plot = self.rsi_plot = None
+            for widget in (self.sma_check, self.ema_check, self.overlay_button,
+                           self.rsi_check, self.rsi_period):
                 widget.setEnabled(False)
             return
 
@@ -144,11 +174,17 @@ class ChartWindow(QWidget):
                                            axisItems={"bottom": pg.DateAxisItem()})
         self.volume_plot = self.glw.addPlot(row=1, col=0,
                                             axisItems={"bottom": pg.DateAxisItem()})
-        self.glw.ci.layout.setRowStretchFactor(0, 3)
+        self.rsi_plot = self.glw.addPlot(row=2, col=0,
+                                         axisItems={"bottom": pg.DateAxisItem()})
+        self.glw.ci.layout.setRowStretchFactor(0, 4)
         self.glw.ci.layout.setRowStretchFactor(1, 1)
+        self.glw.ci.layout.setRowStretchFactor(2, 2)
         self.volume_plot.setXLink(self.price_plot)
+        self.rsi_plot.setXLink(self.price_plot)
         self.price_plot.hideAxis("bottom")
-        for plot in (self.price_plot, self.volume_plot):
+        self.rsi_plot.hideAxis("bottom")
+        self.rsi_plot.setVisible(False)
+        for plot in (self.price_plot, self.volume_plot, self.rsi_plot):
             plot.showGrid(x=True, y=True, alpha=0.2)
             plot.setMouseEnabled(x=True, y=False)  # pan/zoom in time; y follows the data
             plot.setClipToView(True)
@@ -157,6 +193,17 @@ class ChartWindow(QWidget):
                 plot.getAxis(axis).setTextPen("#333333")
         self.price_plot.setLabel("left", "Price (EUR)")
         self.volume_plot.setLabel("left", "Volume")
+        self.rsi_plot.setYRange(0, 100, padding=0)
+        self.rsi_plot.setMouseEnabled(x=True, y=False)
+        self.rsi_plot.setLimits(yMin=0, yMax=100)
+        self.rsi_plot.getAxis("left").setTicks([[(0, "0"), (30, "30"), (50, "50"),
+                                                 (70, "70"), (100, "100")]])
+        for level in (RSI_OVERSOLD, RSI_OVERBOUGHT):
+            self.rsi_plot.addItem(pg.InfiniteLine(
+                pos=level, angle=0, movable=False,
+                pen=pg.mkPen("#888888", width=1, style=Qt.DashLine)), ignoreBounds=True)
+        self._rsi_item = self.rsi_plot.plot(
+            pen=pg.mkPen(RSI_COLOUR, width=2), connect="finite")
 
         self.price_plot.addItem(CandlestickItem(self.bars))
         self.legend = self.price_plot.addLegend(offset=(10, 10), labelTextColor="#000000")
@@ -209,6 +256,38 @@ class ChartWindow(QWidget):
         self.legend.setVisible(bool(self._overlay_lines))
         self._fit_y()
         self.show_bar(self._bar_index)
+
+    def set_rsi(self, setting: RsiSetting) -> None:
+        """Show or hide the RSI panel under the volume, and set its period.
+
+        The RSI is computed from the stored closes of the whole history, so it is
+        correct at any zoom level. The panel shares the time axis of the price chart.
+
+        :param setting: Whether to show the panel and the RSI period.
+        """
+        self.rsi = setting
+        self._sync_rsi_controls()
+        if self.rsi_plot is None:
+            return
+        self._rsi_values = rsi_line(self.bars, setting.period) if setting.on else None
+        if self._rsi_values is not None:
+            self._rsi_item.setData(self.bars.x, self._rsi_values)
+        self.rsi_plot.setLabel("left", setting.label)
+        self.rsi_plot.setVisible(setting.on)
+        # The time labels belong to the bottom-most visible panel.
+        self.volume_plot.showAxis("bottom", not setting.on)
+        self.rsi_plot.showAxis("bottom", setting.on)
+        self.show_bar(self._bar_index)
+
+    def _sync_rsi_controls(self) -> None:
+        """Make the RSI checkbox and period box show :attr:`rsi` without firing handlers."""
+        for widget in (self.rsi_check, self.rsi_period):
+            widget.blockSignals(True)
+        self.rsi_check.setText(self.rsi.label)
+        self.rsi_check.setChecked(self.rsi.on)
+        self.rsi_period.setValue(self.rsi.period)
+        for widget in (self.rsi_check, self.rsi_period):
+            widget.blockSignals(False)
 
     def edit_overlays(self) -> None:
         """Open the dialog for the moving average choice and apply it."""
@@ -269,12 +348,13 @@ class ChartWindow(QWidget):
         :param i: Bar index.
         """
         self._bar_index = i
-        self.readout.setText(self.bars.describe(i) + describe_overlays(self._overlay_lines, i))
+        self.readout.setText(self.bars.describe(i) + describe_overlays(self._overlay_lines, i)
+            + describe_rsi(self._rsi_values, self.rsi.label, i))
 
     def _on_mouse_moved(self, pos: QPointF) -> None:
         """Follow the mouse over either plot with a vertical line and the bar's figures."""
-        for plot in (self.price_plot, self.volume_plot):
-            if plot.sceneBoundingRect().contains(pos):
+        for plot in (self.price_plot, self.volume_plot, self.rsi_plot):
+            if plot.isVisible() and plot.sceneBoundingRect().contains(pos):
                 x = plot.vb.mapSceneToView(pos).x()
                 i = self.bars.nearest(x)
                 if i is not None:
