@@ -27,3 +27,4 @@ The first window exists (`python -m aexapp`); the data layer behind it can also 
 - **Data verification** (task 2): `python -m aexapp.checks coverage` verifies every ticker returns prices and lists gaps; `python -m aexapp.checks compare FILE` compares closes with Euronext values you provide.
 - **Watchlist table** (task 13): `python -m aexapp` opens a window with name, symbol, last close, change % (▲ / ▼ / ■, readable without colour) and date; columns sort; stored data shows at once and the update runs in the background.
 - **Windows build pipeline** (task 23): `python scripts/build.py` builds the one-folder app and tests it with `--self-check`; a GitHub workflow does the same on Windows and keeps the result as a download.
+- **Candlestick chart** (task 16): double-click a row in the watchlist to open a chart window with candles and a volume panel, zoom and pan, and the date, open/high/low/close, change and volume of the bar under the mouse.

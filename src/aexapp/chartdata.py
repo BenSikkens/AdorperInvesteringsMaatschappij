@@ -1,0 +1,106 @@
+"""Array form of a price history, ready for charting, with hover text.
+
+Pure Python and numpy, no Qt: the chart window only draws what this module
+prepares, so the lookup and text can be tested without a display.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+
+import numpy as np
+
+from aexapp.repository import PriceRow
+
+
+def to_timestamp(day: date) -> float:
+    """Convert a date to seconds since 1970 at 00:00 UTC (the chart's x value).
+
+    :param day: The trading day.
+    :returns: The timestamp.
+    """
+    return datetime(day.year, day.month, day.day, tzinfo=UTC).timestamp()
+
+
+@dataclass(frozen=True)
+class Bars:
+    """Daily bars of one instrument, oldest first.
+
+    :param dates: The trading days.
+    :param x: ``dates`` as timestamps.
+    :param open: Opening prices.
+    :param high: Highest prices.
+    :param low: Lowest prices.
+    :param close: Closing prices.
+    :param volume: Traded volume; 0 where the source has none (indices).
+    """
+
+    dates: tuple[date, ...]
+    x: np.ndarray
+    open: np.ndarray
+    high: np.ndarray
+    low: np.ndarray
+    close: np.ndarray
+    volume: np.ndarray
+
+    @classmethod
+    def from_rows(cls, rows: Sequence[PriceRow]) -> Bars:
+        """Build bars from stored rows of a single symbol.
+
+        :param rows: Price rows; sorted by date here.
+        :returns: The bars (empty if there are no rows).
+        """
+        ordered = sorted(rows, key=lambda r: r.date)
+        return cls(
+            dates=tuple(r.date for r in ordered),
+            x=np.array([to_timestamp(r.date) for r in ordered], dtype=float),
+            open=np.array([r.open for r in ordered], dtype=float),
+            high=np.array([r.high for r in ordered], dtype=float),
+            low=np.array([r.low for r in ordered], dtype=float),
+            close=np.array([r.close for r in ordered], dtype=float),
+            volume=np.array([r.volume or 0 for r in ordered], dtype=float),
+        )
+
+    def __len__(self) -> int:
+        """Return the number of bars."""
+        return len(self.dates)
+
+    @property
+    def has_volume(self) -> bool:
+        """Whether any bar has a traded volume."""
+        return bool(len(self) and self.volume.max() > 0)
+
+    def nearest(self, x: float) -> int | None:
+        """Find the bar closest to a chart position.
+
+        :param x: Timestamp under the mouse.
+        :returns: Index of the nearest bar, or ``None`` if there are no bars.
+        """
+        if not len(self):
+            return None
+        i = int(np.searchsorted(self.x, x))
+        if i == 0:
+            return 0
+        if i >= len(self):
+            return len(self) - 1
+        return i if self.x[i] - x < x - self.x[i - 1] else i - 1
+
+    def describe(self, i: int) -> str:
+        """Return the hover text of bar ``i``: date, OHLC, change and volume.
+
+        :param i: Bar index.
+        :returns: One line, for example
+            ``"2026-12-24  O 10.00  H 11.00  L 9.50  C 10.50  ▲ +5.00%  Vol 1,000"``.
+        """
+        text = (
+            f"{self.dates[i].isoformat()}  O {self.open[i]:,.2f}  H {self.high[i]:,.2f}  "
+            f"L {self.low[i]:,.2f}  C {self.close[i]:,.2f}"
+        )
+        if i > 0 and self.close[i - 1]:
+            change = (self.close[i] / self.close[i - 1] - 1) * 100
+            arrow = "▲ +" if round(change, 2) > 0 else "▼ " if round(change, 2) < 0 else "■ "
+            text += f"  {arrow}{change:.2f}%"
+        text += f"  Vol {int(self.volume[i]):,}" if self.volume[i] > 0 else "  Vol -"
+        return text

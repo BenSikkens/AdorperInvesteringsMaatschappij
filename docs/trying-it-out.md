@@ -277,6 +277,15 @@ The first opens the app: the table appears at once with whatever is stored (empt
 
 It takes about a minute and ends with `Built .../dist/AexApp/AexApp (... MB ...)` and `Self-check of the built program: exit code 0`. Start the built program yourself with `dist/AexApp/AexApp` (on Windows `dist\AexApp\AexApp.exe`): the same window as `python -m aexapp` opens, without Python installed. `AexApp --self-check` exits with 0 and shows nothing. On GitHub, run the "build" workflow and download the `AexApp-windows` artifact. See [building.md](building.md).
 
+## 16. The candlestick chart
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/chart_demo.py chart.png
+```
+
+In the app, double-click a row: a chart window opens with the last year of candles and a volume panel, and the line above it shows date, O/H/L/C, change and volume. Move the mouse over the chart: a dashed line follows it and the line above shows that day. Scroll to zoom in time, drag to pan; zoom out to see the full history back to the listing. Hollow candles are rising days, filled candles falling days. The index has no volume, so its volume panel stays empty. Several charts can be open at once. The demo downloads ASML, prints the draw time of the full history, the hover text of the first and last day, and saves a picture.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.
