@@ -286,6 +286,15 @@ It takes about a minute and ends with `Built .../dist/AexApp/AexApp (... MB ...)
 
 In the app, double-click a row: a chart window opens with the last year of candles and a volume panel, and the line above it shows date, O/H/L/C, change and volume. Move the mouse over the chart: a dashed line follows it and the line above shows that day. Scroll to zoom in time, drag to pan; zoom out to see the full history back to the listing. Hollow candles are rising days, filled candles falling days. The index has no volume, so its volume panel stays empty. Click 1M, 3M, 6M, 1Y, 5Y or Max above the chart to jump to that period; the chosen button stays pressed until you zoom or pan by hand. Several charts can be open at once. The demo downloads ASML, prints the draw time of the full history, the hover text of the first and last day and the period each range button shows, and saves a picture.
 
+## 17. Compare stocks
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/compare_chart_demo.py compare.png
+```
+
+In the app, Ctrl-click (or Shift-click) two or three rows, then press "Compare selected" (it stays disabled until a stock other than the AEX is selected). One window opens with the AEX (thick dashed black) and your stocks, all starting at 100 on the same day; the legend and the ticker at each line's end say which is which, and the line above the chart shows every line's value for the day under the mouse. Click 1M ... Max: the lines restart at 100 at the start of that period. Before this check the table is unsorted (AEX first, then by name) until you click a header. The demo prints, per range, the common start day and the end value of each line, and saves a picture.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.
