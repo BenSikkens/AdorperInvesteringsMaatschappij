@@ -5,9 +5,16 @@ from __future__ import annotations
 import pyqtgraph as pg
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QPainter, QPicture
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
-from aexapp.chartdata import Bars
+from aexapp.chartdata import RANGES, Bars
 from aexapp.repository import PriceRow
 
 DAY = 86400.0
@@ -81,8 +88,27 @@ class ChartWindow(QWidget):
         self.bars = Bars.from_rows(rows)
         self.readout = QLabel()
         self.readout.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self._setting_range = False
+        self.range_buttons: dict[str, QPushButton] = {}
         layout = QVBoxLayout(self)
-        layout.addWidget(self.readout)
+        top = QHBoxLayout()
+        top.addWidget(self.readout, 1)
+        group = QButtonGroup(self)
+        group.setExclusive(True)
+        for label in RANGES:
+            button = QPushButton(label)
+            button.setCheckable(True)
+            button.setFixedWidth(48)
+            button.setStyleSheet(
+                "QPushButton:checked {font-weight:bold; border:2px solid #333333;"
+                " background:#dde6f3;}"
+            )
+            button.clicked.connect(lambda _=False, key=label: self.select_range(key))
+            group.addButton(button)
+            top.addWidget(button)
+            self.range_buttons[label] = button
+        self._group = group
+        layout.addLayout(top)
         if not len(self.bars):
             self.readout.setText(f"No data stored for {symbol}.")
             self.price_plot = self.volume_plot = None
@@ -122,9 +148,31 @@ class ChartWindow(QWidget):
         self.price_plot.addItem(self._vline, ignoreBounds=True)
         self._vline.hide()
         self.price_plot.scene().sigMouseMoved.connect(self._on_mouse_moved)
-        self.price_plot.sigXRangeChanged.connect(self._fit_y)
+        self.price_plot.sigXRangeChanged.connect(self._on_x_range_changed)
         self.show_bar(len(self.bars) - 1)
-        self.show_range(self.bars.x[max(0, len(self.bars) - 250)] - DAY, self.bars.x[-1] + DAY)
+        self.select_range("1Y")
+
+    def select_range(self, label: str) -> None:
+        """Show a preset range and mark its button.
+
+        :param label: A key of :data:`aexapp.chartdata.RANGES`, such as ``"1Y"``.
+        """
+        if not len(self.bars):
+            return
+        self.range_buttons[label].setChecked(True)
+        self._setting_range = True
+        try:
+            self.show_range(*self.bars.x_range(label))
+        finally:
+            self._setting_range = False
+
+    def _on_x_range_changed(self) -> None:
+        """Clear the range buttons when the user zooms or pans by hand."""
+        self._fit_y()
+        if not self._setting_range and self._group.checkedButton() is not None:
+            self._group.setExclusive(False)
+            self._group.checkedButton().setChecked(False)
+            self._group.setExclusive(True)
 
     def show_range(self, start: float, end: float) -> None:
         """Show a time window (timestamps); the full history stays zoomable.

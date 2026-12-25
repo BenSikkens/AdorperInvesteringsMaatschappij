@@ -28,3 +28,4 @@ The first window exists (`python -m aexapp`); the data layer behind it can also 
 - **Watchlist table** (task 13): `python -m aexapp` opens a window with name, symbol, last close, change % (▲ / ▼ / ■, readable without colour) and date; columns sort; stored data shows at once and the update runs in the background.
 - **Windows build pipeline** (task 23): `python scripts/build.py` builds the one-folder app and tests it with `--self-check`; a GitHub workflow does the same on Windows and keeps the result as a download.
 - **Candlestick chart** (task 16): double-click a row in the watchlist to open a chart window with candles and a volume panel, zoom and pan, and the date, open/high/low/close, change and volume of the bar under the mouse.
+- **Time range selection** (task 17): buttons 1M, 3M, 6M, 1Y, 5Y and Max above the chart jump to that period (counted back from the latest day); the 1Y button is selected on opening, and zooming by hand clears the selection.
