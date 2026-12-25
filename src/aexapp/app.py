@@ -17,6 +17,7 @@ from aexapp.refresh import refresh
 from aexapp.rendering import apply_rendering
 from aexapp.repository import PriceRepository, PriceRow
 from aexapp.settings import Settings
+from aexapp.ui.error_dialog import CANNOT_START, install_exception_hook, show_error
 from aexapp.watchlist import build_watchlist, list_choices
 
 log = logging.getLogger(__name__)
@@ -37,18 +38,40 @@ def main(argv: Sequence[str] | None = None) -> int:
         return self_check()
     from PySide6.QtWidgets import QApplication
 
-    from aexapp.ui.main_window import MainWindow, RenderingChoice, WatchlistChoice
-
-    configure_logging()
+    log_path = configure_logging()
     settings = Settings(default_settings_path())
     apply_rendering(settings.software_rendering or "--software-rendering" in args)
     app = QApplication(sys.argv[:1])
+    install_exception_hook(log_path)
+    try:
+        repo = PriceRepository.at_path(default_db_path())
+        window = _build_window(repo, settings)
+    except Exception:  # noqa: BLE001 - logged, and the user gets a plain message
+        log.exception("The app could not start")
+        show_error(CANNOT_START)
+        shutdown_logging()
+        return 1
+    window.show()
+    window.start()
+    code = app.exec()
+    repo.close()
+    shutdown_logging()
+    return code
+
+
+def _build_window(repo: PriceRepository, settings: Settings):
+    """Wire the repository, data source and settings into the main window.
+
+    :param repo: Where prices are stored.
+    :param settings: The user's saved preferences.
+    :returns: The (not yet shown) main window.
+    """
+    from aexapp.ui.main_window import MainWindow, RenderingChoice, WatchlistChoice
+
     instruments = load_instruments()
-    repo = PriceRepository.at_path(default_db_path())
     repo.upsert_instruments(instruments)
     source = YahooDataSource()
-
-    window = MainWindow(
+    return MainWindow(
         load_entries=lambda: build_watchlist(repo, settings.watchlist),
         update_task=lambda progress: refresh(source, repo, instruments, progress=progress),
         load_prices=lambda symbol: repo.get_prices([symbol]),
@@ -62,12 +85,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             save=settings.set_software_rendering,
         ),
     )
-    window.show()
-    window.start()
-    code = app.exec()
-    repo.close()
-    shutdown_logging()
-    return code
 
 
 def self_check() -> int:
