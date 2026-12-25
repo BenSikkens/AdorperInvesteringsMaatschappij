@@ -356,6 +356,15 @@ In the app double-click two different stocks to open two charts and put them sid
 
 The first uses made-up closes; the second reads the stored closes of ASML from the app's database (start the app first). Both print the last six days with the close, SMA(20), EMA(50), RSI(14), the three Bollinger lines and MACD with its signal and histogram, then show that too-short input gives `None` values instead of an error. Sanity checks: RSI is always between 0 and 100, the Bollinger middle equals the SMA(20), and the histogram equals MACD minus signal. Nothing is drawn yet.
 
+## 24. Moving averages on the chart
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/overlays_demo.py ASML.AS overlays.png
+```
+
+In the app double-click a stock to open its chart. Tick "SMA 20": a solid blue line appears and a legend names it; tick "EMA 50" for a dashed orange one. Hover over the chart: the top line adds `SMA 20 ...` and `EMA 50 ...` values (a dash before the first day that has one). Press 1M, 6M, Max or zoom with the mouse: the lines stay and are right at the left edge. Press "Moving averages..." to change a period (pick 10, 20, 50, 100 or 200, or type your own such as 30): the checkbox text and legend change. Cancel changes nothing. Closing the chart forgets the choice. The demo works without a display: it ticks both averages, prints the legend and hover line, and writes `overlays.png` of ASML's stored prices (or made-up prices when you give no symbol).
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.

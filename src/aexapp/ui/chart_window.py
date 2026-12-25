@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QPainter, QPicture
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QCheckBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -14,12 +16,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from aexapp.chartdata import RANGES, Bars
+from aexapp.chartdata import RANGES, Bars, Overlays, describe_overlays, overlay_lines
 from aexapp.repository import PriceRow
+from aexapp.ui.indicator_dialog import OverlayDialog
 
 DAY = 86400.0
 UP_COLOUR = "#0b6b2d"
 DOWN_COLOUR = "#a4121f"
+#: Moving average lines: solid blue for the SMA, dashed orange for the EMA (colour-blind safe,
+#: and told apart by dash style and legend label as well).
+SMA_COLOUR = "#0072B2"
+EMA_COLOUR = "#E69F00"
 
 
 class CandlestickItem(pg.GraphicsObject):
@@ -90,9 +97,23 @@ class ChartWindow(QWidget):
         self.readout.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self._setting_range = False
         self.range_buttons: dict[str, QPushButton] = {}
+        #: The moving averages currently chosen (off until the user turns them on).
+        self.overlays = Overlays()
+        self._overlay_lines: dict[str, object] = {}
+        self._overlay_items: list[object] = []
+        self._bar_index = 0
         layout = QVBoxLayout(self)
         top = QHBoxLayout()
         top.addWidget(self.readout, 1)
+        self.sma_check = QCheckBox()
+        self.ema_check = QCheckBox()
+        self.sma_check.toggled.connect(lambda on: self._toggle_overlay(sma=on))
+        self.ema_check.toggled.connect(lambda on: self._toggle_overlay(ema=on))
+        self.overlay_button = QPushButton("Moving averages...")
+        self.overlay_button.clicked.connect(self.edit_overlays)
+        for widget in (self.sma_check, self.ema_check, self.overlay_button):
+            top.addWidget(widget)
+        self._sync_overlay_controls()
         group = QButtonGroup(self)
         group.setExclusive(True)
         for label in RANGES:
@@ -112,6 +133,8 @@ class ChartWindow(QWidget):
         if not len(self.bars):
             self.readout.setText(f"No data stored for {symbol}.")
             self.price_plot = self.volume_plot = None
+            for widget in (self.sma_check, self.ema_check, self.overlay_button):
+                widget.setEnabled(False)
             return
 
         self.glw = pg.GraphicsLayoutWidget()
@@ -136,6 +159,8 @@ class ChartWindow(QWidget):
         self.volume_plot.setLabel("left", "Volume")
 
         self.price_plot.addItem(CandlestickItem(self.bars))
+        self.legend = self.price_plot.addLegend(offset=(10, 10), labelTextColor="#000000")
+        self.legend.setVisible(False)
         if self.bars.has_volume:
             bars = self.bars
             self.volume_plot.addItem(pg.BarGraphItem(
@@ -156,6 +181,57 @@ class ChartWindow(QWidget):
     def time_plot(self):
         """The plot whose time axis can be linked, or ``None`` when there is no data."""
         return self.price_plot
+
+    def set_overlays(self, overlays: Overlays) -> None:
+        """Show the chosen moving averages over the candles.
+
+        They are computed from the stored closes of the whole history, so they are
+        correct at any zoom level and need no recalculation when the range changes.
+
+        :param overlays: Which averages to draw and their periods.
+        """
+        self.overlays = overlays
+        self._sync_overlay_controls()
+        if self.price_plot is None:
+            return
+        for item in self._overlay_items:
+            self.price_plot.removeItem(item)
+        self._overlay_items = []
+        self.legend.clear()
+        self._overlay_lines = overlay_lines(self.bars, overlays)
+        styles = {overlays.sma_label: (SMA_COLOUR, Qt.SolidLine),
+                  overlays.ema_label: (EMA_COLOUR, Qt.DashLine)}
+        for label, values in self._overlay_lines.items():
+            colour, style = styles[label]
+            self._overlay_items.append(self.price_plot.plot(
+                self.bars.x, values, pen=pg.mkPen(colour, width=2, style=style),
+                name=label, connect="finite"))
+        self.legend.setVisible(bool(self._overlay_lines))
+        self._fit_y()
+        self.show_bar(self._bar_index)
+
+    def edit_overlays(self) -> None:
+        """Open the dialog for the moving average choice and apply it."""
+        dialog = OverlayDialog(self.overlays, self)
+        if dialog.exec() == OverlayDialog.Accepted:
+            self.set_overlays(dialog.overlays())
+
+    def _toggle_overlay(self, sma: bool | None = None, ema: bool | None = None) -> None:
+        """Switch one average on or off from its checkbox, keeping the other settings."""
+        current = self.overlays
+        self.set_overlays(Overlays(
+            current.sma if sma is None else sma, current.sma_period,
+            current.ema if ema is None else ema, current.ema_period,
+        ))
+
+    def _sync_overlay_controls(self) -> None:
+        """Make the checkboxes show :attr:`overlays` without triggering their handlers."""
+        for box, text, on in ((self.sma_check, self.overlays.sma_label, self.overlays.sma),
+                              (self.ema_check, self.overlays.ema_label, self.overlays.ema)):
+            box.blockSignals(True)
+            box.setText(text)
+            box.setChecked(on)
+            box.blockSignals(False)
 
     def select_range(self, label: str) -> None:
         """Show a preset range and mark its button.
@@ -192,7 +268,8 @@ class ChartWindow(QWidget):
 
         :param i: Bar index.
         """
-        self.readout.setText(self.bars.describe(i))
+        self._bar_index = i
+        self.readout.setText(self.bars.describe(i) + describe_overlays(self._overlay_lines, i))
 
     def _on_mouse_moved(self, pos: QPointF) -> None:
         """Follow the mouse over either plot with a vertical line and the bar's figures."""
@@ -214,6 +291,11 @@ class ChartWindow(QWidget):
         if not mask.any():
             return
         low, high = self.bars.low[mask].min(), self.bars.high[mask].max()
+        for values in self._overlay_lines.values():
+            shown = values[mask]
+            shown = shown[~np.isnan(shown)]
+            if len(shown):
+                low, high = min(low, shown.min()), max(high, shown.max())
         pad = (high - low) * 0.05 or 1.0
         self.price_plot.setYRange(low - pad, high + pad, padding=0)
         top = self.bars.volume[mask].max()

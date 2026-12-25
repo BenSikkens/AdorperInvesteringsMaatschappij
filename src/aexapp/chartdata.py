@@ -13,6 +13,7 @@ from datetime import UTC, date, datetime
 
 import numpy as np
 
+from aexapp import indicators
 from aexapp.repository import PriceRow
 
 
@@ -92,6 +93,84 @@ def rebase(bars_by_symbol: dict[str, Bars], start: date | None = None) -> list[R
         values = bars.close[first:] / bars.close[first] * 100.0
         result.append(RebasedSeries(symbol, bars.dates[first:], bars.x[first:], values))
     return result
+
+
+#: Longest moving average period the chart accepts (about four years of trading days).
+MAX_PERIOD = 1000
+#: Periods offered as presets for the moving averages.
+PERIOD_PRESETS = (10, 20, 50, 100, 200)
+
+
+@dataclass(frozen=True)
+class Overlays:
+    """Which moving averages are drawn over the price chart.
+
+    :param sma: Whether the simple moving average is shown.
+    :param sma_period: Its period in trading days.
+    :param ema: Whether the exponential moving average is shown.
+    :param ema_period: Its period in trading days.
+    """
+
+    sma: bool = False
+    sma_period: int = indicators.SMA_PERIOD
+    ema: bool = False
+    ema_period: int = indicators.EMA_PERIOD
+
+    def __post_init__(self) -> None:
+        """Keep the periods in the accepted range, so a bad value can never reach the maths."""
+        for name in ("sma_period", "ema_period"):
+            object.__setattr__(self, name, min(MAX_PERIOD, max(2, int(getattr(self, name)))))
+
+    @property
+    def sma_label(self) -> str:
+        """Legend text of the SMA line, for example ``"SMA 20"``."""
+        return f"SMA {self.sma_period}"
+
+    @property
+    def ema_label(self) -> str:
+        """Legend text of the EMA line, for example ``"EMA 50"``."""
+        return f"EMA {self.ema_period}"
+
+
+def overlay_lines(bars: Bars, overlays: Overlays) -> dict[str, np.ndarray]:
+    """Compute the enabled moving averages over the whole history.
+
+    The averages are computed from the stored closes, once, over all bars, so the
+    values at the left edge of a zoomed view are already warmed up. Positions
+    without a value (the first ``period - 1`` days) are ``nan``.
+
+    :param bars: The instrument's history.
+    :param overlays: What to compute.
+    :returns: Legend label to values (one per bar), in drawing order; empty if nothing
+        is enabled or there are no bars.
+    """
+    lines: dict[str, np.ndarray] = {}
+    if not len(bars):
+        return lines
+    closes = bars.close.tolist()
+    if overlays.sma:
+        lines[overlays.sma_label] = _to_array(indicators.sma(closes, overlays.sma_period))
+    if overlays.ema:
+        lines[overlays.ema_label] = _to_array(indicators.ema(closes, overlays.ema_period))
+    return lines
+
+
+def describe_overlays(lines: dict[str, np.ndarray], i: int) -> str:
+    """Return the overlay values of bar ``i`` for the hover text.
+
+    :param lines: Output of :func:`overlay_lines`.
+    :param i: Bar index.
+    :returns: For example ``"  SMA 20 105.30  EMA 50 -"``, or an empty string.
+    """
+    parts = []
+    for label, values in lines.items():
+        parts.append(f"{label} -" if np.isnan(values[i]) else f"{label} {values[i]:,.2f}")
+    return ("  " + "  ".join(parts)) if parts else ""
+
+
+def _to_array(values: list[float | None]) -> np.ndarray:
+    """Turn an indicator result into floats, with ``nan`` for ``None``."""
+    return np.array([np.nan if v is None else v for v in values], dtype=float)
 
 
 @dataclass(frozen=True)
