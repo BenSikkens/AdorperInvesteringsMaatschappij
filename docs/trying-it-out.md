@@ -329,6 +329,15 @@ In the app, tick "Software rendering (for old graphics drivers)" under the table
 
 Works offline. It triggers an uncaught error and a start-up failure and prints the message box the user would see (one sentence plus the log file path), then the first lines of the log with the full stack trace. By hand: start the app with the network off for the "Data source unavailable" banner (no technical words), or make the database unreadable (for example `chmod 000` on `prices.db` in the data folder, check 7) and start the app: a message box says the app could not start and names the log file, and the log has the details. Restore the permissions afterwards.
 
+## 21. Data accuracy check
+
+```bash
+.venv/bin/python scripts/examples/accuracy_demo.py
+.venv/bin/python -m aexapp.checks latest --days 3 --symbols ^AEX ASML.AS
+```
+
+The demo works offline on stand-in closes: it prints the `latest` table, then a `compare --stored` run in which two values match and one is wrong on purpose (`DIFFERENT`, exit code 1). The second command shows your own stored closes (start the app first so there are some); `no data` means nothing is stored for that instrument. For the real check against Euronext, follow the checklist in [data-verification.md](data-verification.md).
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.

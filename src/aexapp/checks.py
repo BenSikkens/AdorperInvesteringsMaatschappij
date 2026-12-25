@@ -1,12 +1,16 @@
 """Data verification: is every instrument available, and are the prices right?
 
-Two checks, both usable from the command line (``python -m aexapp.checks``):
+Three checks, all usable from the command line (``python -m aexapp.checks``):
 
 - :func:`check_coverage` asks the data source for the history of every
   instrument and lists the ones that are missing, plus days on which a stock
   has no price although the index traded.
 - :func:`compare_closes` compares stored closing prices with reference values
   (for example copied from live.euronext.com) and lists the differences.
+- :func:`latest_closes` lists the newest stored closes, so you can read them
+  next to the values on live.euronext.com (``latest`` command). Add ``--stored``
+  to ``compare`` to compare what is stored, which is what the app shows, instead
+  of fetching fresh values from Yahoo.
 """
 
 from __future__ import annotations
@@ -23,7 +27,7 @@ from pathlib import Path
 from aexapp.datasource import DataSource, DataSourceError, YahooDataSource
 from aexapp.instruments import load_instruments
 from aexapp.logsetup import configure_logging
-from aexapp.repository import Instrument, PriceRow
+from aexapp.repository import Instrument, PriceRepository, PriceRow
 
 log = logging.getLogger(__name__)
 
@@ -32,6 +36,8 @@ INDEX_SYMBOL = "^AEX"
 DEFAULT_YEARS = 5
 #: A last price older than this many days counts as stale.
 STALE_AFTER_DAYS = 7
+#: How many of the newest stored days the ``latest`` command lists per instrument.
+DEFAULT_LATEST_DAYS = 5
 #: Prices differing by at most this much (in currency units) count as equal.
 DEFAULT_TOLERANCE = 0.005
 
@@ -288,11 +294,55 @@ def format_comparison(results: Sequence[CloseComparison]) -> str:
     return "\n".join(lines)
 
 
+def latest_closes(
+    repo: PriceRepository, symbols: Sequence[str] | None = None, days: int = DEFAULT_LATEST_DAYS
+) -> list[tuple[Instrument, list[PriceRow]]]:
+    """Collect the newest stored closes of each instrument.
+
+    :param repo: Where prices are stored.
+    :param symbols: Tickers to include; ``None`` means every stored instrument.
+    :param days: How many of the newest stored days to return per instrument.
+    :returns: ``(instrument, rows)`` pairs, the index first and then the stocks by name.
+        ``rows`` are newest first and empty when nothing is stored.
+    """
+    known = sorted(repo.get_instruments(), key=lambda i: (i.type != "index", i.name.lower()))
+    chosen = [i for i in known if symbols is None or i.symbol in symbols]
+    out = []
+    for item in chosen:
+        last = repo.get_last_date(item.symbol)
+        start = None if last is None else last - timedelta(days=days * 3 + 10)
+        rows = repo.get_prices([item.symbol], start=start)
+        out.append((item, sorted(rows, key=lambda r: r.date, reverse=True)[:days]))
+    return out
+
+
+def format_latest(entries: Sequence[tuple[Instrument, list[PriceRow]]]) -> str:
+    """Render the newest stored closes as a table to compare with Euronext.
+
+    :param entries: Output of :func:`latest_closes`.
+    :returns: A multi-line table with a reminder about the newest day.
+    """
+    lines = [f"{'symbol':10} {'name':22} {'date':10} {'close':>12}"]
+    for item, rows in entries:
+        if not rows:
+            lines.append(f"{item.symbol:10} {item.name[:22]:22} {'no data':10} {'-':>12}")
+        for row in rows:
+            lines.append(f"{item.symbol:10} {item.name[:22]:22} {row.date} {row.close:12.4f}")
+    lines.append("")
+    lines.append(
+        "The newest day can be provisional until the market has closed and the app has "
+        "updated again; compare days that are at least one trading day old."
+    )
+    return "\n".join(lines)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Command line entry point.
 
     ``coverage`` fetches every instrument and lists what is missing.
-    ``compare`` fetches the instruments in a reference file and compares closes.
+    ``compare`` fetches the instruments in a reference file and compares closes
+    (``--stored`` compares the stored closes instead of fetching them).
+    ``latest`` prints the newest stored closes.
 
     :param argv: Arguments; defaults to ``sys.argv[1:]``.
     :returns: Exit code: 0 when everything is found/matches, 1 otherwise.
@@ -305,8 +355,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     cmp_ = sub.add_parser("compare", help="compare closes with a reference CSV")
     cmp_.add_argument("reference", type=Path, help="CSV with header symbol,date,close")
     cmp_.add_argument("--tolerance", type=float, default=DEFAULT_TOLERANCE)
+    cmp_.add_argument(
+        "--stored", action="store_true", help="compare the stored closes instead of fetching"
+    )
+    cmp_.add_argument("--db", type=Path, help="SQLite file for --stored (default: the app's)")
+    lat = sub.add_parser("latest", help="print the newest stored closes")
+    lat.add_argument("--days", type=int, default=DEFAULT_LATEST_DAYS, help="days per instrument")
+    lat.add_argument("--symbols", nargs="+", help="tickers to show (default: all)")
+    lat.add_argument("--db", type=Path, help="SQLite file (default: the app's)")
     args = parser.parse_args(argv)
     configure_logging()
+
+    if args.command == "latest":
+        repo = PriceRepository.at_path(args.db) if args.db else PriceRepository()
+        try:
+            print(format_latest(latest_closes(repo, args.symbols, args.days)))
+        finally:
+            repo.close()
+        return 0
+
     source = YahooDataSource()
 
     if args.command == "coverage":
@@ -322,12 +389,20 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     reference = load_reference_closes(args.reference)
     days = [d for _, d, _ in reference]
+    symbols = sorted({s for s, _, _ in reference})
     prices: list[PriceRow] = []
-    for symbol in sorted({s for s, _, _ in reference}):
+    if args.stored:
+        repo = PriceRepository.at_path(args.db) if args.db else PriceRepository()
         try:
-            prices += source.fetch_daily(symbol, min(days), max(days))
-        except DataSourceError as exc:
-            print(f"{symbol}: {type(exc).__name__}: {exc}")
+            prices = repo.get_prices(symbols, min(days), max(days))
+        finally:
+            repo.close()
+    else:
+        for symbol in symbols:
+            try:
+                prices += source.fetch_daily(symbol, min(days), max(days))
+            except DataSourceError as exc:
+                print(f"{symbol}: {type(exc).__name__}: {exc}")
     results = compare_closes(prices, reference, args.tolerance)
     print(format_comparison(results))
     return 0 if results and all(r.ok for r in results) else 1

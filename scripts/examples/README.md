@@ -14,6 +14,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [offline_demo.py](offline_demo.py) | Offline start: stored data stays usable and a "Data source unavailable" message shows the last update | 11 |
 | [logging_demo.py](logging_demo.py) | The same failure as the user sees it (plain words) and as the log records it (details); optional log level argument | 34 |
 | [settings_demo.py](settings_demo.py) | Save a watchlist, restart and read it back, survive a damaged file and an impossible save | 35 |
+| [accuracy_demo.py](accuracy_demo.py) | The accuracy check: print the newest stored closes and compare them with reference closes (stand-in data, offline) | 22 |
 | [compare_demo.py](compare_demo.py) | Closing-price comparison: a reference file with one wrong value, shown as `ok` and `DIFFERENT` (stand-in values, not from Euronext) | 2 |
 | [watchlist_demo.py](watchlist_demo.py) | The watchlist table: last close, ▲/▼ change %, 3-month trend sparkline, date; prints it sorted by change and saves a picture of the window | 13 |
 | [chart_demo.py](chart_demo.py) | Candlestick chart with volume for ASML's full history: draw time, hover text of the first and last day, the period each range button (1M ... Max) shows, and a picture of the window | 16, 17 |
@@ -33,6 +34,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/offline_demo.py
 .venv/bin/python scripts/examples/logging_demo.py DEBUG
 .venv/bin/python scripts/examples/settings_demo.py
+.venv/bin/python scripts/examples/accuracy_demo.py
 .venv/bin/python scripts/examples/compare_demo.py
 .venv/bin/python scripts/examples/watchlist_demo.py
 .venv/bin/python scripts/examples/chart_demo.py
