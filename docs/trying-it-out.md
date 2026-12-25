@@ -338,6 +338,15 @@ Works offline. It triggers an uncaught error and a start-up failure and prints t
 
 The demo works offline on stand-in closes: it prints the `latest` table, then a `compare --stored` run in which two values match and one is wrong on purpose (`DIFFERENT`, exit code 1). The second command shows your own stored closes (start the app first so there are some); `no data` means nothing is stored for that instrument. For the real check against Euronext, follow the checklist in [data-verification.md](data-verification.md).
 
+## 22. Linked time axes
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/linked_charts_demo.py
+```
+
+In the app double-click two different stocks to open two charts and put them side by side. Zoom or drag one with the mouse: the other follows (the price axis stays its own). Untick "Link time axes of open charts" under the table and move one chart: the other stays put. Tick it again: both jump to the range of the chart you moved last. A comparison chart ("Compare selected") links in the same way. The demo needs no network or display: it prints the time range of two charts with linking on, off and on again, and saves a picture of each window.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.

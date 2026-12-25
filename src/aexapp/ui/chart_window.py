@@ -152,6 +152,11 @@ class ChartWindow(QWidget):
         self.show_bar(len(self.bars) - 1)
         self.select_range("1Y")
 
+    @property
+    def time_plot(self):
+        """The plot whose time axis can be linked, or ``None`` when there is no data."""
+        return self.price_plot
+
     def select_range(self, label: str) -> None:
         """Show a preset range and mark its button.
 

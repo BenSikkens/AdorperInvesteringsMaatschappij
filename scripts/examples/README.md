@@ -9,6 +9,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [update_demo.py](update_demo.py) | Incremental update: load up to a month ago, update, update again (nothing new) | 10 |
 | [restatement_demo.py](restatement_demo.py) | Update on a Sunday is not an error; a stock split makes the update reload that instrument's history; repeating it changes nothing (offline) | 12 |
 | [errors_demo.py](errors_demo.py) | An uncaught error and a start-up failure: the plain message box next to the stack trace in the log (offline) | 21 |
+| [linked_charts_demo.py](linked_charts_demo.py) | Two chart windows with linked time axes: zoom one with linking on, off and on again (stand-in prices, offline) | 19 |
 | [rendering_demo.py](rendering_demo.py) | The software rendering setting: saved and restored, and a chart drawn in normal and in software mode (offline) | 20 |
 | [update_dialog_demo.py](update_dialog_demo.py) | The progress dialog running an update in a background thread (needs a display, or `QT_QPA_PLATFORM=offscreen`) | 10 |
 | [offline_demo.py](offline_demo.py) | Offline start: stored data stays usable and a "Data source unavailable" message shows the last update | 11 |
@@ -29,6 +30,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/update_demo.py
 .venv/bin/python scripts/examples/restatement_demo.py
 .venv/bin/python scripts/examples/errors_demo.py
+.venv/bin/python scripts/examples/linked_charts_demo.py
 .venv/bin/python scripts/examples/rendering_demo.py
 .venv/bin/python scripts/examples/update_dialog_demo.py
 .venv/bin/python scripts/examples/offline_demo.py
