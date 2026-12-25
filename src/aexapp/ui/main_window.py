@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHeaderView, QLabel, QTableView, QVBoxLayout, QWidget
 
 from aexapp.refresh import RefreshResult
+from aexapp.repository import PriceRow
+from aexapp.ui.chart_window import ChartWindow
 from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
 from aexapp.ui.watchlist_model import SORT_ROLE, WatchlistModel, WatchlistSortProxy
@@ -22,6 +25,8 @@ class MainWindow(QWidget):
     :param load_entries: Returns the rows to show.
     :param update_task: The update work for the progress dialog, which returns a
         :class:`~aexapp.refresh.RefreshResult`. ``None`` disables updating.
+    :param load_prices: Returns the stored prices of one symbol; a double-click on a
+        row opens its chart. ``None`` disables charts.
     :param parent: Optional Qt parent.
     """
 
@@ -29,6 +34,7 @@ class MainWindow(QWidget):
         self,
         load_entries: Callable[[], list[WatchlistEntry]],
         update_task: UpdateTask | None = None,
+        load_prices: Callable[[str], list[PriceRow]] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
@@ -37,7 +43,10 @@ class MainWindow(QWidget):
         self.resize(720, 640)
         self._load_entries = load_entries
         self._update_task = update_task
+        self._load_prices = load_prices
         self._dialog: UpdateProgressDialog | None = None
+        #: Open chart windows (kept so they are not garbage-collected).
+        self.charts: list[ChartWindow] = []
 
         self.banner = StatusBanner()
         self.as_of_label = QLabel()
@@ -51,6 +60,7 @@ class MainWindow(QWidget):
         self.table.setSelectionBehavior(QTableView.SelectRows)
         self.table.setEditTriggers(QTableView.NoEditTriggers)
         self.table.verticalHeader().hide()
+        self.table.doubleClicked.connect(self._open_chart)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
 
         layout = QVBoxLayout(self)
@@ -90,3 +100,16 @@ class MainWindow(QWidget):
             )
             self.banner.show()
         self.reload()
+
+    def _open_chart(self, index) -> None:
+        """Open the chart of the double-clicked row."""
+        if self._load_prices is None:
+            return
+        symbol = self.proxy.index(index.row(), 1).data()
+        name = self.proxy.index(index.row(), 0).data()
+        chart = ChartWindow(symbol, name, self._load_prices(symbol))
+        chart.setAttribute(Qt.WA_DeleteOnClose)
+        chart.destroyed.connect(lambda _=None, c=chart: self.charts.remove(c)
+                                if c in self.charts else None)
+        self.charts.append(chart)
+        chart.show()

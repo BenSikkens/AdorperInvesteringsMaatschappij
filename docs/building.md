@@ -23,7 +23,7 @@ python -m venv .venv
 
 On Windows use `.venv\Scripts\python` instead of `.venv/bin/python`.
 
-`scripts/build.py` removes `build/` and `dist/`, runs PyInstaller with `packaging/aexapp.spec`, then starts the built program with `--self-check`. The self-check opens the main window offscreen on a temporary database with the bundled instrument list, without network, and exits with 0 if that works. A packaged app without a console cannot print, so the exit code is the report.
+`scripts/build.py` removes `build/` and `dist/`, runs PyInstaller with `packaging/aexapp.spec`, then starts the built program with `--self-check`. The self-check opens the main window and a chart window offscreen on a temporary database with the bundled instrument list, without network, and exits with 0 if that works. A packaged app without a console cannot print, so the exit code is the report.
 
 ## What the spec does
 

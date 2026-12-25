@@ -95,6 +95,10 @@ Call `configure_logging()` once at program start. All modules use `logging.getLo
 
 `aexapp.watchlist.build_watchlist(repo, symbols)` is plain Python: it reads recent prices through `PriceRepository` and returns one `WatchlistEntry` per instrument (last close, change % versus the previous stored close, date). Instruments without prices stay in the list with empty values. `MainWindow` is given two callables, one that loads entries and one that runs the update, so it never imports the repository or the provider. `aexapp.app.main` (`python -m aexapp`) wires them together: logging, instruments, repository, `refresh`. On start the stored data is shown immediately; the update runs in the background dialog, then the table reloads and the banner reports the outcome. Gain and loss are shown with ▲ / ▼ / ■ and a sign, colour is only a hint. Sorting uses raw numbers and dates, with empty cells always last. The change is based on the closes in the database, so on a day Yahoo has no row for an instrument it compares the two latest days that exist.
 
+## Charts
+
+`aexapp.chartdata.Bars` turns stored `PriceRow`s into numpy arrays and produces the hover text (`describe`) and the nearest-bar lookup, with no Qt. `aexapp.ui.chart_window.ChartWindow` draws them with pyqtgraph: a price plot with `CandlestickItem` and a volume plot below, with linked time axes (a date axis over timestamps; weekends are gaps). The whole history is drawn once into a `QPicture`, so zoom and pan stay smooth (about 7,300 bars for ASML draw in 0.1 s). Rising days are drawn hollow and falling days filled, so direction is not shown by colour alone. Zoom and pan act on the time axis; the value axes rescale to the bars in view. The chart gets its rows from a callable handed to `MainWindow` (`load_prices`), so the UI still never touches the repository. Candles use the raw open/high/low/close, not the dividend-adjusted values.
+
 ## Packaging
 
 `packaging/aexapp.spec` builds the one-folder app from `packaging/launch.py`; `scripts/build.py` runs it and then `AexApp --self-check`. `.github/workflows/build.yml` does this on a Windows runner. Details in [building.md](building.md).

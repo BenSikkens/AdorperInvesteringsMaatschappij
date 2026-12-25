@@ -6,6 +6,7 @@ import logging
 import sys
 import tempfile
 from collections.abc import Sequence
+from datetime import date, timedelta
 from pathlib import Path
 
 from aexapp.datasource import YahooDataSource
@@ -13,7 +14,7 @@ from aexapp.instruments import load_instruments
 from aexapp.logsetup import configure_logging, shutdown_logging
 from aexapp.paths import default_db_path, default_settings_path
 from aexapp.refresh import refresh
-from aexapp.repository import PriceRepository
+from aexapp.repository import PriceRepository, PriceRow
 from aexapp.settings import Settings
 from aexapp.watchlist import build_watchlist
 
@@ -46,6 +47,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     window = MainWindow(
         load_entries=lambda: build_watchlist(repo, settings.watchlist),
         update_task=lambda progress: refresh(source, repo, instruments, progress=progress),
+        load_prices=lambda symbol: repo.get_prices([symbol]),
     )
     window.show()
     window.start()
@@ -56,7 +58,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def self_check() -> int:
-    """Check that the app can start: window, bundled data and storage, no network.
+    """Check that the app can start: window, chart, bundled data and storage, no network.
 
     Uses a temporary database. The result is the exit code, because the packaged
     app has no console to print to.
@@ -65,6 +67,7 @@ def self_check() -> int:
     """
     from PySide6.QtWidgets import QApplication
 
+    from aexapp.ui.chart_window import ChartWindow
     from aexapp.ui.main_window import MainWindow
 
     try:
@@ -77,7 +80,11 @@ def self_check() -> int:
             window.reload()
             rows = window.proxy.rowCount()
             repo.close()
-        return 0 if rows == len(instruments) and rows > 0 else 1
+        chart = ChartWindow("TEST", "Test", [
+            PriceRow("TEST", date(2026, 1, 1) + timedelta(days=i), 1, 2, 0.5, 1.5, 1.5, 100)
+            for i in range(5)
+        ])
+        return 0 if rows == len(instruments) and rows > 0 and len(chart.bars) == 5 else 1
     except Exception:  # noqa: BLE001 - the exit code is the report
         log.exception("Self-check failed")
         return 1
