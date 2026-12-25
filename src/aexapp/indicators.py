@@ -1,0 +1,253 @@
+"""Technical indicators computed from closing prices.
+
+Pure Python: no Qt, no pyqtgraph, no database. Every function takes a sequence
+of closes (a list or a numpy array, oldest first) and returns lists of the same
+length, so the values line up with the dates of the input. Positions where the
+indicator cannot be computed yet (the warm-up period) hold ``None``.
+
+The functions never raise because the input is short or empty: they return a
+list of ``None`` (or an empty list). A period below 1 is a programming error and
+raises :class:`ValueError`. Missing or non-finite closes (``None``, ``nan``)
+are allowed: a value that depends on one comes out as ``None``.
+
+Conventions, the same as in most charting programs:
+
+- **SMA**: mean of the last ``period`` closes.
+- **EMA**: smoothing factor ``2 / (period + 1)``, started with the SMA of the first
+  ``period`` closes.
+- **RSI**: Wilder's smoothing; 100 when there were only gains, 0 when only losses,
+  50 when the price did not move at all.
+- **Bollinger Bands**: SMA plus and minus ``k`` population standard deviations.
+- **MACD**: EMA(fast) minus EMA(slow); the signal line is an EMA of the MACD line,
+  started with its first ``signal`` values; the histogram is MACD minus signal.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import date
+
+from aexapp.repository import PriceRow
+
+#: Default parameters.
+SMA_PERIOD = 20
+EMA_PERIOD = 50
+RSI_PERIOD = 14
+BOLLINGER_PERIOD = 20
+BOLLINGER_DEVIATIONS = 2.0
+MACD_FAST, MACD_SLOW, MACD_SIGNAL = 12, 26, 9
+
+Series = list["float | None"]
+
+
+@dataclass(frozen=True)
+class BollingerBands:
+    """The three Bollinger lines, each as long as the input.
+
+    :param upper: Middle plus ``k`` standard deviations.
+    :param middle: The simple moving average.
+    :param lower: Middle minus ``k`` standard deviations.
+    """
+
+    upper: Series
+    middle: Series
+    lower: Series
+
+
+@dataclass(frozen=True)
+class Macd:
+    """The three MACD series, each as long as the input.
+
+    :param macd: Fast EMA minus slow EMA.
+    :param signal: EMA of the MACD line.
+    :param histogram: ``macd - signal``.
+    """
+
+    macd: Series
+    signal: Series
+    histogram: Series
+
+
+def closes_of(rows: Iterable[PriceRow]) -> tuple[list[date], Series]:
+    """Take dates and closes out of stored price rows, oldest first.
+
+    :param rows: Rows of one instrument, in any order.
+    :returns: ``(dates, closes)`` of the same length, ready for the indicators.
+    """
+    ordered = sorted(rows, key=lambda row: row.date)
+    return [row.date for row in ordered], [row.close for row in ordered]
+
+
+def sma(values: Sequence[float | None], period: int = SMA_PERIOD) -> Series:
+    """Simple moving average.
+
+    :param values: Closes, oldest first.
+    :param period: Window length (at least 1).
+    :returns: One value per input; ``None`` for the first ``period - 1`` positions
+        and wherever the window holds a missing close.
+    :raises ValueError: If ``period`` is below 1.
+    """
+    data = _clean(values)
+    _check(period)
+    out: Series = [None] * len(data)
+    for i in range(period - 1, len(data)):
+        window = data[i - period + 1 : i + 1]
+        if None not in window:
+            out[i] = math.fsum(window) / period
+    return out
+
+
+def ema(values: Sequence[float | None], period: int = EMA_PERIOD) -> Series:
+    """Exponential moving average.
+
+    It starts at the first position where ``period`` closes in a row exist, with
+    their simple average. After a missing close the average is not continued: it
+    restarts once ``period`` valid closes are available again.
+
+    :param values: Closes, oldest first.
+    :param period: Smoothing period (at least 1).
+    :returns: One value per input, ``None`` while there is not enough data.
+    :raises ValueError: If ``period`` is below 1.
+    """
+    data = _clean(values)
+    _check(period)
+    out: Series = [None] * len(data)
+    alpha = 2.0 / (period + 1)
+    previous: float | None = None
+    run = 0  # valid closes in a row
+    for i, value in enumerate(data):
+        if value is None:
+            previous, run = None, 0
+            continue
+        run += 1
+        if previous is not None:
+            previous = alpha * value + (1 - alpha) * previous
+            out[i] = previous
+        elif run >= period:
+            previous = math.fsum(data[i - period + 1 : i + 1]) / period
+            out[i] = previous
+    return out
+
+
+def rsi(values: Sequence[float | None], period: int = RSI_PERIOD) -> Series:
+    """Relative Strength Index with Wilder's smoothing, from 0 to 100.
+
+    The first value needs ``period + 1`` closes (``period`` price changes).
+
+    :param values: Closes, oldest first.
+    :param period: Smoothing period (at least 1).
+    :returns: One value per input, ``None`` while there is not enough data and
+        after a missing close, until ``period`` changes in a row exist again.
+    :raises ValueError: If ``period`` is below 1.
+    """
+    data = _clean(values)
+    _check(period)
+    out: Series = [None] * len(data)
+    gain = loss = None
+    changes: list[tuple[float, float]] = []  # (gain, loss) since the last gap
+    for i in range(1, len(data)):
+        if data[i] is None or data[i - 1] is None:
+            gain = loss = None
+            changes = []
+            continue
+        move = data[i] - data[i - 1]
+        up, down = max(move, 0.0), max(-move, 0.0)
+        if gain is None:
+            changes.append((up, down))
+            if len(changes) == period:
+                gain = math.fsum(c[0] for c in changes) / period
+                loss = math.fsum(c[1] for c in changes) / period
+            else:
+                continue
+        else:
+            gain = (gain * (period - 1) + up) / period
+            loss = (loss * (period - 1) + down) / period
+        out[i] = _rsi_value(gain, loss)
+    return out
+
+
+def bollinger(
+    values: Sequence[float | None],
+    period: int = BOLLINGER_PERIOD,
+    deviations: float = BOLLINGER_DEVIATIONS,
+) -> BollingerBands:
+    """Bollinger Bands.
+
+    :param values: Closes, oldest first.
+    :param period: Window length (at least 1).
+    :param deviations: How many standard deviations the outer bands lie from the middle.
+    :returns: Upper, middle and lower band, ``None`` where the window is incomplete.
+    :raises ValueError: If ``period`` is below 1.
+    """
+    data = _clean(values)
+    _check(period)
+    upper: Series = [None] * len(data)
+    middle: Series = [None] * len(data)
+    lower: Series = [None] * len(data)
+    for i in range(period - 1, len(data)):
+        window = data[i - period + 1 : i + 1]
+        if None in window:
+            continue
+        mean = math.fsum(window) / period
+        spread = math.sqrt(math.fsum((v - mean) ** 2 for v in window) / period)
+        middle[i] = mean
+        upper[i] = mean + deviations * spread
+        lower[i] = mean - deviations * spread
+    return BollingerBands(upper, middle, lower)
+
+
+def macd(
+    values: Sequence[float | None],
+    fast: int = MACD_FAST,
+    slow: int = MACD_SLOW,
+    signal: int = MACD_SIGNAL,
+) -> Macd:
+    """Moving Average Convergence Divergence.
+
+    The MACD line starts where the slow EMA does; the signal line and histogram
+    ``signal - 1`` positions later.
+
+    :param values: Closes, oldest first.
+    :param fast: Period of the fast EMA (at least 1).
+    :param slow: Period of the slow EMA (at least 1).
+    :param signal: Period of the signal EMA (at least 1).
+    :returns: MACD line, signal line and histogram.
+    :raises ValueError: If a period is below 1.
+    """
+    _check(fast), _check(slow), _check(signal)
+    quick, slower = ema(values, fast), ema(values, slow)
+    line: Series = [
+        None if a is None or b is None else a - b for a, b in zip(quick, slower, strict=True)
+    ]
+    signal_line = ema(line, signal)
+    histogram: Series = [
+        None if m is None or s is None else m - s for m, s in zip(line, signal_line, strict=True)
+    ]
+    return Macd(line, signal_line, histogram)
+
+
+def _rsi_value(gain: float, loss: float) -> float:
+    """Turn smoothed average gain and loss into an RSI value."""
+    if loss == 0:
+        return 50.0 if gain == 0 else 100.0
+    return 100.0 - 100.0 / (1.0 + gain / loss)
+
+
+def _clean(values: Sequence[float | None]) -> list[float | None]:
+    """Copy the input as floats, turning ``None`` and non-finite values into ``None``."""
+    out: list[float | None] = []
+    for value in values:
+        if value is None:
+            out.append(None)
+            continue
+        number = float(value)
+        out.append(number if math.isfinite(number) else None)
+    return out
+
+
+def _check(period: int) -> None:
+    """Reject a period below 1."""
+    if period < 1:
+        raise ValueError(f"period must be at least 1, not {period}")
