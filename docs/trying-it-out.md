@@ -312,6 +312,15 @@ In the app, Ctrl-click (or Shift-click) two or three rows, then press "Compare s
 
 In the app press "Edit watchlist...", untick a few instruments (or "Select none" and tick the ones you want) and press OK: the table shows only those. Close and start the app again: the same instruments are there. To start over, delete `settings.json` in the data folder (see check 7 for where it is). The demo works offline: it shows nothing saved at first, three instruments ticked and saved, the same three restored by a fresh `Settings`, and what a damaged settings file does (everything is shown again and the file is kept as `settings.json.corrupt`).
 
+## 19. Software rendering
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/rendering_demo.py
+```
+
+In the app, tick "Software rendering (for old graphics drivers)" under the table: "Restart the app for this to take effect." appears. Close and start again: the box is still ticked, and the log file (check 7 for the folder) contains "Software rendering is on". Untick it to go back. `python -m aexapp --software-rendering` turns it on for one run without saving. The demo works offline: it saves and restores the setting, then draws a chart in each mode in its own process and prints the pyqtgraph options each one ended up with (`antialias=True` for normal, `antialias=False` and `Qt software OpenGL=True` for software) and writes `rendering-normal.png` and `rendering-software.png` in the current folder. Whether it fixes a bad driver can only be judged on that PC.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.

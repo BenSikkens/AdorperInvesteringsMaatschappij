@@ -12,6 +12,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QStyle, QStyledItemDelegate
 
+from aexapp import rendering
 from aexapp.watchlist import WatchlistEntry
 
 COLUMNS = ("Name", "Symbol", "Last close", "Change", "Trend", "Date")
@@ -90,7 +91,7 @@ class SparklineDelegate(QStyledItemDelegate):
         ])
         colour = QColor("#0b6b2d" if trend[-1] >= trend[0] else "#a4121f")
         painter.save()
-        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setRenderHint(QPainter.Antialiasing, rendering.antialiasing)
         painter.setPen(QPen(colour, 1.5))
         painter.drawPolyline(points)
         painter.restore()

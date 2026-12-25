@@ -33,6 +33,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.settings` | `Settings`: key-value preferences as JSON (`settings.json` in the data folder); `watchlist` accessors; tolerates a missing, damaged or unwritable file |
 | `aexapp.logsetup` | `configure_logging()`: rotating file log under the `aexapp` logger, level from argument or `AEXAPP_LOG_LEVEL`, logs uncaught exceptions |
 | `aexapp.data` | Bundled data files (`instruments.csv`) |
+| `aexapp.rendering` | `apply_rendering(software)`: chooses normal or software rendering before the `QApplication` exists (Qt software OpenGL, pyqtgraph `useOpenGL`/`antialias` off); `antialiasing` flag for widgets that paint their own lines |
 | `aexapp.ui` | Desktop UI. So far: `update_dialog` (progress bar, update runs in a `QThread`) `status_banner` (shows the refresh message when data is not up to date), `watchlist_model` (table model and numeric sorting) and `main_window` (table, banner, "data as of" line). It is handed a callable and does not import the database or provider |
 
 ## Rules
@@ -102,6 +103,10 @@ Call `configure_logging()` once at program start. All modules use `logging.getLo
 ## Comparison chart
 
 `chartdata.rebase` turns several `Bars` into lines that all equal 100 on the base day: the first day, on or after the chosen range start, on which every instrument has a stored close (so a day missing for one instrument, or a later listing, moves the base day instead of breaking the lines). Closes are used as stored, not adjusted for dividends, which matches the `^AEX` price index. `ui.compare_window.CompareWindow` draws the lines: the AEX thick, dashed and black, the others in a colour-blind-safe palette; each line has a legend entry and a label with its ticker at its right end, so colour is never the only identification. The range buttons re-run `rebase`, so the lines start at 100 at the start of the range. `MainWindow` always puts `^AEX` first (`REFERENCE_SYMBOL`) and enables "Compare selected" when at least one other row is selected. Instruments without stored data are named in the read-out.
+
+## Rendering mode
+
+Qt fixes its graphics backend when the `QApplication` is created, so `aexapp.app.main` reads `Settings.software_rendering` (default `False`, bool only; anything else is ignored with a warning) and calls `aexapp.rendering.apply_rendering` first. Software mode sets `Qt.AA_UseSoftwareOpenGL` and `pyqtgraph.setConfigOptions(useOpenGL=False, antialias=False)`; normal mode sets pyqtgraph `antialias=True` and leaves Qt's backend choice alone. pyqtgraph's own default is already no OpenGL, so the part that helps on broken drivers is Qt's software OpenGL. `rendering.antialiasing` is read by the sparkline delegate. The checkbox in `MainWindow` (`RenderingChoice`: current and save callables) only saves the choice and shows "Restart the app for this to take effect."; a failed save is said in the same place. The flag `--software-rendering` forces the mode for one run without saving. This is unverified on the real target PC (task 1): it has to be tried on the legacy machine.
 
 ## Choosing the watchlist
 

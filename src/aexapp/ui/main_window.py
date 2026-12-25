@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -48,6 +49,18 @@ class WatchlistChoice:
     save: Callable[[list[str]], bool]
 
 
+@dataclass(frozen=True)
+class RenderingChoice:
+    """Callables that let the window switch software rendering.
+
+    :param current: Returns whether software rendering is saved as on.
+    :param save: Saves the choice; returns ``False`` if it could not be stored.
+    """
+
+    current: Callable[[], bool]
+    save: Callable[[bool], bool]
+
+
 class MainWindow(QWidget):
     """Watchlist table, banner and "data as of" line.
 
@@ -61,6 +74,8 @@ class MainWindow(QWidget):
         row opens its chart, and "Compare selected" compares the selected rows with the
         AEX. ``None`` disables charts.
     :param watchlist_choice: Lets the user add and remove stocks; ``None`` hides the button.
+    :param rendering_choice: Lets the user switch software rendering, which applies after
+        a restart; ``None`` hides the checkbox.
     :param parent: Optional Qt parent.
     """
 
@@ -70,6 +85,7 @@ class MainWindow(QWidget):
         update_task: UpdateTask | None = None,
         load_prices: Callable[[str], list[PriceRow]] | None = None,
         watchlist_choice: WatchlistChoice | None = None,
+        rendering_choice: RenderingChoice | None = None,
         parent: QWidget | None = None,
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
@@ -80,6 +96,7 @@ class MainWindow(QWidget):
         self._update_task = update_task
         self._load_prices = load_prices
         self._choice = watchlist_choice
+        self._rendering = rendering_choice
         self._dialog: UpdateProgressDialog | None = None
         #: Open chart windows (kept so they are not garbage-collected).
         self.charts: list[ChartWindow | CompareWindow] = []
@@ -122,6 +139,21 @@ class MainWindow(QWidget):
         self.edit_button.setVisible(watchlist_choice is not None)
         bottom.addWidget(self.edit_button)
         layout.addLayout(bottom)
+        render_row = QHBoxLayout()
+        self.rendering_box = QCheckBox("Software rendering (for old graphics drivers)")
+        self.rendering_box.setToolTip(
+            "Turn this on if charts are blank, garbled or very slow. "
+            "It takes effect the next time you start the app."
+        )
+        self.rendering_note = QLabel()
+        if rendering_choice is not None:
+            self.rendering_box.setChecked(rendering_choice.current())
+            self.rendering_box.toggled.connect(self._rendering_toggled)
+        render_row.addWidget(self.rendering_box)
+        render_row.addWidget(self.rendering_note, 1)
+        layout.addLayout(render_row)
+        for widget in (self.rendering_box, self.rendering_note):
+            widget.setVisible(rendering_choice is not None)
         self.table.selectionModel().selectionChanged.connect(self._update_compare_button)
 
     def reload(self) -> None:
@@ -178,6 +210,18 @@ class MainWindow(QWidget):
             )
             self.banner.show()
         self.reload()
+
+    def _rendering_toggled(self, checked: bool) -> None:
+        """Save the rendering choice and say that it applies after a restart."""
+        if self._rendering is None:
+            return
+        if self._rendering.save(checked):
+            self.rendering_note.setText("Restart the app for this to take effect.")
+        else:
+            self.rendering_note.setText(
+                "Could not save this setting, so it will not apply after a restart. "
+                "Details are in the log file."
+            )
 
     def selected_symbols(self) -> list[str]:
         """Return the symbols of the selected rows, in table order."""
