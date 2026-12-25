@@ -365,6 +365,14 @@ The first uses made-up closes; the second reads the stored closes of ASML from t
 
 In the app double-click a stock to open its chart. Tick "SMA 20": a solid blue line appears and a legend names it; tick "EMA 50" for a dashed orange one. Hover over the chart: the top line adds `SMA 20 ...` and `EMA 50 ...` values (a dash before the first day that has one). Press 1M, 6M, Max or zoom with the mouse: the lines stay and are right at the left edge. Press "Moving averages..." to change a period (pick 10, 20, 50, 100 or 200, or type your own such as 30): the checkbox text and legend change. Cancel changes nothing. Closing the chart forgets the choice. The demo works without a display: it ticks both averages, prints the legend and hover line, and writes `overlays.png` of ASML's stored prices (or made-up prices when you give no symbol).
 
+## 25. RSI panel
+
+```
+.venv/bin/python scripts/examples/rsi_demo.py ASML.AS rsi.png
+```
+
+In the app double-click a stock and tick "RSI 14": a panel appears under the volume with a purple line between 0 and 100 and dashed guides at 30 (oversold) and 70 (overbought). Hover: the top line ends with `RSI 14 ...`. Press 1M or zoom with the mouse: the RSI panel zooms with the price chart (and with other open charts when "Link time axes" is on). Change the number next to the checkbox (2 to 100): the checkbox text and the line change. Untick it: the panel goes and the dates move back under the volume. Closing the chart forgets the choice. The demo works without a display and writes `rsi.png`.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.
