@@ -24,15 +24,18 @@ from aexapp.chartdata import (
     RSI_OVERBOUGHT,
     RSI_OVERSOLD,
     Bars,
+    BollingerSetting,
     Overlays,
     RsiSetting,
+    bollinger_lines,
+    describe_bollinger,
     describe_overlays,
     describe_rsi,
     overlay_lines,
     rsi_line,
 )
 from aexapp.repository import PriceRow
-from aexapp.ui.indicator_dialog import OverlayDialog
+from aexapp.ui.indicator_dialog import BollingerDialog, OverlayDialog
 
 DAY = 86400.0
 UP_COLOUR = "#0b6b2d"
@@ -43,6 +46,8 @@ SMA_COLOUR = "#0072B2"
 EMA_COLOUR = "#E69F00"
 #: RSI line colour (purple, distinct from the average lines).
 RSI_COLOUR = "#7b3294"
+#: Bollinger Bands: bluish green; thin dotted outer lines, solid middle, light shaded area.
+BAND_COLOUR = "#009E73"
 
 
 class CandlestickItem(pg.GraphicsObject):
@@ -120,6 +125,10 @@ class ChartWindow(QWidget):
         #: The RSI panel choice (off until the user turns it on).
         self.rsi = RsiSetting()
         self._rsi_values: np.ndarray | None = None
+        #: The Bollinger Bands choice (off until the user turns it on).
+        self.bollinger = BollingerSetting()
+        self._band_lines: dict[str, np.ndarray] = {}
+        self._band_items: list[object] = []
         self._bar_index = 0
         layout = QVBoxLayout(self)
         top = QHBoxLayout()
@@ -139,10 +148,18 @@ class ChartWindow(QWidget):
         self.rsi_period.setToolTip("RSI period in trading days")
         self.rsi_period.valueChanged.connect(
             lambda value: self.set_rsi(RsiSetting(self.rsi.on, value)))
+        self.band_check = QCheckBox()
+        self.band_check.toggled.connect(lambda on: self.set_bollinger(BollingerSetting(
+            on, self.bollinger.period, self.bollinger.deviations)))
+        self.band_button = QPushButton("Bands...")
+        self.band_button.clicked.connect(self.edit_bollinger)
+        top.addWidget(self.band_check)
+        top.addWidget(self.band_button)
         top.addWidget(self.rsi_check)
         top.addWidget(self.rsi_period)
         self._sync_overlay_controls()
         self._sync_rsi_controls()
+        self._sync_band_controls()
         group = QButtonGroup(self)
         group.setExclusive(True)
         for label in RANGES:
@@ -163,7 +180,8 @@ class ChartWindow(QWidget):
             self.readout.setText(f"No data stored for {symbol}.")
             self.price_plot = self.volume_plot = self.rsi_plot = None
             for widget in (self.sma_check, self.ema_check, self.overlay_button,
-                           self.rsi_check, self.rsi_period):
+                           self.rsi_check, self.rsi_period, self.band_check,
+                           self.band_button):
                 widget.setEnabled(False)
             return
 
@@ -184,6 +202,7 @@ class ChartWindow(QWidget):
         self.price_plot.hideAxis("bottom")
         self.rsi_plot.hideAxis("bottom")
         self.rsi_plot.setVisible(False)
+        self._reserve_rsi_row(False)
         for plot in (self.price_plot, self.volume_plot, self.rsi_plot):
             plot.showGrid(x=True, y=True, alpha=0.2)
             plot.setMouseEnabled(x=True, y=False)  # pan/zoom in time; y follows the data
@@ -244,7 +263,6 @@ class ChartWindow(QWidget):
         for item in self._overlay_items:
             self.price_plot.removeItem(item)
         self._overlay_items = []
-        self.legend.clear()
         self._overlay_lines = overlay_lines(self.bars, overlays)
         styles = {overlays.sma_label: (SMA_COLOUR, Qt.SolidLine),
                   overlays.ema_label: (EMA_COLOUR, Qt.DashLine)}
@@ -253,7 +271,7 @@ class ChartWindow(QWidget):
             self._overlay_items.append(self.price_plot.plot(
                 self.bars.x, values, pen=pg.mkPen(colour, width=2, style=style),
                 name=label, connect="finite"))
-        self.legend.setVisible(bool(self._overlay_lines))
+        self._update_legend()
         self._fit_y()
         self.show_bar(self._bar_index)
 
@@ -274,10 +292,79 @@ class ChartWindow(QWidget):
             self._rsi_item.setData(self.bars.x, self._rsi_values)
         self.rsi_plot.setLabel("left", setting.label)
         self.rsi_plot.setVisible(setting.on)
+        self._reserve_rsi_row(setting.on)
         # The time labels belong to the bottom-most visible panel.
         self.volume_plot.showAxis("bottom", not setting.on)
         self.rsi_plot.showAxis("bottom", setting.on)
         self.show_bar(self._bar_index)
+
+    def set_bollinger(self, setting: BollingerSetting) -> None:
+        """Show or hide the Bollinger Bands over the candles.
+
+        The bands are computed from the stored closes of the whole history, so they
+        are correct at any zoom level. A shaded area fills the space between the
+        upper and lower band.
+
+        :param setting: Whether to draw the bands, and their period and deviations.
+        """
+        self.bollinger = setting
+        self._sync_band_controls()
+        if self.price_plot is None:
+            return
+        for item in self._band_items:
+            self.price_plot.removeItem(item)
+        self._band_items = []
+        self._band_lines = bollinger_lines(self.bars, setting) if setting.on else {}
+        if self._band_lines:
+            self._draw_bands(setting)
+        self._update_legend()
+        self._fit_y()
+        self.show_bar(self._bar_index)
+
+    def _draw_bands(self, setting: BollingerSetting) -> None:
+        """Add the three band lines and the shaded area to the price plot."""
+        valid = np.flatnonzero(~np.isnan(self._band_lines["middle"]))
+        if not len(valid):
+            return
+        first = int(valid[0])
+        x = self.bars.x[first:]
+        curves = {}
+        for key, style, width in (("upper", Qt.DotLine, 1), ("middle", Qt.SolidLine, 1),
+                                  ("lower", Qt.DotLine, 1)):
+            curves[key] = self.price_plot.plot(
+                x, self._band_lines[key][first:],
+                pen=pg.mkPen(BAND_COLOUR, width=width, style=style),
+                name=setting.label if key == "middle" else None)
+            # The plot clips curves to the view for speed; the shaded area is built from
+            # the curve data, so it needs all of it or it would only cover the first view.
+            curves[key].setClipToView(False)
+            self._band_items.append(curves[key])
+        fill = pg.FillBetweenItem(curves["upper"], curves["lower"],
+                                  brush=pg.mkBrush(0, 158, 115, 45))
+        self.price_plot.addItem(fill)
+        self._band_items.append(fill)
+
+    def edit_bollinger(self) -> None:
+        """Open the dialog for the Bollinger parameters and apply it."""
+        dialog = BollingerDialog(self.bollinger, self)
+        if dialog.exec() == BollingerDialog.Accepted:
+            self.set_bollinger(dialog.setting())
+
+    def _reserve_rsi_row(self, on: bool) -> None:
+        """Give the RSI row its share of the height, or none at all while it is hidden."""
+        self.glw.ci.layout.setRowStretchFactor(2, 2 if on else 0)
+        self.rsi_plot.setMaximumHeight(16777215 if on else 0)
+
+    def _sync_band_controls(self) -> None:
+        """Make the Bollinger checkbox show :attr:`bollinger` without firing handlers."""
+        self.band_check.blockSignals(True)
+        self.band_check.setText(self.bollinger.label)
+        self.band_check.setChecked(self.bollinger.on)
+        self.band_check.blockSignals(False)
+
+    def _update_legend(self) -> None:
+        """Show the legend only when some line has a name in it."""
+        self.legend.setVisible(bool(self._overlay_lines) or bool(self._band_items))
 
     def _sync_rsi_controls(self) -> None:
         """Make the RSI checkbox and period box show :attr:`rsi` without firing handlers."""
@@ -349,6 +436,7 @@ class ChartWindow(QWidget):
         """
         self._bar_index = i
         self.readout.setText(self.bars.describe(i) + describe_overlays(self._overlay_lines, i)
+            + describe_bollinger(self._band_lines, i)
             + describe_rsi(self._rsi_values, self.rsi.label, i))
 
     def _on_mouse_moved(self, pos: QPointF) -> None:
@@ -372,6 +460,11 @@ class ChartWindow(QWidget):
             return
         low, high = self.bars.low[mask].min(), self.bars.high[mask].max()
         for values in self._overlay_lines.values():
+            shown = values[mask]
+            shown = shown[~np.isnan(shown)]
+            if len(shown):
+                low, high = min(low, shown.min()), max(high, shown.max())
+        for values in self._band_lines.values():
             shown = values[mask]
             shown = shown[~np.isnan(shown)]
             if len(shown):
