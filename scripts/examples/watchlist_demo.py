@@ -45,10 +45,11 @@ def main(db_path: Path, picture: Path) -> int:
     window.show()
     window.reload()
     window.table.sortByColumn(3, Qt.DescendingOrder)
-    print(f"{'Name':<20}{'Symbol':<10}{'Last close':>12}  {'Change':<10}Date")
+    print(f"{'Name':<20}{'Symbol':<10}{'Last close':>12}  {'Change':<10}{'3 months':<22}Date")
     for row in range(window.proxy.rowCount()):
-        cells = [window.proxy.index(row, col).data() for col in range(5)]
-        print(f"{cells[0]:<20}{cells[1]:<10}{cells[2]:>12}  {cells[3]:<10}{cells[4]}")
+        cells = [window.proxy.index(row, col).data() for col in range(6)]
+        trend = window.proxy.index(row, 4).data(Qt.ToolTipRole).replace("Last ", "")
+        print(f"{cells[0]:<20}{cells[1]:<10}{cells[2]:>12}  {cells[3]:<10}{trend:<22}{cells[5]}")
     print(window.as_of_label.text())
     window.grab().save(str(picture))
     print(f"Picture saved to {picture}")

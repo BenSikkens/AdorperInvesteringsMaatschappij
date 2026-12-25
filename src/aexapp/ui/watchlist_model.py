@@ -2,16 +2,27 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
-from PySide6.QtGui import QBrush, QColor
+from PySide6.QtCore import (
+    QAbstractTableModel,
+    QModelIndex,
+    QPointF,
+    QSortFilterProxyModel,
+    Qt,
+)
+from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPolygonF
+from PySide6.QtWidgets import QStyle, QStyledItemDelegate
 
 from aexapp.watchlist import WatchlistEntry
 
-COLUMNS = ("Name", "Symbol", "Last close", "Change", "Date")
-_NAME, _SYMBOL, _CLOSE, _CHANGE, _DATE = range(5)
+COLUMNS = ("Name", "Symbol", "Last close", "Change", "Trend", "Date")
+_NAME, _SYMBOL, _CLOSE, _CHANGE, _TREND, _DATE = range(6)
+#: Index of the sparkline column.
+TREND_COLUMN = _TREND
 
 #: Role that returns the raw value used for sorting.
 SORT_ROLE = Qt.UserRole
+#: Role that returns the recent closes (a tuple, oldest first) for the sparkline.
+TREND_ROLE = Qt.UserRole + 1
 
 _NO_PARENT = QModelIndex()
 
@@ -29,6 +40,60 @@ def format_change(change_pct: float | None) -> str:
     if round(change_pct, 2) < 0:
         return f"▼ {change_pct:.2f}%"
     return "■ 0.00%"
+
+
+def _period_change(trend: tuple[float, ...]) -> float | None:
+    """Return the change over the whole sparkline period in percent, or ``None``."""
+    if len(trend) < 2 or not trend[0]:
+        return None
+    return (trend[-1] / trend[0] - 1) * 100
+
+
+def trend_tooltip(trend: tuple[float, ...]) -> str:
+    """Describe a sparkline in words, so the direction does not depend on colour.
+
+    :param trend: Recent closes, oldest first.
+    :returns: For example ``"Last 61 closes: ▲ +4.20%"``, or a note that there is no trend.
+    """
+    change = _period_change(trend)
+    if change is None:
+        return "Not enough data for a trend"
+    return f"Last {len(trend)} closes: {format_change(change)}"
+
+
+class SparklineDelegate(QStyledItemDelegate):
+    """Paints the recent closes of a row as a small line in its cell.
+
+    The line is scaled to its own minimum and maximum. A green or red line is only
+    a hint; the tooltip and the sort order carry the direction in words and numbers.
+    """
+
+    def paint(self, painter: QPainter, option, index: QModelIndex) -> None:
+        """Draw the cell background, then the line."""
+        style = option.widget.style() if option.widget else None
+        if style is not None:
+            style.drawPrimitive(QStyle.PE_PanelItemViewItem, option, painter, option.widget)
+        trend = index.data(TREND_ROLE) or ()
+        rect = option.rect.adjusted(4, 4, -4, -4)
+        if len(trend) < 2 or rect.width() < 2 or rect.height() < 2:
+            return
+        low, high = min(trend), max(trend)
+        span = (high - low) or 1.0
+        step = rect.width() / (len(trend) - 1)
+        points = QPolygonF([
+            QPointF(
+                rect.left() + i * step,
+                rect.bottom() - (value - low) / span * rect.height()
+                if high != low else rect.center().y(),
+            )
+            for i, value in enumerate(trend)
+        ])
+        colour = QColor("#0b6b2d" if trend[-1] >= trend[0] else "#a4121f")
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(QPen(colour, 1.5))
+        painter.drawPolyline(points)
+        painter.restore()
 
 
 class WatchlistModel(QAbstractTableModel):
@@ -75,6 +140,10 @@ class WatchlistModel(QAbstractTableModel):
             return self._text(entry, col)
         if role == SORT_ROLE:
             return self._sort_value(entry, col)
+        if role == TREND_ROLE and col == _TREND:
+            return entry.trend
+        if role == Qt.ToolTipRole and col == _TREND:
+            return trend_tooltip(entry.trend)
         if role == Qt.TextAlignmentRole and col in (_CLOSE, _CHANGE):
             return int(Qt.AlignRight | Qt.AlignVCenter)
         if role == Qt.ForegroundRole and col == _CHANGE and entry.change_pct:
@@ -93,13 +162,16 @@ class WatchlistModel(QAbstractTableModel):
             return "-" if entry.last_close is None else f"{entry.last_close:,.2f}"
         if col == _CHANGE:
             return format_change(entry.change_pct)
+        if col == _TREND:
+            return ""
         return "no data" if entry.as_of is None else entry.as_of.isoformat()
 
     @staticmethod
     def _sort_value(entry: WatchlistEntry, col: int):
         """Return the raw value of a cell; ``None`` sorts as lowest."""
         values = (
-            entry.name.lower(), entry.symbol, entry.last_close, entry.change_pct, entry.as_of,
+            entry.name.lower(), entry.symbol, entry.last_close, entry.change_pct,
+            _period_change(entry.trend), entry.as_of,
         )
         return values[col]
 

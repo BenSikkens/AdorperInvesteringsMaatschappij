@@ -24,7 +24,13 @@ from aexapp.ui.compare_window import CompareWindow
 from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
 from aexapp.ui.watchlist_dialog import WatchlistDialog
-from aexapp.ui.watchlist_model import SORT_ROLE, WatchlistModel, WatchlistSortProxy
+from aexapp.ui.watchlist_model import (
+    SORT_ROLE,
+    TREND_COLUMN,
+    SparklineDelegate,
+    WatchlistModel,
+    WatchlistSortProxy,
+)
 from aexapp.watchlist import WatchlistEntry
 
 
@@ -93,6 +99,8 @@ class MainWindow(QWidget):
         self.table.setSelectionMode(QTableView.ExtendedSelection)
         self.table.setEditTriggers(QTableView.NoEditTriggers)
         self.table.verticalHeader().hide()
+        self.table.setItemDelegateForColumn(TREND_COLUMN, SparklineDelegate(self.table))
+        self.table.setColumnWidth(TREND_COLUMN, 120)
         self.table.doubleClicked.connect(self._open_chart)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
 

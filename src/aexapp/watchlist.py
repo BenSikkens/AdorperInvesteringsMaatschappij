@@ -12,8 +12,9 @@ from datetime import date, timedelta
 
 from aexapp.repository import Instrument, PriceRepository
 
-#: How many calendar days back to look for the previous close (covers holidays).
-LOOKBACK_DAYS = 14
+#: How many calendar days of closes to load: covers the previous close over holidays
+#: and gives each row a sparkline of about three months.
+LOOKBACK_DAYS = 90
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,7 @@ class WatchlistEntry:
     :param change_pct: Change versus the previous close in percent, or ``None``
         if there is no previous close.
     :param as_of: Date of ``last_close``, or ``None``.
+    :param trend: Recent closes, oldest first, for the sparkline (empty if none).
     """
 
     symbol: str
@@ -33,6 +35,7 @@ class WatchlistEntry:
     last_close: float | None
     change_pct: float | None
     as_of: date | None
+    trend: tuple[float, ...] = ()
 
 
 def build_watchlist(
@@ -76,4 +79,5 @@ def _entry(item: Instrument, rows: list) -> WatchlistEntry:
     change = None
     if len(rows) > 1 and rows[-2].close:
         change = (last.close / rows[-2].close - 1) * 100
-    return WatchlistEntry(item.symbol, item.name, last.close, change, last.date)
+    trend = tuple(r.close for r in rows if r.close is not None)
+    return WatchlistEntry(item.symbol, item.name, last.close, change, last.date, trend)

@@ -1,20 +1,22 @@
 """Tests for the watchlist data and the table model/window (offscreen Qt)."""
 
 import os
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEventLoop, Qt, QTimer  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtCore import QEventLoop, QRect, Qt, QTimer  # noqa: E402
+from PySide6.QtGui import QColor, QImage, QPainter  # noqa: E402
+from PySide6.QtWidgets import QApplication, QStyleOptionViewItem, QTableView  # noqa: E402
 
 from aexapp.refresh import RefreshResult, Status  # noqa: E402
 from aexapp.repository import Instrument, PriceRepository, PriceRow  # noqa: E402
 from aexapp.ui.main_window import MainWindow  # noqa: E402
 from aexapp.ui.watchlist_model import (  # noqa: E402
     SORT_ROLE,
+    SparklineDelegate,
     WatchlistModel,
     WatchlistSortProxy,
     format_change,
@@ -109,14 +111,14 @@ def entries():
 
 
 def test_model_columns_and_text(qapp):
-    """The model shows name, symbol, last close, change and date."""
+    """The model shows name, symbol, last close, change, trend and date."""
     model = WatchlistModel(entries())
-    assert [model.headerData(i, Qt.Horizontal) for i in range(5)] == [
-        "Name", "Symbol", "Last close", "Change", "Date"]
-    row = [model.index(0, c).data() for c in range(5)]
-    assert row == ["Beta", "B.AS", "20.00", "▼ -2.00%", "2026-12-22"]
+    assert [model.headerData(i, Qt.Horizontal) for i in range(6)] == [
+        "Name", "Symbol", "Last close", "Change", "Trend", "Date"]
+    row = [model.index(0, c).data() for c in range(6)]
+    assert row == ["Beta", "B.AS", "20.00", "▼ -2.00%", "", "2026-12-22"]
     assert model.index(2, 2).data() == "-"
-    assert model.index(2, 4).data() == "no data"
+    assert model.index(2, 5).data() == "no data"
 
 
 @pytest.mark.parametrize("column, order, expected", [
@@ -124,7 +126,7 @@ def test_model_columns_and_text(qapp):
     (2, Qt.DescendingOrder, ["B.AS", "A.AS", "N.AS"]),
     (3, Qt.DescendingOrder, ["A.AS", "B.AS", "N.AS"]),
     (0, Qt.AscendingOrder, ["A.AS", "B.AS", "N.AS"]),  # case-insensitive names
-    (4, Qt.AscendingOrder, ["A.AS", "B.AS", "N.AS"]),
+    (5, Qt.AscendingOrder, ["A.AS", "B.AS", "N.AS"]),
 ])
 def test_sorting_is_numeric_and_empty_cells_stay_last(qapp, column, order, expected):
     """Sorting uses raw values and keeps empty cells at the bottom both ways."""
@@ -133,6 +135,59 @@ def test_sorting_is_numeric_and_empty_cells_stay_last(qapp, column, order, expec
     proxy.setSortRole(SORT_ROLE)
     proxy.sort(column, order)
     assert [proxy.index(r, 1).data() for r in range(3)] == expected
+
+
+def test_build_watchlist_collects_a_trend_of_recent_closes(repo):
+    """Each entry carries its recent closes, oldest first, and ignores older ones."""
+    repo.upsert_prices(
+        [price("ASML.AS", date(2026, 12, 1) + timedelta(days=i), 10.0 + i) for i in range(3)]
+        + [price("ASML.AS", date(2026, 6, 1), 99.0)]  # far outside the sparkline period
+    )
+    entry = {e.symbol: e for e in build_watchlist(repo)}["ASML.AS"]
+    assert entry.trend == (10.0, 11.0, 12.0, 1000.0, 990.0)
+
+
+def test_trend_text_and_sorting(qapp):
+    """The tooltip states the direction in words; the column sorts by that change."""
+    rising = WatchlistEntry("U.AS", "Up", 12.0, 1.0, date(2026, 12, 22), (10.0, 11.0, 12.0))
+    falling = WatchlistEntry("D.AS", "Down", 8.0, -1.0, date(2026, 12, 22), (10.0, 9.0, 8.0))
+    nothing = WatchlistEntry("N.AS", "None", None, None, None)
+    model = WatchlistModel([rising, falling, nothing])
+    assert model.index(0, 4).data(Qt.ToolTipRole) == "Last 3 closes: ▲ +20.00%"
+    assert model.index(1, 4).data(Qt.ToolTipRole) == "Last 3 closes: ▼ -20.00%"
+    assert "Not enough" in model.index(2, 4).data(Qt.ToolTipRole)
+    proxy = WatchlistSortProxy()
+    proxy.setSourceModel(model)
+    proxy.setSortRole(SORT_ROLE)
+    proxy.sort(4, Qt.AscendingOrder)
+    assert [proxy.index(r, 1).data() for r in range(3)] == ["D.AS", "U.AS", "N.AS"]
+
+
+def _painted_pixels(trend):
+    """Paint a sparkline cell into an image and count the non-white pixels."""
+    model = WatchlistModel([WatchlistEntry("A.AS", "A", 1.0, 0.0, date(2026, 12, 22), trend)])
+    view = QTableView()
+    view.setModel(model)
+    delegate = SparklineDelegate(view)
+    image = QImage(120, 30, QImage.Format_RGB32)
+    image.fill(Qt.white)
+    option = QStyleOptionViewItem()
+    option.rect = QRect(0, 0, 120, 30)
+    option.widget = view
+    painter = QPainter(image)
+    delegate.paint(painter, option, model.index(0, 4))
+    painter.end()
+    return sum(
+        image.pixelColor(x, y) != QColor("white") for x in range(120) for y in range(30)
+    )
+
+
+def test_sparkline_delegate_draws_only_when_there_is_a_trend(qapp):
+    """A trend is painted as a line; fewer than two closes leave the cell empty."""
+    assert _painted_pixels((10.0, 12.0, 11.0, 14.0)) > 50
+    assert _painted_pixels((10.0, 10.0, 10.0)) > 50  # flat line is still drawn
+    assert _painted_pixels((10.0,)) == 0
+    assert _painted_pixels(()) == 0
 
 
 def test_window_shows_rows_and_data_date(qapp):
