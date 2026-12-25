@@ -347,6 +347,15 @@ The demo works offline on stand-in closes: it prints the `latest` table, then a 
 
 In the app double-click two different stocks to open two charts and put them side by side. Zoom or drag one with the mouse: the other follows (the price axis stays its own). Untick "Link time axes of open charts" under the table and move one chart: the other stays put. Tick it again: both jump to the range of the chart you moved last. A comparison chart ("Compare selected") links in the same way. The demo needs no network or display: it prints the time range of two charts with linking on, off and on again, and saves a picture of each window.
 
+## 23. Technical indicators
+
+```bash
+.venv/bin/python scripts/examples/indicators_demo.py
+.venv/bin/python scripts/examples/indicators_demo.py ASML.AS
+```
+
+The first uses made-up closes; the second reads the stored closes of ASML from the app's database (start the app first). Both print the last six days with the close, SMA(20), EMA(50), RSI(14), the three Bollinger lines and MACD with its signal and histogram, then show that too-short input gives `None` values instead of an error. Sanity checks: RSI is always between 0 and 100, the Bollinger middle equals the SMA(20), and the histogram equals MACD minus signal. Nothing is drawn yet.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.

@@ -33,6 +33,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.settings` | `Settings`: key-value preferences as JSON (`settings.json` in the data folder); `watchlist` accessors; tolerates a missing, damaged or unwritable file |
 | `aexapp.logsetup` | `configure_logging()`: rotating file log under the `aexapp` logger, level from argument or `AEXAPP_LOG_LEVEL`, logs uncaught exceptions |
 | `aexapp.data` | Bundled data files (`instruments.csv`) |
+| `aexapp.indicators` | Pure functions `sma`, `ema`, `rsi`, `bollinger`, `macd` and `closes_of(rows)`: closes in, equally long lists out, `None` in the warm-up; no Qt, no database |
 | `aexapp.ui.axis_link` | `AxisLinker`: keeps the time range of registered pyqtgraph plots equal while linking is on |
 | `aexapp.ui.error_dialog` | `install_exception_hook(log_path)`: uncaught errors go to the log with their trace and the user sees one plain `QMessageBox` naming the log file; `show_error`, `error_text` |
 | `aexapp.rendering` | `apply_rendering(software)`: chooses normal or software rendering before the `QApplication` exists (Qt software OpenGL, pyqtgraph `useOpenGL`/`antialias` off); `antialiasing` flag for widgets that paint their own lines |
@@ -105,6 +106,10 @@ Call `configure_logging()` once at program start. All modules use `logging.getLo
 ## Comparison chart
 
 `chartdata.rebase` turns several `Bars` into lines that all equal 100 on the base day: the first day, on or after the chosen range start, on which every instrument has a stored close (so a day missing for one instrument, or a later listing, moves the base day instead of breaking the lines). Closes are used as stored, not adjusted for dividends, which matches the `^AEX` price index. `ui.compare_window.CompareWindow` draws the lines: the AEX thick, dashed and black, the others in a colour-blind-safe palette; each line has a legend entry and a label with its ticker at its right end, so colour is never the only identification. The range buttons re-run `rebase`, so the lines start at 100 at the start of the range. `MainWindow` always puts `^AEX` first (`REFERENCE_SYMBOL`) and enables "Compare selected" when at least one other row is selected. Instruments without stored data are named in the read-out.
+
+## Indicators
+
+`aexapp.indicators` is plain Python (a test checks that importing it loads no Qt). Each function takes closes oldest first (list or numpy array) and returns lists exactly as long as the input, so a value at index `i` belongs to the date at index `i`; `closes_of(rows)` turns stored `PriceRow`s into aligned `(dates, closes)`. Positions without enough history are `None`. Short or empty input gives all-`None` or empty lists, never an exception; only a period below 1 raises `ValueError` (callers that take periods from the user, task 43, must validate them). A missing close (`None` or `nan`) blanks only the values that depend on it. Conventions: EMA starts with the SMA of the first `period` closes; RSI uses Wilder's smoothing (100 for only gains, 0 for only losses, 50 for a flat series); Bollinger Bands use the population standard deviation; MACD is EMA(12) − EMA(26) with a 9-period EMA signal. Inputs are the raw stored close, like the candles, not the dividend-adjusted close. The RSI test checks Wilder's textbook example: it gives 70.46 where the published spreadsheet shows 70.53, because the spreadsheet rounds its averages.
 
 ## Linked time axes
 
