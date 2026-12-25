@@ -6,6 +6,7 @@ prepares, so the lookup and text can be tested without a display.
 
 from __future__ import annotations
 
+import calendar
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -22,6 +23,27 @@ def to_timestamp(day: date) -> float:
     :returns: The timestamp.
     """
     return datetime(day.year, day.month, day.day, tzinfo=UTC).timestamp()
+
+
+#: Chart range choices: label and number of calendar months back (``None`` is everything).
+RANGES: dict[str, int | None] = {"1M": 1, "3M": 3, "6M": 6, "1Y": 12, "5Y": 60, "Max": None}
+
+
+def range_start(last: date, label: str) -> date | None:
+    """Return the first day of a range that ends on ``last``.
+
+    :param last: The last day shown, normally the latest stored day.
+    :param label: A key of :data:`RANGES`.
+    :returns: The first day, or ``None`` for "everything".
+    :raises KeyError: If ``label`` is not a known range.
+    """
+    months = RANGES[label]
+    if months is None:
+        return None
+    index = last.year * 12 + (last.month - 1) - months
+    year, month = divmod(index, 12)
+    day = min(last.day, calendar.monthrange(year, month + 1)[1])
+    return date(year, month + 1, day)
 
 
 @dataclass(frozen=True)
@@ -71,6 +93,21 @@ class Bars:
     def has_volume(self) -> bool:
         """Whether any bar has a traded volume."""
         return bool(len(self) and self.volume.max() > 0)
+
+    def x_range(self, label: str) -> tuple[float, float]:
+        """Return the chart x-range (timestamps) for a range choice.
+
+        A range longer than the history shows all of it.
+
+        :param label: A key of :data:`RANGES`.
+        :returns: ``(left, right)`` with a day of padding on each side.
+        :raises ValueError: If there are no bars.
+        """
+        if not len(self):
+            raise ValueError("no bars")
+        start = range_start(self.dates[-1], label)
+        left = self.x[0] if start is None else max(self.x[0], to_timestamp(start))
+        return float(left) - 86400.0, float(self.x[-1]) + 86400.0
 
     def nearest(self, x: float) -> int | None:
         """Find the bar closest to a chart position.

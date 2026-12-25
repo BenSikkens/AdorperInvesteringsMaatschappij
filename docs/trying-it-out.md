@@ -284,7 +284,7 @@ It takes about a minute and ends with `Built .../dist/AexApp/AexApp (... MB ...)
 .venv/bin/python scripts/examples/chart_demo.py chart.png
 ```
 
-In the app, double-click a row: a chart window opens with the last year of candles and a volume panel, and the line above it shows date, O/H/L/C, change and volume. Move the mouse over the chart: a dashed line follows it and the line above shows that day. Scroll to zoom in time, drag to pan; zoom out to see the full history back to the listing. Hollow candles are rising days, filled candles falling days. The index has no volume, so its volume panel stays empty. Several charts can be open at once. The demo downloads ASML, prints the draw time of the full history, the hover text of the first and last day, and saves a picture.
+In the app, double-click a row: a chart window opens with the last year of candles and a volume panel, and the line above it shows date, O/H/L/C, change and volume. Move the mouse over the chart: a dashed line follows it and the line above shows that day. Scroll to zoom in time, drag to pan; zoom out to see the full history back to the listing. Hollow candles are rising days, filled candles falling days. The index has no volume, so its volume panel stays empty. Click 1M, 3M, 6M, 1Y, 5Y or Max above the chart to jump to that period; the chosen button stays pressed until you zoom or pan by hand. Several charts can be open at once. The demo downloads ASML, prints the draw time of the full history, the hover text of the first and last day and the period each range button shows, and saves a picture.
 
 ## Known behaviours to be aware of
 
