@@ -1,0 +1,172 @@
+"""Comparison chart: several instruments as lines rebased to 100."""
+
+from __future__ import annotations
+
+import pyqtgraph as pg
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from aexapp.chartdata import RANGES, REFERENCE_SYMBOL, Bars, RebasedSeries, range_start, rebase
+from aexapp.repository import PriceRow
+
+#: Line colours that stay apart for most kinds of colour blindness (Okabe-Ito).
+PALETTE = ("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#6A3D9A")
+
+_STYLE_CHECKED = (
+    "QPushButton:checked {font-weight:bold; border:2px solid #333333; background:#dde6f3;}"
+)
+
+
+class CompareWindow(QWidget):
+    """Lines rebased to 100 on one date, with a legend, end labels and a hover read-out.
+
+    The reference (the AEX) is drawn as a thick dashed black line, the others in
+    colour, and every line carries its ticker at its end, so lines are never told
+    apart by colour alone. The window gets plain price rows and knows nothing
+    about the database.
+
+    :param series: ``(symbol, name, rows)`` for each instrument; the reference
+        should come first. Instruments without rows are left out and listed.
+    :param parent: Optional Qt parent.
+    """
+
+    def __init__(self, series: list[tuple[str, str, list[PriceRow]]],
+                 parent: QWidget | None = None) -> None:
+        """Build the plot and range buttons."""
+        super().__init__(parent)
+        self.setWindowTitle("Compare: " + ", ".join(symbol for symbol, _, _ in series))
+        self.resize(1000, 600)
+        self._names = {symbol: name for symbol, name, _ in series}
+        self.missing = [symbol for symbol, _, rows in series if not rows]
+        self._bars = {symbol: Bars.from_rows(rows) for symbol, _, rows in series if rows}
+        self.lines: list[RebasedSeries] = []
+        self._range = "1Y"
+        self._setting_range = False
+        self.range_buttons: dict[str, QPushButton] = {}
+
+        self.readout = QLabel()
+        self.readout.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        top = QHBoxLayout()
+        top.addWidget(self.readout, 1)
+        self._group = QButtonGroup(self)
+        for label in RANGES:
+            button = QPushButton(label)
+            button.setCheckable(True)
+            button.setFixedWidth(48)
+            button.setStyleSheet(_STYLE_CHECKED)
+            button.clicked.connect(lambda _=False, key=label: self.select_range(key))
+            self._group.addButton(button)
+            top.addWidget(button)
+            self.range_buttons[label] = button
+        layout = QVBoxLayout(self)
+        layout.addLayout(top)
+
+        self.glw = pg.GraphicsLayoutWidget()
+        self.glw.setBackground("#ffffff")
+        layout.addWidget(self.glw)
+        self.plot = self.glw.addPlot(axisItems={"bottom": pg.DateAxisItem()})
+        self.plot.showGrid(x=True, y=True, alpha=0.2)
+        self.plot.setLabel("left", "Rebased (start = 100)")
+        for axis in ("left", "bottom"):
+            self.plot.getAxis(axis).setPen("#333333")
+            self.plot.getAxis(axis).setTextPen("#333333")
+        self.plot.setMouseEnabled(x=True, y=False)
+        self.plot.vb.setAutoVisible(y=True)  # the value axis follows the visible part
+        self.legend = self.plot.addLegend(offset=(10, 10), labelTextColor="#000000")
+        self._vline = pg.InfiniteLine(angle=90, movable=False,
+                                      pen=pg.mkPen("#888888", style=Qt.DashLine))
+        self.plot.addItem(self._vline, ignoreBounds=True)
+        self._vline.hide()
+        self.plot.scene().sigMouseMoved.connect(self._on_mouse_moved)
+        self.plot.sigXRangeChanged.connect(self._on_x_range_changed)
+        self.select_range("1Y")
+
+    def select_range(self, label: str) -> None:
+        """Rebase to 100 at the start of a range and redraw.
+
+        :param label: A key of :data:`aexapp.chartdata.RANGES`, such as ``"1Y"``.
+        """
+        self._range = label
+        self.range_buttons[label].setChecked(True)
+        last = max((b.dates[-1] for b in self._bars.values()), default=None)
+        start = range_start(last, label) if last else None
+        self.lines = rebase(self._bars, start)
+        self._draw()
+
+    def _draw(self) -> None:
+        """Redraw all lines for :attr:`lines`."""
+        self.plot.clear()
+        self.legend.clear()
+        self.plot.addItem(self._vline, ignoreBounds=True)
+        self._vline.hide()
+        if len(self.lines) < 2:
+            self._explain_missing()
+            return
+        palette = iter(PALETTE * 4)
+        for line in self.lines:
+            reference = line.symbol == REFERENCE_SYMBOL
+            pen = (pg.mkPen("#000000", width=3, style=Qt.DashLine) if reference
+                   else pg.mkPen(next(palette), width=2))
+            item = self.plot.plot(line.x, line.values, pen=pen, name=line.symbol)
+            item.setClipToView(True)
+            label = pg.TextItem(line.symbol, color="#000000" if reference else pen.color(),
+                                anchor=(0, 0.5))
+            label.setPos(float(line.x[-1]), float(line.values[-1]))
+            self.plot.addItem(label, ignoreBounds=True)
+        self._setting_range = True
+        try:
+            x0, x1 = float(self.lines[0].x[0]), float(self.lines[0].x[-1])
+            span = (x1 - x0) * 0.08  # room on the right for the end labels
+            self.plot.setXRange(x0, x1 + span, padding=0)
+            self.plot.enableAutoRange(axis="y")
+        finally:
+            self._setting_range = False
+        self.show_day(len(self.lines[0].dates) - 1)
+
+    def _explain_missing(self) -> None:
+        """Say why nothing is drawn."""
+        if self.missing:
+            names = ", ".join(self.missing)
+            self.readout.setText(f"No stored data for {names}; nothing to compare.")
+        else:
+            self.readout.setText("There is no day on which all of these have a price.")
+
+    def show_day(self, i: int) -> None:
+        """Put each line's value on the ``i``-th day in the read-out.
+
+        :param i: Index into the lines' dates.
+        """
+        first = self.lines[0]
+        parts = [first.dates[i].isoformat()]
+        for line in self.lines:
+            parts.append(f"{line.symbol} {line.values[i]:,.1f}")
+        text = "   ".join(parts)
+        if self.missing:
+            text += f"   (no data: {', '.join(self.missing)})"
+        self.readout.setText(text)
+
+    def _on_mouse_moved(self, pos: QPointF) -> None:
+        """Follow the mouse with a vertical line and the day's values."""
+        if len(self.lines) < 2 or not self.plot.sceneBoundingRect().contains(pos):
+            self._vline.hide()
+            return
+        x = self.plot.vb.mapSceneToView(pos).x()
+        first = self.lines[0]
+        i = int(abs(first.x - x).argmin())
+        self._vline.setPos(float(first.x[i]))
+        self._vline.show()
+        self.show_day(i)
+
+    def _on_x_range_changed(self) -> None:
+        """Clear the range buttons when the user zooms or pans by hand."""
+        if not self._setting_range and self._group.checkedButton() is not None:
+            self._group.setExclusive(False)
+            self._group.checkedButton().setChecked(False)
+            self._group.setExclusive(True)

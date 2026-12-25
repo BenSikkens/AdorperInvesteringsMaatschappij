@@ -33,3 +33,8 @@ Thumbs.db
 trivy.json
 semgrep.json
 gitleaks.json
+
+# Pictures written by the example scripts
+/chart.png
+/watchlist.png
+/compare.png

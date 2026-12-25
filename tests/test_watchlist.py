@@ -188,3 +188,10 @@ def test_window_shows_stored_data_when_update_crashes(qapp):
     assert window.proxy.rowCount() == 3
     assert "secret detail" not in window.banner.text()
     assert "stored data" in window.banner.text()
+
+
+def test_window_starts_unsorted_in_the_given_order(qapp):
+    """Before the user clicks a header the rows keep the order they were given."""
+    window = MainWindow(entries)
+    window.reload()
+    assert [window.proxy.index(r, 1).data() for r in range(3)] == ["B.AS", "A.AS", "N.AS"]

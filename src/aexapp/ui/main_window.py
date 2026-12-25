@@ -5,11 +5,21 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHeaderView, QLabel, QTableView, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QPushButton,
+    QTableView,
+    QVBoxLayout,
+    QWidget,
+)
 
+from aexapp.chartdata import REFERENCE_SYMBOL
 from aexapp.refresh import RefreshResult
 from aexapp.repository import PriceRow
 from aexapp.ui.chart_window import ChartWindow
+from aexapp.ui.compare_window import CompareWindow
 from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
 from aexapp.ui.watchlist_model import SORT_ROLE, WatchlistModel, WatchlistSortProxy
@@ -26,7 +36,8 @@ class MainWindow(QWidget):
     :param update_task: The update work for the progress dialog, which returns a
         :class:`~aexapp.refresh.RefreshResult`. ``None`` disables updating.
     :param load_prices: Returns the stored prices of one symbol; a double-click on a
-        row opens its chart. ``None`` disables charts.
+        row opens its chart, and "Compare selected" compares the selected rows with the
+        AEX. ``None`` disables charts.
     :param parent: Optional Qt parent.
     """
 
@@ -46,7 +57,7 @@ class MainWindow(QWidget):
         self._load_prices = load_prices
         self._dialog: UpdateProgressDialog | None = None
         #: Open chart windows (kept so they are not garbage-collected).
-        self.charts: list[ChartWindow] = []
+        self.charts: list[ChartWindow | CompareWindow] = []
 
         self.banner = StatusBanner()
         self.as_of_label = QLabel()
@@ -56,8 +67,11 @@ class MainWindow(QWidget):
         self.proxy.setSortRole(SORT_ROLE)
         self.table = QTableView()
         self.table.setModel(self.proxy)
+        # No column sorted at first: the index comes first, then the stocks by name.
+        self.table.horizontalHeader().setSortIndicator(-1, Qt.AscendingOrder)
         self.table.setSortingEnabled(True)
         self.table.setSelectionBehavior(QTableView.SelectRows)
+        self.table.setSelectionMode(QTableView.ExtendedSelection)
         self.table.setEditTriggers(QTableView.NoEditTriggers)
         self.table.verticalHeader().hide()
         self.table.doubleClicked.connect(self._open_chart)
@@ -66,7 +80,18 @@ class MainWindow(QWidget):
         layout = QVBoxLayout(self)
         layout.addWidget(self.banner)
         layout.addWidget(self.table)
-        layout.addWidget(self.as_of_label)
+        bottom = QHBoxLayout()
+        bottom.addWidget(self.as_of_label, 1)
+        self.compare_button = QPushButton("Compare selected")
+        self.compare_button.setToolTip(
+            "Select one or more stocks (Ctrl-click or Shift-click) to compare them "
+            "with the AEX, rebased to 100."
+        )
+        self.compare_button.setEnabled(False)
+        self.compare_button.clicked.connect(self._open_compare)
+        bottom.addWidget(self.compare_button)
+        layout.addLayout(bottom)
+        self.table.selectionModel().selectionChanged.connect(self._update_compare_button)
 
     def reload(self) -> None:
         """Re-read the stored data and show it."""
@@ -101,15 +126,42 @@ class MainWindow(QWidget):
             self.banner.show()
         self.reload()
 
+    def selected_symbols(self) -> list[str]:
+        """Return the symbols of the selected rows, in table order."""
+        rows = sorted({i.row() for i in self.table.selectionModel().selectedRows()})
+        return [self.proxy.index(r, 1).data() for r in rows]
+
+    def _update_compare_button(self) -> None:
+        """Enable "Compare selected" when at least one stock besides the AEX is selected."""
+        others = [s for s in self.selected_symbols() if s != REFERENCE_SYMBOL]
+        self.compare_button.setEnabled(self._load_prices is not None and bool(others))
+
+    def _open_compare(self) -> None:
+        """Open one comparison chart of the selected rows and the AEX."""
+        if self._load_prices is None:
+            return
+        names = {self.proxy.index(r, 1).data(): self.proxy.index(r, 0).data()
+                 for r in range(self.proxy.rowCount())}
+        symbols = [s for s in self.selected_symbols() if s != REFERENCE_SYMBOL]
+        series = [
+            (symbol, names.get(symbol, symbol), self._load_prices(symbol))
+            for symbol in [REFERENCE_SYMBOL, *symbols]
+        ]
+        self._show_window(CompareWindow(series))
+
+    def _show_window(self, window: QWidget) -> None:
+        """Show a chart window and keep it referenced until it is closed."""
+        window.setAttribute(Qt.WA_DeleteOnClose)
+        window.destroyed.connect(
+            lambda _=None, w=window: self.charts.remove(w) if w in self.charts else None
+        )
+        self.charts.append(window)
+        window.show()
+
     def _open_chart(self, index) -> None:
         """Open the chart of the double-clicked row."""
         if self._load_prices is None:
             return
         symbol = self.proxy.index(index.row(), 1).data()
         name = self.proxy.index(index.row(), 0).data()
-        chart = ChartWindow(symbol, name, self._load_prices(symbol))
-        chart.setAttribute(Qt.WA_DeleteOnClose)
-        chart.destroyed.connect(lambda _=None, c=chart: self.charts.remove(c)
-                                if c in self.charts else None)
-        self.charts.append(chart)
-        chart.show()
+        self._show_window(ChartWindow(symbol, name, self._load_prices(symbol)))

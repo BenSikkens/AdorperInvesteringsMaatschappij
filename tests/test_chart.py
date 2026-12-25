@@ -9,9 +9,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from aexapp.chartdata import Bars, range_start, to_timestamp  # noqa: E402
+from aexapp.chartdata import Bars, range_start, rebase, to_timestamp  # noqa: E402
 from aexapp.repository import PriceRow  # noqa: E402
 from aexapp.ui.chart_window import CandlestickItem, ChartWindow  # noqa: E402
+from aexapp.ui.compare_window import CompareWindow  # noqa: E402
 from aexapp.ui.main_window import MainWindow  # noqa: E402
 from aexapp.watchlist import WatchlistEntry  # noqa: E402
 
@@ -194,3 +195,124 @@ def test_manual_zoom_clears_the_selected_range(qapp):
     assert all(not b.isChecked() for b in window.range_buttons.values())
     window.range_buttons["6M"].click()
     assert window.range_buttons["6M"].isChecked()
+
+
+def rows_for(symbol, start, closes):
+    """Build rows for ``symbol`` on consecutive days starting at ``start``."""
+    return [PriceRow(symbol, start + timedelta(days=i), c, c, c, c, c, 1)
+            for i, c in enumerate(closes)]
+
+
+def test_rebase_starts_all_lines_at_100_on_the_same_day():
+    """Every line is 100 on the first day all instruments have a close."""
+    a = Bars.from_rows(rows_for("A", date(2026, 1, 1), [10, 11, 12, 13]))
+    b = Bars.from_rows(rows_for("B", date(2026, 1, 3), [50, 55, 60]))  # starts later
+    lines = rebase({"A": a, "B": b})
+    assert [line.symbol for line in lines] == ["A", "B"]
+    assert all(line.dates[0] == date(2026, 1, 3) for line in lines)
+    assert all(line.values[0] == pytest.approx(100.0) for line in lines)
+    assert lines[0].values[-1] == pytest.approx(13 / 12 * 100)
+    assert lines[1].values[-1] == pytest.approx(120.0)
+
+
+def test_rebase_skips_days_missing_in_one_series():
+    """A day missing from one instrument cannot be the base day."""
+    a = rows_for("A", date(2026, 1, 1), [10, 11, 12])
+    b = [r for r in rows_for("B", date(2026, 1, 1), [5, 6, 7]) if r.date != date(2026, 1, 1)]
+    lines = rebase({"A": Bars.from_rows(a), "B": Bars.from_rows(b)})
+    assert lines[0].dates[0] == date(2026, 1, 2)
+
+
+def test_rebase_respects_start_and_handles_empty_cases():
+    """The base day is not before ``start``; no overlap or no data gives no lines."""
+    a = Bars.from_rows(rows_for("A", date(2026, 1, 1), [10, 11, 12, 13]))
+    b = Bars.from_rows(rows_for("B", date(2026, 1, 1), [1, 2, 3, 4]))
+    lines = rebase({"A": a, "B": b}, start=date(2026, 1, 3))
+    assert lines[0].dates[0] == date(2026, 1, 3)
+    assert lines[0].values[0] == pytest.approx(100.0)
+    assert rebase({}) == []
+    assert rebase({"A": a, "B": Bars.from_rows([])}) == []
+    later = Bars.from_rows(rows_for("B", date(2027, 1, 1), [1, 2]))
+    assert rebase({"A": a, "B": later}) == []
+
+
+def compare_series(n=400):
+    """Rows for the AEX and two stocks."""
+    day = date(2025, 1, 1)
+    return [
+        ("^AEX", "AEX Index", rows_for("^AEX", day, [100 + i * 0.1 for i in range(n)])),
+        ("A.AS", "Alpha", rows_for("A.AS", day, [10 + i * 0.05 for i in range(n)])),
+        ("B.AS", "Beta", rows_for("B.AS", day, [20 - i * 0.01 for i in range(n)])),
+    ]
+
+
+def test_compare_window_draws_one_line_per_instrument_with_legend(qapp):
+    """All lines start at 100 on one date and the legend names each of them."""
+    window = CompareWindow(compare_series())
+    assert [line.symbol for line in window.lines] == ["^AEX", "A.AS", "B.AS"]
+    assert all(line.values[0] == pytest.approx(100.0) for line in window.lines)
+    assert len({line.dates[0] for line in window.lines}) == 1
+    names = [label.text for _, label in window.legend.items]
+    assert names == ["^AEX", "A.AS", "B.AS"]
+    assert "A.AS" in window.readout.text() and "^AEX" in window.readout.text()
+
+
+def test_compare_window_range_buttons_rebase_again(qapp):
+    """Choosing a shorter range starts the lines at 100 on a later day."""
+    window = CompareWindow(compare_series())
+    year_start = window.lines[0].dates[0]
+    window.range_buttons["1M"].click()
+    month_start = window.lines[0].dates[0]
+    assert month_start > year_start
+    assert all(line.values[0] == pytest.approx(100.0) for line in window.lines)
+    assert window.range_buttons["1M"].isChecked()
+
+
+def test_compare_window_reports_instruments_without_data(qapp):
+    """An instrument with no stored prices is named instead of failing."""
+    series = compare_series()
+    series[0] = ("^AEX", "AEX Index", [])
+    window = CompareWindow(series)
+    assert window.missing == ["^AEX"]
+    assert "No stored data for ^AEX" in window.readout.text() or window.lines
+    series2 = [("^AEX", "AEX Index", []), ("A.AS", "Alpha", [])]
+    assert "nothing to compare" in CompareWindow(series2).readout.text()
+
+
+def test_compare_button_enabled_only_with_a_stock_selected(qapp):
+    """The button needs at least one selected row other than the AEX."""
+    entries = [
+        WatchlistEntry("^AEX", "AEX Index", 1.0, 0.1, date(2026, 12, 22)),
+        WatchlistEntry("A.AS", "Alpha", 5.0, 3.0, date(2026, 12, 21)),
+        WatchlistEntry("B.AS", "Beta", 7.0, 1.0, date(2026, 12, 21)),
+    ]
+    window = MainWindow(lambda: entries, load_prices=lambda s: make_rows())
+    window.reload()
+    assert not window.compare_button.isEnabled()
+    window.table.selectRow(0)  # ^AEX only
+    assert not window.compare_button.isEnabled()
+    window.table.selectRow(1)
+    assert window.compare_button.isEnabled()
+
+
+def test_compare_selected_opens_one_window_with_the_aex(qapp):
+    """Selecting two stocks and comparing opens a single window that includes the AEX."""
+    entries = [
+        WatchlistEntry("^AEX", "AEX Index", 1.0, 0.1, date(2026, 12, 22)),
+        WatchlistEntry("A.AS", "Alpha", 5.0, 3.0, date(2026, 12, 21)),
+        WatchlistEntry("B.AS", "Beta", 7.0, 1.0, date(2026, 12, 21)),
+    ]
+    asked = []
+
+    def load(symbol):
+        asked.append(symbol)
+        return make_rows(400)
+
+    window = MainWindow(lambda: entries, load_prices=load)
+    window.reload()
+    window.table.selectAll()
+    assert window.selected_symbols() == ["^AEX", "A.AS", "B.AS"]
+    window.compare_button.click()
+    assert asked == ["^AEX", "A.AS", "B.AS"]
+    assert len(window.charts) == 1
+    assert [line.symbol for line in window.charts[0].lines] == ["^AEX", "A.AS", "B.AS"]

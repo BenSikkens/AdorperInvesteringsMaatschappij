@@ -46,6 +46,54 @@ def range_start(last: date, label: str) -> date | None:
     return date(year, month + 1, day)
 
 
+#: The reference instrument that every comparison includes.
+REFERENCE_SYMBOL = "^AEX"
+
+
+@dataclass(frozen=True)
+class RebasedSeries:
+    """One instrument's closes rebased so that the first common day is 100.
+
+    :param symbol: Ticker.
+    :param dates: The days shown (the same first day for every series of a comparison).
+    :param x: ``dates`` as timestamps.
+    :param values: Closing price relative to the base day, times 100.
+    """
+
+    symbol: str
+    dates: tuple[date, ...]
+    x: np.ndarray
+    values: np.ndarray
+
+
+def rebase(bars_by_symbol: dict[str, Bars], start: date | None = None) -> list[RebasedSeries]:
+    """Rebase several histories to 100 on one common day.
+
+    The base day is the first day, on or after ``start``, on which *every*
+    instrument has a stored close, so all lines begin together at exactly 100.
+    Closes are used as stored (not adjusted for dividends), which matches the
+    ``^AEX`` price index.
+
+    :param bars_by_symbol: Histories keyed by ticker, in the order the lines should have.
+    :param start: Earliest allowed base day, or ``None`` for as early as possible.
+    :returns: One series per instrument, in the order given; empty if no instrument was
+        given or there is no day on which all of them have a close.
+    """
+    if not bars_by_symbol or any(not len(b) for b in bars_by_symbol.values()):
+        return []
+    common = set.intersection(*(set(b.dates) for b in bars_by_symbol.values()))
+    eligible = sorted(d for d in common if start is None or d >= start)
+    if not eligible:
+        return []
+    base = eligible[0]
+    result = []
+    for symbol, bars in bars_by_symbol.items():
+        first = bars.dates.index(base)
+        values = bars.close[first:] / bars.close[first] * 100.0
+        result.append(RebasedSeries(symbol, bars.dates[first:], bars.x[first:], values))
+    return result
+
+
 @dataclass(frozen=True)
 class Bars:
     """Daily bars of one instrument, oldest first.
