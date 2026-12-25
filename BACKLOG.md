@@ -15,6 +15,7 @@ Source: [AEX-design-decisions.md](AEX-design-decisions.md). Stories are in prior
 | 1 (MVP) | Daily data stored and charted, installed on the target PC | E1, E2, E3 (incl. US-304), E4 (US-401 only), E5 (US-504, US-505), E6 |
 | 2 | Compare stocks and work with several charts | E4, E5 (incl. US-503) |
 | 3 | Resilience and wider scope | E7, E8 |
+| 4 | Technical analysis | E9 |
 
 ---
 
@@ -254,6 +255,64 @@ As the investor, I want the DAX index and its constituent stocks, so that I can 
 - The UI can show DAX data alongside or instead of AEX data (index picker or separate watchlist).
 - Adding a new index is done by data (CSV), not code.
 - Closing levels for at least 5 sample dates are spot-checked against a German source (e.g. boerse-frankfurt.de).
+
+---
+
+## E9. Technical analysis
+
+### US-901 Indicator computation module (M, M)
+As a developer, I want a pure Python module that computes technical indicators from stored price rows, so that indicators can be calculated without Qt and tested without a display.
+- A new `aexapp.indicators` module computes SMA, EMA, RSI, Bollinger Bands and MACD from a sequence of closes (and highs/lows/volumes where needed).
+- The module has no Qt or pyqtgraph imports; it works on plain Python lists or numpy arrays.
+- Each indicator function returns a list of values aligned with the input dates (or `None` for warmup periods).
+- All functions are covered by unit tests with known input/output pairs.
+- The module never raises on short input; it returns empty or partial results instead.
+
+### US-902 Moving averages overlay (S, M)
+As the investor, I want simple and exponential moving averages drawn over the candlestick chart, so that I can see the trend direction at a glance.
+- A checkbox or menu lets the user toggle an SMA (e.g. 20-day) and/or EMA (e.g. 50-day) overlay on the price chart.
+- The moving average line is drawn in a distinguishable colour and labelled in the legend.
+- The period is configurable (e.g. 10, 20, 50, 200 days) via a settings dialog.
+- The overlay updates when the time range changes (zoom, range buttons).
+- The moving average is computed from stored closes through the indicators module, not fetched from the network.
+- Depends on US-901.
+
+### US-903 RSI indicator panel (S, M)
+As the investor, I want a Relative Strength Index (RSI) panel below the price chart, so that I can see overbought and oversold conditions.
+- A checkbox toggles an RSI sub-panel below the candlestick chart in the chart window.
+- The RSI line is drawn with horizontal reference lines at 30 (oversold) and 70 (overbought).
+- The RSI period is configurable (default 14 days).
+- The RSI panel shares the linked time axis with the price chart (zooming one zooms the other).
+- The RSI is computed from stored closes through the indicators module.
+- Depends on US-901.
+
+### US-904 Bollinger Bands overlay (C, M)
+As the investor, I want Bollinger Bands drawn over the price chart, so that I can see volatility and potential reversal points.
+- A checkbox toggles Bollinger Bands (upper, middle, lower) over the price chart.
+- The middle band is an SMA; upper and lower bands are SMA ± N standard deviations (default 20 period, 2 std dev).
+- Period and standard deviation multiplier are configurable.
+- The bands are drawn as lines with a shaded region between upper and lower.
+- The bands are computed from stored closes through the indicators module.
+- Depends on US-901.
+
+### US-905 MACD indicator panel (C, M)
+As the investor, I want a MACD (Moving Average Convergence Divergence) panel below the price chart, so that I can see momentum shifts.
+- A checkbox toggles a MACD sub-panel below the candlestick chart.
+- The panel shows the MACD line, the signal line, and a histogram of their difference.
+- Default parameters are 12/26/9 (fast EMA, slow EMA, signal EMA).
+- Parameters are configurable via a settings dialog.
+- The MACD panel shares the linked time axis with the price chart.
+- The MACD is computed from stored closes through the indicators module.
+- Depends on US-901.
+
+### US-906 Indicator settings and persistence (S, S)
+As the investor, I want my chosen indicators and their parameters to be saved, so that I do not have to reconfigure them every time I open a chart.
+- A settings section stores which indicators are enabled per chart type (price chart overlays vs sub-panels).
+- Indicator parameters (periods, standard deviations) are stored in settings.
+- Settings are restored when a chart window opens.
+- A failed save is reported in plain language; the chart still works with current values.
+- Settings use the existing `Settings` class (US-304), stored as JSON in `%APPDATA%`.
+- Depends on US-304.
 
 ---
 
