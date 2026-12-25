@@ -15,6 +15,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [watchlist_demo.py](watchlist_demo.py) | The watchlist table: last close, ▲/▼ change %, date; prints it sorted by change and saves a picture of the window | 13 |
 | [chart_demo.py](chart_demo.py) | Candlestick chart with volume for ASML's full history: draw time, hover text of the first and last day, the period each range button (1M ... Max) shows, and a picture of the window | 16, 17 |
 | [compare_chart_demo.py](compare_chart_demo.py) | Comparison chart of the AEX, ASML, Shell and Adyen rebased to 100: per range the common start day and each line's end value, plus a picture | 18 |
+| [watchlist_choice_demo.py](watchlist_choice_demo.py) | Choosing the watchlist in the dialog, saving it, restoring it on a fresh start, and a damaged settings file (offline) | 15 |
 | [../build.py](../build.py) | Builds the PyInstaller one-folder app and runs its self-check (a tool rather than a demo; needs `requirements-build.txt`) | 23 |
 | [euronext_reference_template.csv](euronext_reference_template.csv) | Empty template for your Euronext closes (`symbol,date,close`) | 2 |
 
@@ -30,6 +31,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/watchlist_demo.py
 .venv/bin/python scripts/examples/chart_demo.py
 .venv/bin/python scripts/examples/compare_chart_demo.py
+.venv/bin/python scripts/examples/watchlist_choice_demo.py
 .venv/bin/python scripts/build.py
 ```
 

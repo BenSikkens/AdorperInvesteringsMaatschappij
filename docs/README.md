@@ -30,3 +30,4 @@ The first window exists (`python -m aexapp`); the data layer behind it can also 
 - **Candlestick chart** (task 16): double-click a row in the watchlist to open a chart window with candles and a volume panel, zoom and pan, and the date, open/high/low/close, change and volume of the bar under the mouse.
 - **Time range selection** (task 17): buttons 1M, 3M, 6M, 1Y, 5Y and Max above the chart jump to that period (counted back from the latest day); the 1Y button is selected on opening, and zooming by hand clears the selection.
 - **Compare stocks rebased to 100** (task 18): select rows in the watchlist (Ctrl-click or Shift-click) and press "Compare selected": one chart with the AEX and the chosen stocks as lines that all start at 100 on the same day, with a legend, end labels and the same range buttons.
+- **Choose what to watch** (task 15): "Edit watchlist..." opens a checklist of all instruments; the choice is saved in `settings.json` and restored on the next start.

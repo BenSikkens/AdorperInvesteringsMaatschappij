@@ -103,6 +103,10 @@ Call `configure_logging()` once at program start. All modules use `logging.getLo
 
 `chartdata.rebase` turns several `Bars` into lines that all equal 100 on the base day: the first day, on or after the chosen range start, on which every instrument has a stored close (so a day missing for one instrument, or a later listing, moves the base day instead of breaking the lines). Closes are used as stored, not adjusted for dividends, which matches the `^AEX` price index. `ui.compare_window.CompareWindow` draws the lines: the AEX thick, dashed and black, the others in a colour-blind-safe palette; each line has a legend entry and a label with its ticker at its right end, so colour is never the only identification. The range buttons re-run `rebase`, so the lines start at 100 at the start of the range. `MainWindow` always puts `^AEX` first (`REFERENCE_SYMBOL`) and enables "Compare selected" when at least one other row is selected. Instruments without stored data are named in the read-out.
 
+## Choosing the watchlist
+
+`MainWindow` gets a `WatchlistChoice` (three callables: all instruments, the saved selection, save). The "Edit watchlist..." button opens `WatchlistDialog`, a checklist of every instrument (index first, then by name; everything ticked when the user never chose). OK saves the ticked symbols in that order through `Settings.set_watchlist` and reloads the table; Cancel changes nothing. `None` (never chosen) shows everything, an empty list shows an explanation. A failed save is reported in the banner and the choice still applies until the app closes. Compare still always includes the AEX, whether or not it is on the watchlist.
+
 ## Packaging
 
 `packaging/aexapp.spec` builds the one-folder app from `packaging/launch.py`; `scripts/build.py` runs it and then `AexApp --self-check`. `.github/workflows/build.yml` does this on a Windows runner. Details in [building.md](building.md).

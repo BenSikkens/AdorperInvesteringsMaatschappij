@@ -6,7 +6,7 @@ Personal desktop app that stores and charts daily data for the AEX index and its
 
 Layout:
 
-- `src/aexapp/`: `datasource/` (provider interface, Yahoo), `repository/` (SQLite storage), `ui/` (update dialog, banner, watchlist table, main window, chart and compare windows), `chartdata.py`, `app.py` (`python -m aexapp`), `watchlist.py`, `instruments.py` (CSV loader), `history.py` (full history load, also `python -m aexapp.history`), `data/` (bundled `instruments.csv`).
+- `src/aexapp/`: `datasource/` (provider interface, Yahoo), `repository/` (SQLite storage), `ui/` (update dialog, banner, watchlist table, main window, chart and compare windows, watchlist dialog), `chartdata.py`, `app.py` (`python -m aexapp`), `watchlist.py`, `instruments.py` (CSV loader), `history.py` (full history load, also `python -m aexapp.history`), `data/` (bundled `instruments.csv`).
 - `tests/`: pytest tests; none may use the network.
 - `packaging/`: PyInstaller spec and launcher. `docs/`: user and developer documentation. `scripts/examples/`: runnable examples.
 
