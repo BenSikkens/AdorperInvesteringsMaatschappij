@@ -7,6 +7,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [demo.py](demo.py) | Instrument list, Yahoo source, repository: fetch a few symbols, store, query | 6, 7, 8 |
 | [history_demo.py](history_demo.py) | Full history load with per-instrument progress and a failure report | 9 |
 | [update_demo.py](update_demo.py) | Incremental update: load up to a month ago, update, update again (nothing new) | 10 |
+| [restatement_demo.py](restatement_demo.py) | Update on a Sunday is not an error; a stock split makes the update reload that instrument's history; repeating it changes nothing (offline) | 12 |
 | [update_dialog_demo.py](update_dialog_demo.py) | The progress dialog running an update in a background thread (needs a display, or `QT_QPA_PLATFORM=offscreen`) | 10 |
 | [offline_demo.py](offline_demo.py) | Offline start: stored data stays usable and a "Data source unavailable" message shows the last update | 11 |
 | [logging_demo.py](logging_demo.py) | The same failure as the user sees it (plain words) and as the log records it (details); optional log level argument | 34 |
@@ -23,6 +24,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/demo.py
 .venv/bin/python scripts/examples/history_demo.py
 .venv/bin/python scripts/examples/update_demo.py
+.venv/bin/python scripts/examples/restatement_demo.py
 .venv/bin/python scripts/examples/update_dialog_demo.py
 .venv/bin/python scripts/examples/offline_demo.py
 .venv/bin/python scripts/examples/logging_demo.py DEBUG

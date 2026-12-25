@@ -6,7 +6,10 @@ This module ties together the instrument list, a
 
 - :func:`load_history` fetches all available history of every instrument.
 - :func:`update_history` fetches only what is missing since the last stored
-  day of each instrument (this is what runs when the app starts).
+  day of each instrument (this is what runs when the app starts). It also
+  re-fetches a few earlier days and, if Yahoo restated them (a split or a
+  dividend changes the adjusted prices of all older days), reloads that
+  instrument's whole history.
 
 Each instrument is fetched with one request. A failure on one instrument is
 recorded and the others still run.
@@ -22,13 +25,13 @@ import logging
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from aexapp.datasource import DataSource, DataSourceError, EmptyResultError, YahooDataSource
 from aexapp.instruments import load_instruments
 from aexapp.logsetup import LEVELS, configure_logging
-from aexapp.repository import Instrument, PriceRepository
+from aexapp.repository import Instrument, PriceRepository, PriceRow
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +40,13 @@ EARLIEST_DATE = date(1980, 1, 1)
 
 #: Pause between requests, to stay friendly to Yahoo's rate limits.
 DEFAULT_PAUSE_SECONDS = 0.25
+
+#: How many calendar days before the last stored day an update re-fetches, to
+#: notice restated history. A week spans weekends and most holiday gaps.
+OVERLAP_DAYS = 7
+
+#: Relative difference above which a re-fetched price counts as restated.
+RESTATEMENT_TOLERANCE = 1e-6
 
 
 @dataclass(frozen=True)
@@ -50,6 +60,8 @@ class InstrumentResult:
         ``"EmptyResultError: no prices"``.
     :param error_type: Class name of the error (such as ``"RateLimitedError"``),
         or ``None`` on success.
+    :param restated: Whether the source had changed older prices (a split or
+        dividend), so the whole history of this instrument was reloaded.
     """
 
     symbol: str
@@ -57,6 +69,7 @@ class InstrumentResult:
     new_rows: int = 0
     error: str | None = None
     error_type: str | None = None
+    restated: bool = False
 
     @property
     def ok(self) -> bool:
@@ -82,6 +95,11 @@ class LoadReport:
     def failed(self) -> list[InstrumentResult]:
         """Results of the instruments that failed."""
         return [r for r in self.results if not r.ok]
+
+    @property
+    def restated(self) -> list[InstrumentResult]:
+        """Results of the instruments whose history was reloaded after a restatement."""
+        return [r for r in self.results if r.restated]
 
     @property
     def total_rows(self) -> int:
@@ -152,9 +170,14 @@ def update_history(
     An instrument with no stored prices gets its full history. Otherwise the
     request starts at the last stored day, not the day after, because that
     day may have been stored before the market closed and the new values
-    replace it. An answer with no prices at all (nothing new yet) counts as
-    up to date, not as a failure. Running it twice in a row changes nothing
-    the second time.
+    replace it. An answer with no prices at all (nothing new yet, a weekend or
+    a holiday) counts as up to date, not as a failure. Running it twice in a
+    row changes nothing the second time.
+
+    The request also reaches :data:`OVERLAP_DAYS` days further back. If the
+    close or adjusted close of any of those older days differs from what is
+    stored, the source restated its history (split or dividend) and the whole
+    history of that instrument is fetched and stored again.
 
     :param source: Where prices come from.
     :param repo: Where prices are stored.
@@ -169,9 +192,12 @@ def update_history(
     :returns: A :class:`LoadReport`; ``new_rows`` counts days not stored before.
     """
     def start_for(last: date | None) -> date:
-        return last or EARLIEST_DATE
+        return EARLIEST_DATE if last is None else last - timedelta(days=OVERLAP_DAYS)
 
-    return _run(source, repo, instruments, start_for, end, progress, pause, sleep, give_up_after)
+    return _run(
+        source, repo, instruments, start_for, end, progress, pause, sleep, give_up_after,
+        detect_restatement=True,
+    )
 
 
 def _run(
@@ -184,11 +210,14 @@ def _run(
     pause: float,
     sleep: Callable[[float], None],
     give_up_after: int | None = None,
+    detect_restatement: bool = False,
 ) -> LoadReport:
     """Fetch and store each instrument, collecting per-instrument results.
 
     :param start_for: Maps an instrument's last stored date (``None`` if it
         has none) to the first day to request.
+    :param detect_restatement: Compare re-fetched older days with the stored
+        ones and reload the whole history when they differ.
     """
     end = end or date.today()
     total = len(instruments)
@@ -214,7 +243,7 @@ def _run(
         last = repo.get_last_date(symbol)
         start = start_for(last)
         try:
-            if start > end:
+            if start > end or (detect_restatement and last is not None and last > end):
                 rows = []
             else:
                 try:
@@ -223,9 +252,18 @@ def _run(
                     if last is None:
                         raise
                     rows = []  # nothing new since the last stored day
+            restated = False
+            if (
+                detect_restatement
+                and last is not None
+                and _is_restated(repo, symbol, start, last, rows)
+            ):
+                log.info("%s: history was restated (split or dividend); reloading it", symbol)
+                rows = source.fetch_daily(symbol, EARLIEST_DATE, end)
+                restated = True
             repo.upsert_prices(rows)
             new = sum(1 for r in rows if last is None or r.date > last)
-            result = InstrumentResult(symbol, rows=len(rows), new_rows=new)
+            result = InstrumentResult(symbol, rows=len(rows), new_rows=new, restated=restated)
         except DataSourceError as exc:
             result = InstrumentResult(
                 symbol, error=f"{type(exc).__name__}: {exc}", error_type=type(exc).__name__
@@ -241,6 +279,31 @@ def _run(
         if progress:
             progress(done + 1, total, symbol, result)
     return LoadReport(tuple(results))
+
+
+def _is_restated(
+    repo: PriceRepository, symbol: str, start: date, last: date, fetched: Sequence[PriceRow]
+) -> bool:
+    """Tell whether fetched days before ``last`` differ from the stored ones.
+
+    The last stored day itself is ignored: it may have been stored before the
+    market closed, and the update overwrites it anyway.
+
+    :param start: First day that was requested.
+    :param last: Last stored day.
+    :param fetched: Rows the source returned.
+    """
+    stored = {r.date: r for r in repo.get_prices([symbol], start, last)}
+    for row in fetched:
+        old = stored.get(row.date)
+        if old is None or row.date >= last:
+            continue
+        for new_value, old_value in ((row.close, old.close), (row.adj_close, old.adj_close)):
+            if new_value is None or old_value is None:
+                continue
+            if abs(new_value - old_value) > RESTATEMENT_TOLERANCE * abs(old_value):
+                return True
+    return False
 
 
 def format_report(report: LoadReport) -> str:
