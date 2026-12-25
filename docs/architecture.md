@@ -33,6 +33,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.settings` | `Settings`: key-value preferences as JSON (`settings.json` in the data folder); `watchlist` accessors; tolerates a missing, damaged or unwritable file |
 | `aexapp.logsetup` | `configure_logging()`: rotating file log under the `aexapp` logger, level from argument or `AEXAPP_LOG_LEVEL`, logs uncaught exceptions |
 | `aexapp.data` | Bundled data files (`instruments.csv`) |
+| `aexapp.ui.error_dialog` | `install_exception_hook(log_path)`: uncaught errors go to the log with their trace and the user sees one plain `QMessageBox` naming the log file; `show_error`, `error_text` |
 | `aexapp.rendering` | `apply_rendering(software)`: chooses normal or software rendering before the `QApplication` exists (Qt software OpenGL, pyqtgraph `useOpenGL`/`antialias` off); `antialiasing` flag for widgets that paint their own lines |
 | `aexapp.ui` | Desktop UI. So far: `update_dialog` (progress bar, update runs in a `QThread`) `status_banner` (shows the refresh message when data is not up to date), `watchlist_model` (table model and numeric sorting) and `main_window` (table, banner, "data as of" line). It is handed a callable and does not import the database or provider |
 
@@ -103,6 +104,10 @@ Call `configure_logging()` once at program start. All modules use `logging.getLo
 ## Comparison chart
 
 `chartdata.rebase` turns several `Bars` into lines that all equal 100 on the base day: the first day, on or after the chosen range start, on which every instrument has a stored close (so a day missing for one instrument, or a later listing, moves the base day instead of breaking the lines). Closes are used as stored, not adjusted for dividends, which matches the `^AEX` price index. `ui.compare_window.CompareWindow` draws the lines: the AEX thick, dashed and black, the others in a colour-blind-safe palette; each line has a legend entry and a label with its ticker at its right end, so colour is never the only identification. The range buttons re-run `rebase`, so the lines start at 100 at the start of the range. `MainWindow` always puts `^AEX` first (`REFERENCE_SYMBOL`) and enables "Compare selected" when at least one other row is selected. Instruments without stored data are named in the read-out.
+
+## Messages and errors
+
+Rule: the UI never shows an exception name, a message from a library or a stack trace; those go to the log (`aexapp.log`, see `aexapp.logsetup`). Expected failures are turned into plain sentences where they happen: `refresh` maps every outcome to a `RefreshResult.message` (shown in the banner), and the settings and watchlist saves say "could not be saved" in the window. For everything else, `aexapp.app.main` calls `install_exception_hook(log_path)` right after creating the `QApplication`. It replaces `sys.excepthook` (the one from `logsetup`, which also prints the trace to stderr): the trace is logged at CRITICAL and one message box says "Something went wrong..." with the path of the log file. While a box is open, further errors are only logged, so a repeating error cannot stack dialogs. Errors in other threads are logged only, because widgets may only be touched from the main thread (the update thread already catches its own errors). If the window cannot be built (for example a locked or damaged database), `main` logs it, shows "The app could not start..." and returns 1. `tests/test_messages.py` checks that no failure kind puts technical text in a message.
 
 ## Rendering mode
 

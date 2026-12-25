@@ -321,6 +321,14 @@ In the app press "Edit watchlist...", untick a few instruments (or "Select none"
 
 In the app, tick "Software rendering (for old graphics drivers)" under the table: "Restart the app for this to take effect." appears. Close and start again: the box is still ticked, and the log file (check 7 for the folder) contains "Software rendering is on". Untick it to go back. `python -m aexapp --software-rendering` turns it on for one run without saving. The demo works offline: it saves and restores the setting, then draws a chart in each mode in its own process and prints the pyqtgraph options each one ended up with (`antialias=True` for normal, `antialias=False` and `Qt software OpenGL=True` for software) and writes `rendering-normal.png` and `rendering-software.png` in the current folder. Whether it fixes a bad driver can only be judged on that PC.
 
+## 20. Plain-language messages
+
+```bash
+.venv/bin/python scripts/examples/errors_demo.py
+```
+
+Works offline. It triggers an uncaught error and a start-up failure and prints the message box the user would see (one sentence plus the log file path), then the first lines of the log with the full stack trace. By hand: start the app with the network off for the "Data source unavailable" banner (no technical words), or make the database unreadable (for example `chmod 000` on `prices.db` in the data folder, check 7) and start the app: a message box says the app could not start and names the log file, and the log has the details. Restore the permissions afterwards.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.
