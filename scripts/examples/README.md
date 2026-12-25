@@ -10,6 +10,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [restatement_demo.py](restatement_demo.py) | Update on a Sunday is not an error; a stock split makes the update reload that instrument's history; repeating it changes nothing (offline) | 12 |
 | [errors_demo.py](errors_demo.py) | An uncaught error and a start-up failure: the plain message box next to the stack trace in the log (offline) | 21 |
 | [overlays_demo.py](overlays_demo.py) | SMA and EMA drawn over the candlestick chart: legend, hover values, range changes, a new period; saves a picture (made-up or stored prices, offline) | 39 |
+| [macd_demo.py](macd_demo.py) | MACD panel under the chart: histogram, MACD and signal lines, hover values, linked zoom, RSI on as well, new periods; saves a picture (made-up or stored prices, offline) | 42 |
 | [bollinger_demo.py](bollinger_demo.py) | Bollinger Bands over the candlestick chart: legend, shaded area, hover values, closes outside the bands, a new period and multiplier; saves a picture (made-up or stored prices, offline) | 41 |
 | [rsi_demo.py](rsi_demo.py) | RSI panel under the chart: guides at 30 and 70, hover value, linked zoom, a new period; saves a picture (made-up or stored prices, offline) | 40 |
 | [indicators_demo.py](indicators_demo.py) | SMA, EMA, RSI, Bollinger Bands and MACD for the last days, on made-up closes or a stored instrument; short input gives `None` (offline) | 38 |
@@ -38,6 +39,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/overlays_demo.py
 .venv/bin/python scripts/examples/rsi_demo.py
 .venv/bin/python scripts/examples/bollinger_demo.py
+.venv/bin/python scripts/examples/macd_demo.py
 .venv/bin/python scripts/examples/linked_charts_demo.py
 .venv/bin/python scripts/examples/rendering_demo.py
 .venv/bin/python scripts/examples/update_dialog_demo.py
