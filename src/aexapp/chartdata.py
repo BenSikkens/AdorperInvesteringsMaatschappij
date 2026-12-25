@@ -223,6 +223,69 @@ def describe_rsi(values: np.ndarray | None, label: str, i: int) -> str:
     return f"  {label} -" if np.isnan(values[i]) else f"  {label} {values[i]:.1f}"
 
 
+#: Accepted range of the Bollinger standard deviation multiplier.
+BOLLINGER_MIN_DEVIATIONS = 0.5
+BOLLINGER_MAX_DEVIATIONS = 5.0
+
+
+@dataclass(frozen=True)
+class BollingerSetting:
+    """Whether the Bollinger Bands are drawn, and their parameters.
+
+    :param on: Whether the bands are shown.
+    :param period: Window of the middle band (an SMA), 2..1000 trading days.
+    :param deviations: Standard deviations between middle and outer bands, 0.5..5.
+    """
+
+    on: bool = False
+    period: int = indicators.BOLLINGER_PERIOD
+    deviations: float = indicators.BOLLINGER_DEVIATIONS
+
+    def __post_init__(self) -> None:
+        """Keep the parameters in the accepted range, so a bad value can never reach the maths."""
+        object.__setattr__(self, "period", min(MAX_PERIOD, max(2, int(self.period))))
+        deviations = float(self.deviations)
+        if deviations != deviations:  # nan
+            deviations = indicators.BOLLINGER_DEVIATIONS
+        object.__setattr__(self, "deviations", min(
+            BOLLINGER_MAX_DEVIATIONS, max(BOLLINGER_MIN_DEVIATIONS, deviations)))
+
+    @property
+    def label(self) -> str:
+        """Text of the checkbox and legend, for example ``"Bollinger 20, 2"``."""
+        return f"Bollinger {self.period}, {self.deviations:g}"
+
+
+def bollinger_lines(bars: Bars, setting: BollingerSetting) -> dict[str, np.ndarray]:
+    """Compute the three Bollinger lines over the whole history.
+
+    :param bars: The instrument's history.
+    :param setting: Period and deviation multiplier.
+    :returns: ``"upper"``, ``"middle"`` and ``"lower"`` to values (one per bar, ``nan``
+        during warm-up); empty when there are no bars.
+    """
+    if not len(bars):
+        return {}
+    bands = indicators.bollinger(bars.close.tolist(), setting.period, setting.deviations)
+    return {"upper": _to_array(bands.upper), "middle": _to_array(bands.middle),
+            "lower": _to_array(bands.lower)}
+
+
+def describe_bollinger(lines: dict[str, np.ndarray], i: int) -> str:
+    """Return the band values of bar ``i`` for the hover text.
+
+    :param lines: Output of :func:`bollinger_lines`.
+    :param i: Bar index.
+    :returns: For example ``"  BB 110.00 / 100.00 / 90.00"`` (upper, middle, lower; a
+        dash before the first value), or an empty string when the bands are off.
+    """
+    if not lines:
+        return ""
+    parts = [("-" if np.isnan(lines[k][i]) else f"{lines[k][i]:,.2f}")
+             for k in ("upper", "middle", "lower")]
+    return "  BB " + " / ".join(parts)
+
+
 def _to_array(values: list[float | None]) -> np.ndarray:
     """Turn an indicator result into floats, with ``nan`` for ``None``."""
     return np.array([np.nan if v is None else v for v in values], dtype=float)

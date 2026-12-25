@@ -139,3 +139,19 @@ def test_no_data_disables_rsi_controls(qapp):
     assert window.rsi_plot is None
     assert not window.rsi_check.isEnabled() and not window.rsi_period.isEnabled()
     window.set_rsi(RsiSetting(True, 14))  # must not raise
+
+
+def test_hidden_panel_reserves_no_space(qapp):
+    """While RSI is off the plots fill the window; ticking and unticking restores that."""
+    window = ChartWindow("A.AS", "Alpha", make_rows())
+    window.resize(1000, 620)
+    window.show()
+    for _ in range(3):
+        qapp.processEvents()
+    full = window.glw.height()
+    assert full - window.volume_plot.sceneBoundingRect().bottom() < 30
+    window.rsi_check.setChecked(True)
+    window.rsi_check.setChecked(False)
+    for _ in range(3):
+        qapp.processEvents()
+    assert full - window.volume_plot.sceneBoundingRect().bottom() < 30

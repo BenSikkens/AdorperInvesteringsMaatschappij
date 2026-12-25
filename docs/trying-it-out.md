@@ -373,6 +373,14 @@ In the app double-click a stock to open its chart. Tick "SMA 20": a solid blue l
 
 In the app double-click a stock and tick "RSI 14": a panel appears under the volume with a purple line between 0 and 100 and dashed guides at 30 (oversold) and 70 (overbought). Hover: the top line ends with `RSI 14 ...`. Press 1M or zoom with the mouse: the RSI panel zooms with the price chart (and with other open charts when "Link time axes" is on). Change the number next to the checkbox (2 to 100): the checkbox text and the line change. Untick it: the panel goes and the dates move back under the volume. Closing the chart forgets the choice. The demo works without a display and writes `rsi.png`.
 
+## 26. Bollinger Bands
+
+```
+.venv/bin/python scripts/examples/bollinger_demo.py ASML.AS bollinger.png
+```
+
+In the app double-click a stock and tick "Bollinger 20, 2": three bluish-green lines appear over the candles (dotted upper and lower, solid middle) with a light shaded area between them, and the legend names them. Hover: the top line adds `BB upper / middle / lower`. Press 1M, Max or zoom: the bands stay, and the shaded area covers the whole history. Press "Bands..." to change the period (10, 20, 50, ... or type your own) and the standard deviations (0.5 to 5): the checkbox text and legend change. Cancel changes nothing. With the RSI panel off, the plots fill the window with no empty strip at the bottom. Closing the chart forgets the choice. The demo writes `bollinger.png`.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.
