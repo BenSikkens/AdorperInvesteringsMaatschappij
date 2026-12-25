@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 from aexapp.chartdata import REFERENCE_SYMBOL
 from aexapp.refresh import RefreshResult
 from aexapp.repository import PriceRow
+from aexapp.ui.axis_link import AxisLinker
 from aexapp.ui.chart_window import ChartWindow
 from aexapp.ui.compare_window import CompareWindow
 from aexapp.ui.status_banner import StatusBanner
@@ -100,6 +101,8 @@ class MainWindow(QWidget):
         self._dialog: UpdateProgressDialog | None = None
         #: Open chart windows (kept so they are not garbage-collected).
         self.charts: list[ChartWindow | CompareWindow] = []
+        #: Links the time axes of the open chart windows (on by default).
+        self.linker = AxisLinker(enabled=True, parent=self)
 
         self.banner = StatusBanner()
         self.as_of_label = QLabel()
@@ -140,6 +143,14 @@ class MainWindow(QWidget):
         bottom.addWidget(self.edit_button)
         layout.addLayout(bottom)
         render_row = QHBoxLayout()
+        self.link_box = QCheckBox("Link time axes of open charts")
+        self.link_box.setToolTip(
+            "When on, zooming or moving one chart window does the same in all other open "
+            "chart windows."
+        )
+        self.link_box.setChecked(True)
+        self.link_box.toggled.connect(self.linker.set_enabled)
+        render_row.addWidget(self.link_box)
         self.rendering_box = QCheckBox("Software rendering (for old graphics drivers)")
         self.rendering_box.setToolTip(
             "Turn this on if charts are blank, garbled or very slow. "
@@ -246,11 +257,21 @@ class MainWindow(QWidget):
         ]
         self._show_window(CompareWindow(series))
 
+    def _forget_window(self, window: QWidget, plot) -> None:
+        """Drop a closed chart window from the list and from the axis link."""
+        if window in self.charts:
+            self.charts.remove(window)
+        if plot is not None:
+            self.linker.remove(plot)
+
     def _show_window(self, window: QWidget) -> None:
         """Show a chart window and keep it referenced until it is closed."""
         window.setAttribute(Qt.WA_DeleteOnClose)
+        plot = getattr(window, "time_plot", None)
+        if plot is not None:
+            self.linker.add(plot)
         window.destroyed.connect(
-            lambda _=None, w=window: self.charts.remove(w) if w in self.charts else None
+            lambda _=None, w=window, p=plot: self._forget_window(w, p)
         )
         self.charts.append(window)
         window.show()

@@ -88,6 +88,11 @@ class CompareWindow(QWidget):
         self.plot.sigXRangeChanged.connect(self._on_x_range_changed)
         self.select_range("1Y")
 
+    @property
+    def time_plot(self):
+        """The plot whose time axis can be linked."""
+        return self.plot
+
     def select_range(self, label: str) -> None:
         """Rebase to 100 at the start of a range and redraw.
 

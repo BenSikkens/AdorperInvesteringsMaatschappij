@@ -33,6 +33,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.settings` | `Settings`: key-value preferences as JSON (`settings.json` in the data folder); `watchlist` accessors; tolerates a missing, damaged or unwritable file |
 | `aexapp.logsetup` | `configure_logging()`: rotating file log under the `aexapp` logger, level from argument or `AEXAPP_LOG_LEVEL`, logs uncaught exceptions |
 | `aexapp.data` | Bundled data files (`instruments.csv`) |
+| `aexapp.ui.axis_link` | `AxisLinker`: keeps the time range of registered pyqtgraph plots equal while linking is on |
 | `aexapp.ui.error_dialog` | `install_exception_hook(log_path)`: uncaught errors go to the log with their trace and the user sees one plain `QMessageBox` naming the log file; `show_error`, `error_text` |
 | `aexapp.rendering` | `apply_rendering(software)`: chooses normal or software rendering before the `QApplication` exists (Qt software OpenGL, pyqtgraph `useOpenGL`/`antialias` off); `antialiasing` flag for widgets that paint their own lines |
 | `aexapp.ui` | Desktop UI. So far: `update_dialog` (progress bar, update runs in a `QThread`) `status_banner` (shows the refresh message when data is not up to date), `watchlist_model` (table model and numeric sorting) and `main_window` (table, banner, "data as of" line). It is handed a callable and does not import the database or provider |
@@ -104,6 +105,10 @@ Call `configure_logging()` once at program start. All modules use `logging.getLo
 ## Comparison chart
 
 `chartdata.rebase` turns several `Bars` into lines that all equal 100 on the base day: the first day, on or after the chosen range start, on which every instrument has a stored close (so a day missing for one instrument, or a later listing, moves the base day instead of breaking the lines). Closes are used as stored, not adjusted for dividends, which matches the `^AEX` price index. `ui.compare_window.CompareWindow` draws the lines: the AEX thick, dashed and black, the others in a colour-blind-safe palette; each line has a legend entry and a label with its ticker at its right end, so colour is never the only identification. The range buttons re-run `rebase`, so the lines start at 100 at the start of the range. `MainWindow` always puts `^AEX` first (`REFERENCE_SYMBOL`) and enables "Compare selected" when at least one other row is selected. Instruments without stored data are named in the read-out.
+
+## Linked time axes
+
+Charts are separate top-level windows (not docks), opened from the watchlist and kept in `MainWindow.charts`. Each chart window exposes `time_plot` (the plot with the time axis; `None` for a chart without data). `MainWindow` owns one `AxisLinker` and registers every chart's `time_plot` when it opens, removing it when the window is destroyed. The linker listens to each plot's `sigXRangeChanged` and calls `setXRange` on the others, with a re-entrancy flag so the echo is ignored. Only the time range is shared; each plot still fits its own value axis, and a range set by linking clears the range buttons like a manual zoom does. Linking is on by default, the checkbox "Link time axes of open charts" calls `set_enabled`. Switching on lines every chart up with the plot that moved last, and a chart opened while linking is on takes over the current range. A plot whose C++ object is already gone is dropped without an error. The choice is not saved between runs. Docks inside one window would be a different layout; the backlog accepts "windows or docks".
 
 ## Messages and errors
 
