@@ -35,6 +35,16 @@ The gap check treats a day as a trading day when at least half of the instrument
 
 ## 3. Are the prices right: spot-check against Euronext
 
+**Checklist** (about 10 minutes, do it after the first full load and again when prices look wrong):
+
+1. Start the app once so the data is up to date, and close it.
+2. Print what is stored: `.venv/bin/python -m aexapp.checks latest` (add `--days 10`, or `--symbols ^AEX ASML.AS` to narrow it). It lists the newest closes per instrument from the app's own database.
+3. Open live.euronext.com (link below) and read the closing prices of at least 5 trading days for the index and 2 or 3 stocks. Skip the newest day: it can be provisional.
+4. Type those values into a CSV (format below) and run `.venv/bin/python -m aexapp.checks compare my-euronext-closes.csv --stored`.
+5. Write the result in the table at the end of this section. A difference of 0.005 or less is a match; anything bigger, or `NO PRICE`, goes in the task or backlog as a data problem.
+
+`--stored` compares what the app holds, which is what you see on screen. Without it, `compare` fetches fresh values from Yahoo instead, which tells you whether Yahoo itself is right but not whether our database is.
+
 This step needs you, because Euronext's price data is not available to our code: the historical prices on live.euronext.com are loaded by the page itself and the full data feed is for licensed clients. We do not scrape it. Instead:
 
 1. Open the AEX page on [live.euronext.com](https://live.euronext.com/en/product/indices/NL0000000107-XAMS) and use its **Historical data** download (or read the closing prices from the table) for the index and, if you like, a few stocks.
@@ -50,10 +60,11 @@ This step needs you, because Euronext's price data is not available to our code:
 3. Run the comparison:
 
    ```bash
-   .venv/bin/python -m aexapp.checks compare my-euronext-closes.csv
+   .venv/bin/python -m aexapp.checks compare my-euronext-closes.csv --stored   # our database
+   .venv/bin/python -m aexapp.checks compare my-euronext-closes.csv            # fresh from Yahoo
    ```
 
-   It fetches those days from Yahoo and prints `ok`, `DIFFERENT` or `NO PRICE` for each, with the difference. Prices match when they differ by at most 0.005 (`--tolerance` changes this). The exit code is 1 if any value differs.
+   It prints `ok`, `DIFFERENT` or `NO PRICE` for each, with the difference. Prices match when they differ by at most 0.005 (`--tolerance` changes this). The exit code is 1 if any value differs.
 
 The comparison logic itself is tested, and you can see what the output looks like without Euronext data:
 

@@ -163,3 +163,57 @@ def test_load_reference_closes_rejects_bad_files(tmp_path, content, message):
     path.write_text(content, encoding="utf-8")
     with pytest.raises(ValueError, match=message):
         load_reference_closes(path)
+
+
+@pytest.fixture
+def repo(tmp_path):
+    """A repository with an index, two stocks (one without prices) and a week of closes."""
+    from aexapp.repository import PriceRepository
+
+    r = PriceRepository.at_path(tmp_path / "c.db")
+    r.upsert_instruments([INDEX, Instrument("Z.AS", "Zeta"), Instrument("E.AS", "Empty")])
+    r.upsert_prices(
+        [PriceRow("^AEX", date(2026, 12, d), 1, 1, 1, 1000.0 + d, 1, 0) for d in range(14, 19)]
+        + [PriceRow("Z.AS", date(2026, 12, d), 1, 1, 1, 10.0 + d / 100, 1, 1)
+           for d in range(14, 19)]
+    )
+    yield r
+    r.close()
+
+
+def test_latest_closes_are_newest_first_index_first_and_limited(repo):
+    """Each instrument gives its newest days, the index first; unknown data is empty."""
+    from aexapp.checks import latest_closes
+
+    entries = latest_closes(repo, days=3)
+    assert [i.symbol for i, _ in entries] == ["^AEX", "E.AS", "Z.AS"]
+    by_symbol = {i.symbol: rows for i, rows in entries}
+    assert [r.date.day for r in by_symbol["^AEX"]] == [18, 17, 16]
+    assert by_symbol["E.AS"] == []
+    assert [i.symbol for i, _ in latest_closes(repo, ["Z.AS"])] == ["Z.AS"]
+
+
+def test_format_latest_shows_close_date_and_no_data(repo):
+    """The table lists each close with its date and says where nothing is stored."""
+    from aexapp.checks import format_latest, latest_closes
+
+    text = format_latest(latest_closes(repo, days=2))
+    assert "^AEX" in text and "2026-12-18" in text and "1018.0000" in text
+    assert "no data" in text
+    assert "provisional" in text
+
+
+def test_main_latest_and_stored_compare(repo, tmp_path, capsys):
+    """``latest`` prints stored closes and ``compare --stored`` uses them, with no network."""
+    from aexapp import checks
+
+    db = tmp_path / "c.db"
+    assert checks.main(["latest", "--db", str(db), "--days", "1", "--symbols", "^AEX"]) == 0
+    assert "1018.0000" in capsys.readouterr().out
+    reference = tmp_path / "ref.csv"
+    reference.write_text("symbol,date,close\n^AEX,2026-12-18,1018.0\n^AEX,2026-12-17,1.0\n",
+                         encoding="utf-8")
+    code = checks.main(["compare", str(reference), "--stored", "--db", str(db)])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "1 of 2 closes match" in out and "DIFFERENT" in out
