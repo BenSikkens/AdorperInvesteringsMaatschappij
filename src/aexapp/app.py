@@ -14,6 +14,7 @@ from aexapp.instruments import load_instruments
 from aexapp.logsetup import configure_logging, shutdown_logging
 from aexapp.paths import default_db_path, default_settings_path
 from aexapp.refresh import refresh
+from aexapp.rendering import apply_rendering
 from aexapp.repository import PriceRepository, PriceRow
 from aexapp.settings import Settings
 from aexapp.watchlist import build_watchlist, list_choices
@@ -26,7 +27,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     :param argv: Command-line arguments without the program name. ``--self-check``
         starts the app against an empty temporary database without network,
-        then exits (used to test the packaged build).
+        then exits (used to test the packaged build). ``--software-rendering``
+        forces software rendering for this run, for example when the window is
+        too broken to reach the setting.
     :returns: Process exit code.
     """
     args = list(sys.argv[1:] if argv is None else argv)
@@ -34,15 +37,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         return self_check()
     from PySide6.QtWidgets import QApplication
 
-    from aexapp.ui.main_window import MainWindow, WatchlistChoice
+    from aexapp.ui.main_window import MainWindow, RenderingChoice, WatchlistChoice
 
     configure_logging()
+    settings = Settings(default_settings_path())
+    apply_rendering(settings.software_rendering or "--software-rendering" in args)
     app = QApplication(sys.argv[:1])
     instruments = load_instruments()
     repo = PriceRepository.at_path(default_db_path())
     repo.upsert_instruments(instruments)
     source = YahooDataSource()
-    settings = Settings(default_settings_path())
 
     window = MainWindow(
         load_entries=lambda: build_watchlist(repo, settings.watchlist),
@@ -52,6 +56,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             choices=lambda: list_choices(repo),
             current=lambda: settings.watchlist,
             save=settings.set_watchlist,
+        ),
+        rendering_choice=RenderingChoice(
+            current=lambda: settings.software_rendering,
+            save=settings.set_software_rendering,
         ),
     )
     window.show()

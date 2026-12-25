@@ -25,9 +25,11 @@ log = logging.getLogger(__name__)
 #: Values used when a key was never set. ``None`` means "no choice made yet".
 DEFAULTS: dict[str, Any] = {
     "watchlist": None,
+    "software_rendering": False,
 }
 
 WATCHLIST = "watchlist"
+SOFTWARE_RENDERING = "software_rendering"
 
 
 class Settings:
@@ -94,6 +96,23 @@ class Settings:
         :returns: ``True`` if the file was saved, ``False`` if saving failed.
         """
         return self.set(WATCHLIST, list(dict.fromkeys(symbols)))
+
+    @property
+    def software_rendering(self) -> bool:
+        """Whether the user chose software rendering (for old graphics drivers)."""
+        value = self.get(SOFTWARE_RENDERING)
+        if isinstance(value, bool):
+            return value
+        log.warning("Ignoring invalid software_rendering setting: %r", value)
+        return False
+
+    def set_software_rendering(self, enabled: bool) -> bool:
+        """Store the rendering mode; it applies the next time the app starts.
+
+        :param enabled: ``True`` for software rendering.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed.
+        """
+        return self.set(SOFTWARE_RENDERING, bool(enabled))
 
     def _load(self) -> dict[str, Any]:
         """Read the file, tolerating a missing, unreadable or damaged one."""
