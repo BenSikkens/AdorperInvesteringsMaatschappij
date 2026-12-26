@@ -363,7 +363,7 @@ The first uses made-up closes; the second reads the stored closes of ASML from t
 .venv/bin/python scripts/examples/overlays_demo.py ASML.AS overlays.png
 ```
 
-In the app double-click a stock to open its chart. Tick "SMA 20": a solid blue line appears and a legend names it; tick "EMA 50" for a dashed orange one. Hover over the chart: the top line adds `SMA 20 ...` and `EMA 50 ...` values (a dash before the first day that has one). Press 1M, 6M, Max or zoom with the mouse: the lines stay and are right at the left edge. Press "Moving averages..." to change a period (pick 10, 20, 50, 100 or 200, or type your own such as 30): the checkbox text and legend change. Cancel changes nothing. Closing the chart forgets the choice. The demo works without a display: it ticks both averages, prints the legend and hover line, and writes `overlays.png` of ASML's stored prices (or made-up prices when you give no symbol).
+In the app double-click a stock to open its chart. Tick "SMA 20": a solid blue line appears and a legend names it; tick "EMA 50" for a dashed orange one. Hover over the chart: the top line adds `SMA 20 ...` and `EMA 50 ...` values (a dash before the first day that has one). Press 1M, 6M, Max or zoom with the mouse: the lines stay and are right at the left edge. Press "Moving averages..." to change a period (pick 10, 20, 50, 100 or 200, or type your own such as 30): the checkbox text and legend change. Cancel changes nothing. Close the chart and open another: the choice is back (check 28). The demo works without a display: it ticks both averages, prints the legend and hover line, and writes `overlays.png` of ASML's stored prices (or made-up prices when you give no symbol).
 
 ## 25. RSI panel
 
@@ -371,7 +371,7 @@ In the app double-click a stock to open its chart. Tick "SMA 20": a solid blue l
 .venv/bin/python scripts/examples/rsi_demo.py ASML.AS rsi.png
 ```
 
-In the app double-click a stock and tick "RSI 14": a panel appears under the volume with a purple line between 0 and 100 and dashed guides at 30 (oversold) and 70 (overbought). Hover: the top line ends with `RSI 14 ...`. Press 1M or zoom with the mouse: the RSI panel zooms with the price chart (and with other open charts when "Link time axes" is on). Change the number next to the checkbox (2 to 100): the checkbox text and the line change. Untick it: the panel goes and the dates move back under the volume. Closing the chart forgets the choice. The demo works without a display and writes `rsi.png`.
+In the app double-click a stock and tick "RSI 14": a panel appears under the volume with a purple line between 0 and 100 and dashed guides at 30 (oversold) and 70 (overbought). Hover: the top line ends with `RSI 14 ...`. Press 1M or zoom with the mouse: the RSI panel zooms with the price chart (and with other open charts when "Link time axes" is on). Change the number next to the checkbox (2 to 100): the checkbox text and the line change. Untick it: the panel goes and the dates move back under the volume. Close the chart and open another: the choice is back (check 28). The demo works without a display and writes `rsi.png`.
 
 ## 26. Bollinger Bands
 
@@ -379,7 +379,7 @@ In the app double-click a stock and tick "RSI 14": a panel appears under the vol
 .venv/bin/python scripts/examples/bollinger_demo.py ASML.AS bollinger.png
 ```
 
-In the app double-click a stock and tick "Bollinger 20, 2": three bluish-green lines appear over the candles (dotted upper and lower, solid middle) with a light shaded area between them, and the legend names them. Hover: the top line adds `BB upper / middle / lower`. Press 1M, Max or zoom: the bands stay, and the shaded area covers the whole history. Press "Bands..." to change the period (10, 20, 50, ... or type your own) and the standard deviations (0.5 to 5): the checkbox text and legend change. Cancel changes nothing. With the RSI panel off, the plots fill the window with no empty strip at the bottom. Closing the chart forgets the choice. The demo writes `bollinger.png`.
+In the app double-click a stock and tick "Bollinger 20, 2": three bluish-green lines appear over the candles (dotted upper and lower, solid middle) with a light shaded area between them, and the legend names them. Hover: the top line adds `BB upper / middle / lower`. Press 1M, Max or zoom: the bands stay, and the shaded area covers the whole history. Press "Bands..." to change the period (10, 20, 50, ... or type your own) and the standard deviations (0.5 to 5): the checkbox text and legend change. Cancel changes nothing. With the RSI panel off, the plots fill the window with no empty strip at the bottom. Close the chart and open another: the choice is back (check 28). The demo writes `bollinger.png`.
 
 ## 27. MACD panel
 
@@ -387,7 +387,17 @@ In the app double-click a stock and tick "Bollinger 20, 2": three bluish-green l
 .venv/bin/python scripts/examples/macd_demo.py ASML.AS macd.png
 ```
 
-In the app double-click a stock. The indicator tick boxes are on a second row under the hover line. Tick "MACD 12/26/9": a panel appears at the bottom with a histogram (green above zero, red below), a solid blue MACD line, a dashed orange signal line and a legend; the dates move under it. Hover: the top line ends with `MACD ... Signal ... Hist ...`. Zoom or press 1M: all panels move together. Tick RSI as well: the dates stay under the MACD panel; untick MACD and they move to the RSI panel. Press "MACD..." to change the periods (a fast value above the slow one is swapped). The window stays narrow even with every indicator on. Closing the chart forgets the choice. The demo writes `macd.png`.
+In the app double-click a stock. The indicator tick boxes are on a second row under the hover line. Tick "MACD 12/26/9": a panel appears at the bottom with a histogram (green above zero, red below), a solid blue MACD line, a dashed orange signal line and a legend; the dates move under it. Hover: the top line ends with `MACD ... Signal ... Hist ...`. Zoom or press 1M: all panels move together. Tick RSI as well: the dates stay under the MACD panel; untick MACD and they move to the RSI panel. Press "MACD..." to change the periods (a fast value above the slow one is swapped). The window stays narrow even with every indicator on. Close the chart and open another: the choice is back (check 28). The demo writes `macd.png`.
+
+## 28. Saved indicator choices
+
+```
+.venv/bin/python scripts/examples/indicator_settings_demo.py
+```
+
+The demo uses a temporary settings file (never yours) and made-up prices. It turns indicators on, prints the saved JSON (`overlays` and `panels`), opens a second chart that comes up with the same choice, shows that a hand-edited bad value falls back to its default, that a damaged file gives the defaults and is kept as `settings.json.corrupt`, and that a file that cannot be written gives a plain message while the chart keeps working.
+
+In the app: open a chart, tick "SMA 20" and "RSI 14", set the RSI period to 9, press "Bands..." and tick the bands, close the chart and open another (or restart the app): the same indicators are on with the same periods. Open `settings.json` in the data folder (see check 7): under `indicators` you will see `overlays` and `panels`. To see the failure message, make `settings.json` read-only (or its folder), change an indicator and read the red line under the controls; the chart still works.
 
 ## Known behaviours to be aware of
 

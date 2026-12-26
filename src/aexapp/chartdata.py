@@ -357,6 +357,95 @@ def describe_macd(lines: dict[str, np.ndarray], i: int) -> str:
     return f"  MACD {text('macd')} Signal {text('signal')} Hist {text('histogram')}"
 
 
+@dataclass(frozen=True)
+class IndicatorSettings:
+    """Every indicator choice of a chart, as saved between runs.
+
+    In the stored form (:meth:`to_dict`) the ones drawn over the price chart are under
+    ``"overlays"`` and the ones with a panel of their own under ``"panels"``.
+
+    :param overlays: The moving averages.
+    :param bollinger: The Bollinger Bands.
+    :param rsi: The RSI panel.
+    :param macd: The MACD panel.
+    """
+
+    overlays: Overlays = Overlays()
+    bollinger: BollingerSetting = BollingerSetting()
+    rsi: RsiSetting = RsiSetting()
+    macd: MacdSetting = MacdSetting()
+
+    def to_dict(self) -> dict:
+        """Return the choice as plain JSON-ready data.
+
+        :returns: Nested dictionaries of booleans and numbers.
+        """
+        o, b, r, m = self.overlays, self.bollinger, self.rsi, self.macd
+        return {
+            "overlays": {
+                "sma": {"on": o.sma, "period": o.sma_period},
+                "ema": {"on": o.ema, "period": o.ema_period},
+                "bollinger": {"on": b.on, "period": b.period, "deviations": b.deviations},
+            },
+            "panels": {
+                "rsi": {"on": r.on, "period": r.period},
+                "macd": {"on": m.on, "fast": m.fast, "slow": m.slow, "signal": m.signal},
+            },
+        }
+
+    @classmethod
+    def from_dict(cls, data: object) -> IndicatorSettings:
+        """Read a saved choice, ignoring anything that is missing or of the wrong type.
+
+        A damaged value falls back to its default on its own; the rest is kept. Numbers
+        out of range are clamped by the setting classes, so nothing bad reaches the maths.
+
+        :param data: What :meth:`to_dict` produced, or anything else (for example from a
+            hand-edited file).
+        :returns: The settings; the defaults for anything unusable.
+        """
+        overlays = _section(data, "overlays")
+        panels = _section(data, "panels")
+        sma, ema = _section(overlays, "sma"), _section(overlays, "ema")
+        band, rsi = _section(overlays, "bollinger"), _section(panels, "rsi")
+        macd = _section(panels, "macd")
+        return cls(
+            Overlays(
+                _flag(sma, "on"), _number(sma, "period", int, indicators.SMA_PERIOD),
+                _flag(ema, "on"), _number(ema, "period", int, indicators.EMA_PERIOD)),
+            BollingerSetting(
+                _flag(band, "on"), _number(band, "period", int, indicators.BOLLINGER_PERIOD),
+                _number(band, "deviations", float, indicators.BOLLINGER_DEVIATIONS)),
+            RsiSetting(_flag(rsi, "on"), _number(rsi, "period", int, indicators.RSI_PERIOD)),
+            MacdSetting(
+                _flag(macd, "on"), _number(macd, "fast", int, indicators.MACD_FAST),
+                _number(macd, "slow", int, indicators.MACD_SLOW),
+                _number(macd, "signal", int, indicators.MACD_SIGNAL)),
+        )
+
+
+def _section(data: object, key: str) -> dict:
+    """Return ``data[key]`` if it is a dictionary, else an empty one."""
+    value = data.get(key) if isinstance(data, dict) else None
+    return value if isinstance(value, dict) else {}
+
+
+def _flag(section: dict, key: str) -> bool:
+    """Return a stored on/off value; anything but a real boolean means off."""
+    value = section.get(key)
+    return value if isinstance(value, bool) else False
+
+
+def _number(section: dict, key: str, kind: type, default):
+    """Return a stored number as ``kind``; a missing or unusable value gives ``default``."""
+    value = section.get(key)
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return default
+    if not np.isfinite(value):
+        return default
+    return kind(value)
+
+
 def _to_array(values: list[float | None]) -> np.ndarray:
     """Turn an indicator result into floats, with ``nan`` for ``None``."""
     return np.array([np.nan if v is None else v for v in values], dtype=float)
