@@ -46,6 +46,10 @@ def main() -> int:
     if not program.exists():
         print(f"Build finished but {program} is missing.")
         return 1
+    seed = ROOT / "packaging" / "seed" / "prices.db"
+    print("Starting database (seed): "
+          + (f"included ({seed.stat().st_size / 1e6:.1f} MB)" if seed.is_file()
+             else "not included; the app downloads its history on first start"))
     size = sum(f.stat().st_size for f in program.parent.rglob("*") if f.is_file())
     print(f"Built {program} ({size / 1e6:.0f} MB in {program.parent})")
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}

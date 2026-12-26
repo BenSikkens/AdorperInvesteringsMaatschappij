@@ -55,6 +55,24 @@ What the installer does:
 
 `python scripts/examples/installer_plan.py` prints this plan on any system.
 
+## A pre-filled database (optional)
+
+Without help the first start downloads the whole history of every instrument, which takes a while (and needs the network). The installer can carry a **seed database** so the first start shows data at once:
+
+```
+python -m aexapp.seed build        # about 20 seconds, needs the network; writes packaging/seed/prices.db (about 14 MB)
+python scripts/build.py            # the spec packages it as seed/prices.db if the file exists
+python scripts/build_installer.py
+```
+
+The build prints `Starting database (seed): included ...` or `not included`. Rules:
+
+- **Only when none exists:** on start the app copies the seed into the data folder only if there is no `prices.db` there. It never touches an existing database, so reinstalling or upgrading keeps the history you have. The copy is checked first (it must open and hold prices) and moved into place at the end; a missing or damaged seed is logged and ignored, and the app downloads its history as before.
+- **Then it catches up:** the normal refresh on start fetches the days since the seed was made.
+- **Incomplete seeds are never kept:** if any instrument fails to download, `python -m aexapp.seed build` removes the file and exits with 1; wait a few minutes (Yahoo rate limits) and run it again.
+- **Keep it private:** the seed is Yahoo data, which is for personal use only. The GitHub `build` workflow therefore does **not** make a seed, and its installer artifact contains none. Build the seed yourself and keep an installer that contains it to yourself; `packaging/seed/` is git-ignored (`*.db`).
+- **Check:** the self-check of a build that contains a seed also installs it into a temporary folder and fails if it cannot be used.
+
 ## Known limits
 
 - The folder is large (several hundred MB) because it contains the whole of PySide6, pandas and numpy. Trimming comes later.

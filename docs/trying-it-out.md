@@ -414,6 +414,21 @@ On any system this prints what the installer is set up to do. The real checks ne
 
 Report anything that differs; the installer has not been run on Windows yet.
 
+## 30. Pre-filled database
+
+```
+.venv/bin/python scripts/examples/seed_demo.py
+```
+
+Offline, temporary folders only: it shows a first start (no database: the seed is copied in and the history is there), a second start or reinstall (the database exists, the seed is not used and a day added meanwhile is kept) and a damaged seed (ignored, no database left behind). With a real seed it prints the real numbers:
+
+```
+.venv/bin/python -m aexapp.seed build --out /tmp/seed/prices.db      # needs the network, about 20 seconds
+.venv/bin/python scripts/examples/seed_demo.py /tmp/seed/prices.db
+```
+
+On the target PC (with an installer built after `python -m aexapp.seed build`): install with no `%APPDATA%\AexApp` folder, start the app: the watchlist and charts show data at once, then the update bar adds the latest days. Uninstall keeping your data, install again: nothing is replaced.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.
