@@ -16,6 +16,7 @@ from aexapp.paths import default_db_path, default_settings_path
 from aexapp.refresh import refresh
 from aexapp.rendering import apply_rendering
 from aexapp.repository import PriceRepository, PriceRow
+from aexapp.seed import install_seed, seed_path
 from aexapp.settings import Settings
 from aexapp.ui.error_dialog import CANNOT_START, install_exception_hook, show_error
 from aexapp.watchlist import build_watchlist, list_choices
@@ -44,6 +45,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     app = QApplication(sys.argv[:1])
     install_exception_hook(log_path)
     try:
+        install_seed(default_db_path())  # first start only; never raises
         repo = PriceRepository.at_path(default_db_path())
         window = _build_window(repo, settings)
     except Exception:  # noqa: BLE001 - logged, and the user gets a plain message
@@ -116,6 +118,11 @@ def self_check() -> int:
             window.reload()
             rows = window.proxy.rowCount()
             repo.close()
+            seed = seed_path()
+            if seed is not None and seed.is_file():  # packaged with a starting database
+                if not install_seed(Path(tmp) / "seeded.db", seed):
+                    log.error("The packaged seed database cannot be used")
+                    return 1
         chart = ChartWindow("TEST", "Test", [
             PriceRow("TEST", date(2026, 1, 1) + timedelta(days=i), 1, 2, 0.5, 1.5, 1.5, 100)
             for i in range(5)

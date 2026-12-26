@@ -12,6 +12,15 @@ datas = collect_data_files("aexapp")
 for package in ("yfinance", "certifi", "curl_cffi"):
     datas += collect_data_files(package)
 
+# Optional starting database, made with `python -m aexapp.seed build` (docs/building.md).
+# It is only packaged if the file exists; the app works without it.
+seed = root / "packaging" / "seed" / "prices.db"
+if seed.is_file():
+    datas.append((str(seed), "seed"))
+    print(f"Including the seed database {seed}")
+else:
+    print("No seed database found; the app will download its history on first start")
+
 a = Analysis(
     [str(root / "packaging" / "launch.py")],
     pathex=[str(root / "src")],
