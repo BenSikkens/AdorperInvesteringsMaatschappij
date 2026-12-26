@@ -219,6 +219,7 @@ def test_window_stays_narrow_with_every_indicator_on(qapp):
     window.setFont(font)
     window.resize(1000, 700)
     window.show()
+    window.set_advanced_open(True)  # the widest case: every control in view
     window.set_overlays(Overlays(sma=True, ema=True))
     window.band_check.setChecked(True)
     window.set_rsi(RsiSetting(True))

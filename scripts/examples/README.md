@@ -10,6 +10,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [restatement_demo.py](restatement_demo.py) | Update on a Sunday is not an error; a stock split makes the update reload that instrument's history; repeating it changes nothing (offline) | 12 |
 | [errors_demo.py](errors_demo.py) | An uncaught error and a start-up failure: the plain message box next to the stack trace in the log (offline) | 21 |
 | [overlays_demo.py](overlays_demo.py) | SMA and EMA drawn over the candlestick chart: legend, hover values, range changes, a new period; saves a picture (made-up or stored prices, offline) | 39 |
+| [advanced_indicators_demo.py](advanced_indicators_demo.py) | The chart controls folded: only SMA, EMA and "Advanced" in view, opening it, folding with RSI and MACD still on (the button names them), and the choice remembered by the next chart; optional pictures of both states (made-up prices, temporary settings file, offline) | 62 |
 | [price_context_demo.py](price_context_demo.py) | The 52-week high, low and drawdown columns: a stock at its high, one far below it, an old peak that no longer counts, a short history and a single day; the formula checked by hand and a new day changing the values; optional picture (made-up prices, offline) | 49 |
 | [export_demo.py](export_demo.py) | The CSV export: one instrument, all instruments, the lines as written, read back with semicolon and decimal comma, a missing folder, an unknown instrument; optional output file to open in a spreadsheet (made-up prices, offline) | 33 |
 | [staleness_demo.py](staleness_demo.py) | The banner when the newest price is old: a weekend is fine, 10 days old warns (also after a successful update), a failed update keeps its own message, a higher threshold in the settings silences it; optional picture (made-up data, offline) | 61 |
@@ -54,6 +55,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/staleness_demo.py
 .venv/bin/python scripts/examples/export_demo.py
 .venv/bin/python scripts/examples/price_context_demo.py
+.venv/bin/python scripts/examples/advanced_indicators_demo.py
 .venv/bin/python scripts/examples/linked_charts_demo.py
 .venv/bin/python scripts/examples/rendering_demo.py
 .venv/bin/python scripts/examples/update_dialog_demo.py
