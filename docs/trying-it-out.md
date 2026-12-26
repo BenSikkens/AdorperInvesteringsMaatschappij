@@ -399,6 +399,21 @@ The demo uses a temporary settings file (never yours) and made-up prices. It tur
 
 In the app: open a chart, tick "SMA 20" and "RSI 14", set the RSI period to 9, press "Bands..." and tick the bands, close the chart and open another (or restart the app): the same indicators are on with the same periods. Open `settings.json` in the data folder (see check 7): under `indicators` you will see `overlays` and `panels`. To see the failure message, make `settings.json` read-only (or its folder), change an indicator and read the red line under the controls; the chart still works.
 
+## 29. Installer
+
+```
+.venv/bin/python scripts/examples/installer_plan.py
+```
+
+On any system this prints what the installer is set up to do. The real checks need Windows:
+
+1. On GitHub open the latest run of the `build` workflow: the steps "Build the installer" and "Try the installer (install, upgrade, uninstall)" must be green, and the artifact `AexApp-Setup` holds `AexApp-Setup-<version>.exe`.
+2. On the target PC (or any Windows 10 PC) run that setup. No administrator prompt should appear. After it finishes there is an `AexApp` entry in the Start menu and the app starts.
+3. Start the app once (it stores data in `%APPDATA%\AexApp`), close it, run the same setup again: it upgrades in place and your stored prices and watchlist are still there.
+4. Uninstall from Settings, Apps. At the end a question asks whether to remove your stored prices; answer No and check `%APPDATA%\AexApp` still exists; install again and the history is there. Uninstall once more and answer Yes to see the folder removed.
+
+Report anything that differs; the installer has not been run on Windows yet.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.

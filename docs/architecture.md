@@ -147,6 +147,8 @@ Qt fixes its graphics backend when the `QApplication` is created, so `aexapp.app
 
 `packaging/aexapp.spec` builds the one-folder app from `packaging/launch.py`; `scripts/build.py` runs it and then `AexApp --self-check`. `.github/workflows/build.yml` does this on a Windows runner. Details in [building.md](building.md).
 
+`packaging/installer.iss` (Inno Setup) wraps `dist/AexApp/` in `dist/installer/AexApp-Setup-<version>.exe`: per-user install (no administrator), fixed `AppId` so a newer setup upgrades in place, Start menu shortcut, optional desktop shortcut. The installer never writes to the per-user data folder, and its uninstall code offers to delete `%APPDATA%\AexApp` with the answer defaulting to No (never for a silent uninstall). A test ties the script's `DataFolder` to `aexapp.paths.APP_DIR_NAME`. `scripts/build_installer.py` finds `ISCC.exe` and compiles with `/DAppVersion=<aexapp.__version__>`; `scripts/test_installer.py` installs, upgrades and uninstalls silently on Windows and checks the data survives. Both exit with 2 on other systems.
+
 ## Settings
 
 `Settings` reads `settings.json` once at start and writes it after every change, using a temporary file and an atomic replace so a crash cannot leave a half-written file. It never raises because of the file: a missing file gives the defaults; a damaged one (bad JSON, not an object, not UTF-8) is moved to `settings.json.corrupt` and logged; a failed save is logged and `set()` returns `False`. `watchlist` is `None` until the user makes a choice, which is different from an empty list (the user chose to watch nothing). The UI (task 15) reads and writes the selection only through this class.

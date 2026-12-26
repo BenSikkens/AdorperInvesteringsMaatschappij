@@ -16,6 +16,8 @@ Source: [AEX-design-decisions.md](AEX-design-decisions.md). Stories are in prior
 | 2 | Compare stocks and work with several charts | E4, E5 (incl. US-503) |
 | 3 | Resilience and wider scope | E7, E8 |
 | 4 | Technical analysis | E9 |
+| 5 | Signals and market context | E10 |
+| 6 | Accessibility and UX | E11 |
 
 ---
 
@@ -313,6 +315,173 @@ As the investor, I want my chosen indicators and their parameters to be saved, s
 - A failed save is reported in plain language; the chart still works with current values.
 - Settings use the existing `Settings` class (US-304), stored as JSON in `%APPDATA%`.
 - Depends on US-304.
+
+### US-907 Parabolic SAR overlay (S, M)
+As the investor, I want Parabolic SAR dots drawn on the price chart, so that I can see trend direction and a trailing stop-loss level.
+- A checkbox toggles Parabolic SAR dots above or below the candlesticks.
+- Dots below price indicate uptrend; dots above indicate downtrend.
+- A dot flip (trend reversal) is visually distinct.
+- Acceleration factor is configurable (default 0.02, max 0.20).
+- The SAR is computed from stored highs/lows through the indicators module.
+- Depends on US-901.
+
+### US-908 ATR volatility indicator (S, M)
+As the investor, I want an Average True Range (ATR) panel, so that I can see day-to-day volatility and set stop-loss distances.
+- A checkbox toggles an ATR sub-panel below the candlestick chart.
+- The ATR line is drawn with the current value labelled.
+- The period is configurable (default 14 days).
+- The ATR panel shares the linked time axis with the price chart.
+- The ATR is computed from stored highs/lows/closes through the indicators module.
+- Depends on US-901.
+
+### US-909 ADX trend strength indicator (C, M)
+As the investor, I want an Average Directional Index (ADX) panel, so that I can see whether a trend is strong or weak regardless of direction.
+- A checkbox toggles an ADX sub-panel below the candlestick chart.
+- The panel shows ADX, +DI and -DI lines.
+- A reference line at 25 distinguishes strong from weak trends.
+- The period is configurable (default 14 days).
+- The ADX panel shares the linked time axis with the price chart.
+- The ADX is computed from stored highs/lows/closes through the indicators module.
+- Depends on US-901.
+
+### US-910 Stochastic Oscillator panel (C, M)
+As the investor, I want a Stochastic Oscillator panel, so that I have an alternative momentum signal to RSI.
+- A checkbox toggles a Stochastic Oscillator sub-panel below the candlestick chart.
+- The panel shows %K and %D lines with reference lines at 20 (oversold) and 80 (overbought).
+- Periods are configurable (default 14, 3, 3 for %K, %D, smoothing).
+- The panel shares the linked time axis with the price chart.
+- The oscillator is computed from stored highs/lows/closes through the indicators module.
+- Depends on US-901.
+
+### US-911 On-Balance Volume panel (C, M)
+As the investor, I want an On-Balance Volume (OBV) panel, so that I can confirm price moves with volume flow.
+- A checkbox toggles an OBV sub-panel below the candlestick chart.
+- The OBV line accumulates volume on up days and subtracts on down days.
+- Divergence between OBV and price is visually apparent.
+- The panel shares the linked time axis with the price chart.
+- The OBV is computed from stored closes and volumes through the indicators module.
+- Depends on US-901.
+
+---
+
+## E10. Signals and market context
+
+### US-1001 Price context: 52-week high/low and drawdown (M, S)
+As the investor, I want to see the 52-week high, 52-week low and current drawdown from the high, so that I understand where the price stands in its yearly range.
+- The watchlist table shows 52-week high, 52-week low and drawdown % from the high.
+- Drawdown is calculated as (high - last close) / high * 100.
+- The 52-week period is based on the last 252 trading days of stored data.
+- Values update when new data is loaded.
+- The display works offline on stored data.
+
+### US-1002 MA crossover signals: Golden Cross / Death Cross (S, M)
+As the investor, I want to be alerted when the 50-day moving average crosses the 200-day moving average, so that I notice major trend changes.
+- A Golden Cross (50-day MA crosses above 200-day MA) is detected and marked on the chart.
+- A Death Cross (50-day MA crosses below 200-day MA) is detected and marked on the chart.
+- Cross points are marked with a distinct symbol or annotation on the price chart.
+- The watchlist shows a badge or icon when a recent crossover occurred (within the last N days).
+- The crossover is computed from stored closes through the indicators module.
+- Depends on US-901, US-902.
+
+### US-1003 Price levels: support, resistance, pivot points, Fibonacci (C, L)
+As the investor, I want automatic support, resistance, pivot point and Fibonacci retracement levels on the chart, so that I can see key price levels without drawing them myself.
+- Support and resistance levels are detected from recent swing highs and lows and drawn as horizontal lines.
+- Classic pivot points (PP, R1, R2, S1, S2) are calculated from the previous day's OHLC and drawn.
+- Fibonacci retracement levels (38.2%, 50%, 61.8%) can be drawn from a user-selected swing high to low.
+- Each level type can be toggled on/off independently.
+- Levels are labelled with their values on the chart.
+- Depends on US-901.
+
+### US-1004 Relative strength vs AEX (S, M)
+As the investor, I want to see a stock's performance relative to the AEX index, so that I know if it is beating or lagging the market.
+- A relative strength line (stock price / AEX price, rebased to 100) can be shown on the comparison chart.
+- The watchlist shows the stock's performance vs AEX over 1M, 3M, 1Y periods as a percentage.
+- A rising relative strength line means the stock is outperforming the AEX.
+- The calculation uses stored closes for both the stock and ^AEX.
+- The display works offline on stored data.
+
+### US-1005 Candlestick pattern recognition (C, M)
+As the investor, I want common candlestick patterns (doji, hammer, engulfing, shooting star) to be marked on the chart, so that I can spot reversal signals.
+- A checkbox toggles pattern marking on the candlestick chart.
+- At minimum, doji, hammer, hanging man, bullish engulfing and bearish engulfing are detected.
+- Detected patterns are marked with a symbol or annotation above/below the candle.
+- A tooltip or hover text names the detected pattern.
+- Pattern detection runs on stored OHLC data, no network needed.
+
+### US-1006 Opening gap detection (C, S)
+As the investor, I want opening gaps (price jumps between days) to be marked on the chart, so that I can see significant moves between sessions.
+- A checkbox toggles gap marking on the candlestick chart.
+- A gap is detected when today's open is above yesterday's high (gap up) or below yesterday's low (gap down).
+- Gaps are marked with a distinct symbol or shading on the chart.
+- The gap size in % is shown in the hover text.
+- Gap detection runs on stored OHLC data, no network needed.
+
+### US-1007 Volume analysis: volume MA and spike detection (C, S)
+As the investor, I want to see whether volume is above or below average and spot unusual volume spikes, so that I can gauge conviction behind price moves.
+- A volume moving average line (e.g. 20-day) is drawn over the volume bars.
+- Days with volume above 2x the average are highlighted as spikes.
+- The current volume vs average ratio is shown in the hover text or a label.
+- The period for the volume MA is configurable (default 20 days).
+- All calculations use stored volume data, no network needed.
+
+### US-1008 Price vs indicator divergence (C, M)
+As the investor, I want divergences between price and momentum indicators to be highlighted, so that I can spot potential reversals before they happen.
+- Bullish divergence (price makes lower low, RSI makes higher low) is detected and marked.
+- Bearish divergence (price makes higher high, RSI makes lower high) is detected and marked.
+- Divergences are marked with a distinct annotation on the chart.
+- The lookback window for divergence detection is configurable (default 20 bars).
+- Divergence detection uses stored closes and computed RSI values.
+- Depends on US-901, US-903.
+
+---
+
+## E11. Accessibility and UX
+
+### US-1101 Keyboard navigation for chart interactions (S, M)
+As a keyboard-only user, I want to zoom, pan and navigate charts without a mouse, so that I can use the app with assistive technology.
+- Chart zoom can be controlled via keyboard (e.g. arrow keys, +/- keys).
+- Chart panning can be controlled via keyboard.
+- Range buttons (1M, 6M, 1Y, etc.) are reachable and activatable via keyboard.
+- Indicator checkboxes and settings are reachable via Tab navigation.
+- A keyboard shortcut or help text documents the available keys.
+- Addresses WCAG 2.1.1.
+
+### US-1102 Indicator tooltips with plain-language explanations (M, S)
+As a non-technical user, I want plain-language explanations of what each technical indicator means, so that I understand what I am looking at.
+- Each indicator checkbox has a tooltip explaining what the indicator shows in plain language (e.g. "RSI: measures if a stock is overbought or oversold").
+- Tooltips are available on hover and via keyboard focus.
+- A help button or menu provides a short guide to all available indicators.
+- Explanations avoid jargon; technical terms are defined in plain words.
+- Addresses WCAG 3.3.2.
+
+### US-1103 Screen reader support for charts and sparklines (S, M)
+As a screen reader user, I want chart data and sparklines to be announced in text, so that I can access the same information as sighted users.
+- Sparklines expose their trend direction and percentage change as accessible text (not just a tooltip).
+- Candlestick charts expose the current hovered day's OHLC and volume as accessible text.
+- Indicator values (SMA, RSI, etc.) at the hovered position are announced.
+- Chart summary (e.g. "ASML chart, last close 712.50, up 1.2% today") is available via accessibility API.
+- Tested with at least one screen reader (NVDA on Windows or Orca on Linux).
+
+### US-1104 Focus order management across windows (S, S)
+As a keyboard user, I want a logical tab order across the main window and chart windows, so that I can navigate predictably.
+- Tab order in the main window follows a logical sequence (table, then buttons, then checkboxes).
+- Tab order in chart windows follows: chart area, then indicator controls, then range buttons.
+- Focus is visibly indicated at all times (no invisible focus).
+- Opening a chart window moves focus to it; closing returns focus to the main window.
+
+### US-1105 Data staleness warning (S, S)
+As the investor, I want a warning when stored data is more than a few days old, so that I know the prices may be out of date even when the data source is reachable.
+- If the last stored date is more than N days old (default 3, configurable), the banner shows a staleness warning.
+- The warning names the last stored date and suggests checking the internet connection.
+- The warning is distinct from the "data source unavailable" message.
+- The threshold is configurable in settings.
+
+### US-1106 Progressive disclosure for advanced indicators (C, M)
+As a non-technical user, I want advanced indicators hidden behind a toggle, so that the chart controls are not overwhelming at first.
+- Basic indicators (SMA, EMA) are visible by default.
+- Advanced indicators (RSI, MACD, Bollinger Bands, etc.) are hidden behind an "Advanced..." button or collapsible section.
+- The user's choice of which section is expanded is remembered.
+- The chart window remains usable and uncluttered with only basic indicators shown.
 
 ---
 
