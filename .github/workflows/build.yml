@@ -3,7 +3,8 @@ name: build
 # Runs on GitHub only (the repository is mirrored there from Forgejo).
 # Builds the PyInstaller one-folder app on Windows, runs its self-check and
 # keeps the folder as a downloadable artifact. PyInstaller cannot cross-compile,
-# so this must run on a Windows runner.
+# so this must run on a Windows runner. Then wraps the build in the Inno Setup installer
+# and tries it: install, upgrade over it, uninstall, checking the user's data survives.
 
 on:
   push:
@@ -33,4 +34,20 @@ jobs:
         with:
           name: AexApp-windows
           path: dist/AexApp/
+          if-no-files-found: error
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup --no-progress -y
+          }
+      - name: Build the installer
+        run: python scripts/build_installer.py
+      - name: Try the installer (install, upgrade, uninstall)
+        run: python scripts/test_installer.py
+      - name: Keep the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: AexApp-Setup
+          path: dist/installer/*.exe
           if-no-files-found: error
