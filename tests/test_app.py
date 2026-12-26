@@ -27,6 +27,8 @@ def test_main_builds_window_from_stored_data(tmp_path, monkeypatch):
 
     monkeypatch.setattr(MainWindow, "start", start_without_network)
     monkeypatch.setattr(QApplication, "exec", lambda self: 0)
+    shared = QApplication.instance() or QApplication([])  # Qt allows one per process
+    monkeypatch.setattr("PySide6.QtWidgets.QApplication", lambda argv: shared)
     monkeypatch.setattr(app_module, "configure_logging", lambda *a, **k: None)
     monkeypatch.setattr(app_module, "shutdown_logging", lambda: None)
 

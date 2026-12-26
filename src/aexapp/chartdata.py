@@ -368,12 +368,15 @@ class IndicatorSettings:
     :param bollinger: The Bollinger Bands.
     :param rsi: The RSI panel.
     :param macd: The MACD panel.
+    :param advanced_open: Whether the "Advanced" section of the controls (Bollinger Bands,
+        RSI, MACD) is expanded; the moving averages are always in view.
     """
 
     overlays: Overlays = Overlays()
     bollinger: BollingerSetting = BollingerSetting()
     rsi: RsiSetting = RsiSetting()
     macd: MacdSetting = MacdSetting()
+    advanced_open: bool = False
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -382,6 +385,7 @@ class IndicatorSettings:
         """
         o, b, r, m = self.overlays, self.bollinger, self.rsi, self.macd
         return {
+            "advanced_open": self.advanced_open,
             "overlays": {
                 "sma": {"on": o.sma, "period": o.sma_period},
                 "ema": {"on": o.ema, "period": o.ema_period},
@@ -421,6 +425,7 @@ class IndicatorSettings:
                 _flag(macd, "on"), _number(macd, "fast", int, indicators.MACD_FAST),
                 _number(macd, "slow", int, indicators.MACD_SLOW),
                 _number(macd, "signal", int, indicators.MACD_SIGNAL)),
+            _flag(data if isinstance(data, dict) else {}, "advanced_open"),
         )
 
 

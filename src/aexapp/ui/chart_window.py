@@ -185,6 +185,8 @@ class ChartWindow(QWidget):
         self._band_items: list[object] = []
         #: The MACD panel choice (off until the user turns it on).
         self.macd = MacdSetting()
+        #: Whether the "Advanced" controls (Bollinger Bands, RSI, MACD) are expanded.
+        self.advanced_open = False
         self._macd_lines: dict[str, np.ndarray] = {}
         self._bar_index = 0
         self._store = indicator_store
@@ -196,10 +198,26 @@ class ChartWindow(QWidget):
         layout = QVBoxLayout(self)
         top = QHBoxLayout()
         top.addWidget(self.readout, 1)
-        # Two extra rows (overlays on the price chart, panels below it). They wrap when the
-        # window is narrow, so a wide font (as on Windows) can never force the window wider.
+        # The basic row (moving averages and the "Advanced" button) is always in view; the
+        # advanced rows (bands over the price chart, panels below it) can be folded away.
+        # Rows wrap when the window is narrow, so a wide font (as on Windows) can never
+        # force the window wider.
         indicators = FlowLayout()
+        bands_row = FlowLayout()
         panels = FlowLayout()
+        self.advanced_button = QPushButton()
+        self.advanced_button.setCheckable(True)
+        self.advanced_button.setToolTip(
+            "Show or hide the more advanced indicators: Bollinger Bands, RSI and MACD. "
+            "Ones that are switched on keep working while hidden."
+        )
+        self.advanced_button.toggled.connect(self.set_advanced_open)
+        #: Holds the advanced rows; hidden until the user opens "Advanced".
+        self.advanced_box = QWidget()
+        advanced_layout = QVBoxLayout(self.advanced_box)
+        advanced_layout.setContentsMargins(0, 0, 0, 0)
+        advanced_layout.addLayout(bands_row)
+        advanced_layout.addLayout(panels)
         self.sma_check = QCheckBox()
         self.ema_check = QCheckBox()
         self.sma_check.toggled.connect(lambda on: self._toggle_overlay(sma=on))
@@ -225,13 +243,15 @@ class ChartWindow(QWidget):
         self.macd_button.clicked.connect(self.edit_macd)
         # Each group stays together when a row wraps.
         indicators.addWidget(_group(self.sma_check, self.ema_check, self.overlay_button))
-        indicators.addWidget(_group(self.band_check, self.band_button))
+        indicators.addWidget(self.advanced_button)
+        bands_row.addWidget(_group(self.band_check, self.band_button))
         panels.addWidget(_group(self.rsi_check, self.rsi_period))
         panels.addWidget(_group(self.macd_check, self.macd_button))
         self._sync_overlay_controls()
         self._sync_rsi_controls()
         self._sync_band_controls()
         self._sync_macd_controls()
+        self._sync_advanced_button()
         group = QButtonGroup(self)
         group.setExclusive(True)
         for label in RANGES:
@@ -249,7 +269,7 @@ class ChartWindow(QWidget):
         self._group = group
         layout.addLayout(top)
         layout.addLayout(indicators)
-        layout.addLayout(panels)
+        layout.addWidget(self.advanced_box)
         layout.addWidget(self.save_notice)
         if not len(self.bars):
             self.readout.setText(f"No data stored for {symbol}.")
@@ -331,7 +351,8 @@ class ChartWindow(QWidget):
     @property
     def indicator_settings(self) -> IndicatorSettings:
         """Every indicator choice currently made in this window."""
-        return IndicatorSettings(self.overlays, self.bollinger, self.rsi, self.macd)
+        return IndicatorSettings(
+            self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open)
 
     def _restore_indicators(self) -> None:
         """Apply the saved indicator choice without saving it again."""
@@ -348,6 +369,7 @@ class ChartWindow(QWidget):
             self.set_bollinger(saved.bollinger)
             self.set_rsi(saved.rsi)
             self.set_macd(saved.macd)
+            self.set_advanced_open(saved.advanced_open)
         finally:
             self._restoring = False
 
@@ -534,6 +556,46 @@ class ChartWindow(QWidget):
         self.macd_check.setText(self.macd.label)
         self.macd_check.setChecked(self.macd.on)
         self.macd_check.blockSignals(False)
+        self._sync_advanced_button()
+
+    def set_advanced_open(self, open_: bool) -> None:
+        """Expand or fold the advanced indicator controls and remember the choice.
+
+        Folding only hides the controls; an indicator that is switched on stays drawn.
+
+        :param open_: ``True`` to show the Bollinger Bands, RSI and MACD controls.
+        """
+        self.advanced_open = bool(open_)
+        self._sync_advanced_button()
+        self._persist()
+
+    def active_advanced(self) -> list[str]:
+        """Return the names of the advanced indicators that are switched on."""
+        names = []
+        if self.bollinger.on:
+            names.append("Bands")
+        if self.rsi.on:
+            names.append("RSI")
+        if self.macd.on:
+            names.append("MACD")
+        return names
+
+    def _sync_advanced_button(self) -> None:
+        """Show the advanced section as open or folded, naming what is on while it is folded.
+
+        The arrow and the words carry the state, not just the look of the button. While the
+        section is folded the button lists the indicators that are on, so nothing is
+        drawn without a trace of why.
+        """
+        active = self.active_advanced()
+        note = f" ({', '.join(active)} on)" if active and not self.advanced_open else ""
+        self.advanced_button.blockSignals(True)
+        self.advanced_button.setChecked(self.advanced_open)
+        self.advanced_button.blockSignals(False)
+        self.advanced_button.setText(
+            f"Advanced{note} {'▾' if self.advanced_open else '▸'}"
+        )
+        self.advanced_box.setVisible(self.advanced_open)
 
     def _sync_band_controls(self) -> None:
         """Make the Bollinger checkbox show :attr:`bollinger` without firing handlers."""
@@ -541,6 +603,7 @@ class ChartWindow(QWidget):
         self.band_check.setText(self.bollinger.label)
         self.band_check.setChecked(self.bollinger.on)
         self.band_check.blockSignals(False)
+        self._sync_advanced_button()
 
     def _update_legend(self) -> None:
         """Show the legend only when some line has a name in it."""
@@ -555,6 +618,7 @@ class ChartWindow(QWidget):
         self.rsi_period.setValue(self.rsi.period)
         for widget in (self.rsi_check, self.rsi_period):
             widget.blockSignals(False)
+        self._sync_advanced_button()
 
     def edit_overlays(self) -> None:
         """Open the dialog for the moving average choice and apply it."""

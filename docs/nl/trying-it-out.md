@@ -371,7 +371,7 @@ In de app dubbelklik een aandeel om zijn kaart te openen. Vink "SMA 20" aan: een
 .venv/bin/python scripts/examples/rsi_demo.py ASML.AS rsi.png
 ```
 
-In de app dubbelklik een aandeel en vink "RSI 14" aan: een paneel verschijnt onder het volume met een paarse lijn tussen 0 en 100 en gestreepte geleiders op 30 (oversold) en 70 (overbought). Hover: de bovenste regel eindigt met `RSI 14 ...`. Druk 1M of zoom met de muis: het RSI-paneel zoemt mee met de prijskaart (en met andere open kaarten wanneer "Link time axes" aan staat). Wijzig het getal naast het selectievakje (2 tot 100): de selectievakje tekst en de lijn veranderen. Vink het uit: het paneel gaat weg en de datums bewegen terug onder het volume. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo werkt zonder een display en schrijft `rsi.png`.
+In de app dubbelklik een aandeel, druk "Advanced" en vink "RSI 14" aan: een paneel verschijnt onder het volume met een paarse lijn tussen 0 en 100 en gestreepte geleiders op 30 (oversold) en 70 (overbought). Hover: de bovenste regel eindigt met `RSI 14 ...`. Druk 1M of zoom met de muis: het RSI-paneel zoemt mee met de prijskaart (en met andere open kaarten wanneer "Link time axes" aan staat). Wijzig het getal naast het selectievakje (2 tot 100): de selectievakje tekst en de lijn veranderen. Vink het uit: het paneel gaat weg en de datums bewegen terug onder het volume. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo werkt zonder een display en schrijft `rsi.png`.
 
 ## 26. Bollinger Bands
 
@@ -379,7 +379,7 @@ In de app dubbelklik een aandeel en vink "RSI 14" aan: een paneel verschijnt ond
 .venv/bin/python scripts/examples/bollinger_demo.py ASML.AS bollinger.png
 ```
 
-In de app dubbelklik een aandeel en vink "Bollinger 20, 2" aan: drie blauwgroene lijnen verschijnen over de candles (gestippeld boven en onder, doorgetrokken midden) met een licht gearceerd gebied ertussen, en de legenda noemt ze. Hover: de bovenste regel voegt `BB upper / middle / lower` toe. Druk 1M, Max of zoom: de bands blijven en het gearceerde gebied dekt de hele historie. Druk "Bands..." om de periode te wijzigen (10, 20, 50, ... of typ je eigen) en de standaardafwijkingen (0.5 tot 5): de selectievakje tekst en legenda veranderen. Cancel verandert niets. Met het RSI-paneel uit vullen de plots het venster zonder lege strip onderaan. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo schrijft `bollinger.png`.
+In de app dubbelklik een aandeel, druk "Advanced" en vink "Bollinger 20, 2" aan: drie blauwgroene lijnen verschijnen over de candles (gestippeld boven en onder, doorgetrokken midden) met een licht gearceerd gebied ertussen, en de legenda noemt ze. Hover: de bovenste regel voegt `BB upper / middle / lower` toe. Druk 1M, Max of zoom: de bands blijven en het gearceerde gebied dekt de hele historie. Druk "Bands..." om de periode te wijzigen (10, 20, 50, ... of typ je eigen) en de standaardafwijkingen (0.5 tot 5): de selectievakje tekst en legenda veranderen. Cancel verandert niets. Met het RSI-paneel uit vullen de plots het venster zonder lege strip onderaan. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo schrijft `bollinger.png`.
 
 ## 27. MACD-paneel
 
@@ -387,7 +387,7 @@ In de app dubbelklik een aandeel en vink "Bollinger 20, 2" aan: drie blauwgroene
 .venv/bin/python scripts/examples/macd_demo.py ASML.AS macd.png
 ```
 
-In de app dubbelklik een aandeel. De indicator tick boxes staan op twee rijen onder de hover regel (overlays, dan RSI en MACD; ze breken over meer regels af als het venster smal is). Vink "MACD 12/26/9" aan: een paneel verschijnt onderaan met een histogram (groen boven nul, rood eronder), een doorblauwe MACD lijn, een gestreepte oranje signaallijn en een legenda; de datums bewegen eronder. Hover: de bovenste regel eindigt met `MACD ... Signal ... Hist ...`. Zoom of druk 1M: alle panelen bewegen samen. Vink RSI ook aan: de datums blijven onder het MACD-paneel; vink MACD uit en ze bewegen naar het RSI-paneel. Druk "MACD..." om de perioden te wijzigen (een snelle waarde boven de langzame wordt omgewisseld). Het venster blijft smal zelfs met elke indicator aan. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo schrijft `macd.png`.
+In de app dubbelklik een aandeel. De voortschrijdende gemiddelden en de knop "Advanced" staan op de rij onder de hover regel; Bollinger Bands, RSI en MACD zitten achter "Advanced" (check 35), in twee rijen meer die over meer regels afbreken als het venster smal is. Druk "Advanced" en vink "MACD 12/26/9" aan: een paneel verschijnt onderaan met een histogram (groen boven nul, rood eronder), een doorblauwe MACD lijn, een gestreepte oranje signaallijn en een legenda; de datums bewegen eronder. Hover: de bovenste regel eindigt met `MACD ... Signal ... Hist ...`. Zoom of druk 1M: alle panelen bewegen samen. Vink RSI ook aan: de datums blijven onder het MACD-paneel; vink MACD uit en ze bewegen naar het RSI-paneel. Druk "MACD..." om de perioden te wijzigen (een snelle waarde boven de langzame wordt omgewisseld). Het venster blijft smal zelfs met elke indicator aan. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo schrijft `macd.png`.
 
 ## 28. Opgeslagen indicatorkeuzes
 
@@ -397,7 +397,7 @@ In de app dubbelklik een aandeel. De indicator tick boxes staan op twee rijen on
 
 De demo gebruikt een tijdelijk settings bestand (nooit het jouwe) en verzonnen prijzen. Hij zet indicators aan, print de opgeslagen JSON (`overlays` en `panels`), opent een tweede kaart die met dezelfde keuze komt, toont dat een hand-geëditte slechte waarde terugvalt op zijn default, dat een beschadigd bestand de defaults geeft en bewaard wordt als `settings.json.corrupt`, en dat een bestand dat niet kan worden geschreven een simpel bericht geeft terwijl de kaart doorwerkt.
 
-In de app: open een kaart, vink "SMA 20" en "RSI 14" aan, zet de RSI periode op 9, druk "Bands..." en vink de bands aan, sluit de kaart en open een andere (of herstart de app): dezelfde indicators staan aan met dezelfde perioden. Open `settings.json` in de datafolder (zie check 7): onder `indicators` zie je `overlays` en `panels`. Om het faalbericht te zien, maak `settings.json` read-only (of zijn folder), wijzig een indicator en lees de rode regel onder de besturing; de kaart werkt nog steeds.
+In de app: open een kaart, vink "SMA 20" aan, druk "Advanced", vink "RSI 14" aan, zet de RSI periode op 9, druk "Bands..." en vink de bands aan, sluit de kaart en open een andere (of herstart de app): dezelfde indicators staan aan met dezelfde perioden. Open `settings.json` in de datafolder (zie check 7): onder `indicators` zie je `overlays`, `panels` en `advanced_open`. Om het faalbericht te zien, maak `settings.json` read-only (of zijn folder), wijzig een indicator en lees de rode regel onder de besturing; de kaart werkt nog steeds.
 
 ## 29. Installatieprogramma
 
@@ -489,6 +489,21 @@ In de app (`python -m aexapp`), met de echte data:
 4. Zet het netwerk uit en start opnieuw: de waarden zijn er nog, ze komen uit opgeslagen prijzen.
 
 Het bereik gebruikt slotkoersen, dus het kan een beetje afwijken van een site die intradag hoogste en laagste koersen toont.
+
+## 35. Geavanceerde indicators weggevouwen
+
+```
+.venv/bin/python scripts/examples/advanced_indicators_demo.py pictures
+```
+
+Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij opent een kaart zoals een nieuwe gebruiker hem ziet (alleen SMA, EMA en de knop `Advanced ▸` in beeld), opent "Advanced", zet RSI en MACD aan, vouwt hem weer weg (`Advanced (RSI, MACD on) ▸`; beide panelen blijven getekend), en opent een tweede kaart uit hetzelfde instellingenbestand: die komt weggevouwen op, en nadat de sectie open was gelaten, uitgeklapt. `pictures/open.png` en `pictures/folded.png` tonen beide toestanden (maak de folder eerst aan, of laat het argument weg).
+
+In de app, dubbelklik een aandeel:
+
+1. Boven de kaart staan alleen "SMA 20", "EMA 50", "Moving averages..." en "Advanced ▸"; de kaart heeft meer ruimte.
+2. Druk "Advanced": "Bollinger 20, 2" met "Bands...", "RSI 14" met zijn periode en "MACD 12/26/9" met "MACD..." verschijnen, en de pijl wordt ▾. De knop werkt ook met het toetsenbord (Tab ernaartoe, dan Spatie).
+3. Vink "RSI 14" aan en vouw "Advanced" weer weg: het RSI-paneel blijft, en de knop zegt `Advanced (RSI on) ▸`, zodat een verborgen indicator nooit een raadsel is.
+4. Laat hem open, sluit de kaart en open een andere (of herstart de app): hij komt open op. Vouw hem weg, en hij komt weggevouwen op.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 
