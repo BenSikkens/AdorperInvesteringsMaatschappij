@@ -168,6 +168,78 @@ def describe_overlays(lines: dict[str, np.ndarray], i: int) -> str:
     return ("  " + "  ".join(parts)) if parts else ""
 
 
+#: Shortest and longest period of the volume average the chart accepts.
+VOLUME_MIN_PERIOD = 2
+VOLUME_MAX_PERIOD = 100
+#: A day is a volume spike when its volume is more than this many times the average.
+SPIKE_FACTOR = 2.0
+
+
+@dataclass(frozen=True)
+class VolumeSetting:
+    """The period of the volume average drawn over the volume bars.
+
+    :param period: Look-back in trading days; kept within 2..100.
+    """
+
+    period: int = indicators.VOLUME_PERIOD
+
+    def __post_init__(self) -> None:
+        """Keep the period in the accepted range, so a bad value can never reach the maths."""
+        object.__setattr__(
+            self, "period", min(VOLUME_MAX_PERIOD, max(VOLUME_MIN_PERIOD, int(self.period))))
+
+    @property
+    def label(self) -> str:
+        """Name of the average, for example ``"Volume avg 20"``."""
+        return f"Volume avg {self.period}"
+
+
+def volume_average(bars: Bars, period: int) -> np.ndarray:
+    """Compute the moving average of the traded volume over the whole history.
+
+    :param bars: The instrument's history.
+    :param period: Window length in trading days; the day itself is part of its window.
+    :returns: One value per bar; ``nan`` during warm-up. All ``nan`` when the instrument
+        has no volume (an index).
+    """
+    if not len(bars):
+        return np.array([], dtype=float)
+    if not bars.has_volume:
+        return np.full(len(bars), np.nan)
+    return _to_array(indicators.sma(bars.volume.tolist(), period))
+
+
+def volume_spikes(bars: Bars, average: np.ndarray) -> np.ndarray:
+    """Find the days whose volume is more than :data:`SPIKE_FACTOR` times the average.
+
+    :param bars: The instrument's history.
+    :param average: Output of :func:`volume_average`.
+    :returns: One boolean per bar; ``False`` where there is no average yet.
+    """
+    if not len(bars):
+        return np.array([], dtype=bool)
+    with np.errstate(invalid="ignore"):
+        return (average > 0) & (bars.volume > SPIKE_FACTOR * average)
+
+
+def describe_volume(bars: Bars, average: np.ndarray, i: int) -> str:
+    """Return the volume against its average for bar ``i``, for the hover text.
+
+    :param bars: The instrument's history.
+    :param average: Output of :func:`volume_average`.
+    :param i: Bar index.
+    :returns: Text to append to the volume in the hover line, for example
+        ``" (1.8x avg)"`` or ``" (2.6x avg, SPIKE)"`` (the word carries the highlight, not
+        only the colour); empty when there is no average for that day.
+    """
+    if not len(average) or np.isnan(average[i]) or average[i] <= 0:
+        return ""
+    ratio = bars.volume[i] / average[i]
+    spike = ", SPIKE" if ratio > SPIKE_FACTOR else ""
+    return f" ({ratio:.1f}x avg{spike})"
+
+
 #: Shortest and longest RSI period the chart accepts.
 RSI_MIN_PERIOD = 2
 RSI_MAX_PERIOD = 100
@@ -370,6 +442,7 @@ class IndicatorSettings:
     :param macd: The MACD panel.
     :param advanced_open: Whether the "Advanced" section of the controls (Bollinger Bands,
         RSI, MACD) is expanded; the moving averages are always in view.
+    :param volume: The period of the volume average over the volume bars.
     """
 
     overlays: Overlays = Overlays()
@@ -377,6 +450,7 @@ class IndicatorSettings:
     rsi: RsiSetting = RsiSetting()
     macd: MacdSetting = MacdSetting()
     advanced_open: bool = False
+    volume: VolumeSetting = VolumeSetting()
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -394,6 +468,7 @@ class IndicatorSettings:
             "panels": {
                 "rsi": {"on": r.on, "period": r.period},
                 "macd": {"on": m.on, "fast": m.fast, "slow": m.slow, "signal": m.signal},
+                "volume": {"period": self.volume.period},
             },
         }
 
@@ -413,6 +488,7 @@ class IndicatorSettings:
         sma, ema = _section(overlays, "sma"), _section(overlays, "ema")
         band, rsi = _section(overlays, "bollinger"), _section(panels, "rsi")
         macd = _section(panels, "macd")
+        volume = _section(panels, "volume")
         return cls(
             Overlays(
                 _flag(sma, "on"), _number(sma, "period", int, indicators.SMA_PERIOD),
@@ -426,6 +502,7 @@ class IndicatorSettings:
                 _number(macd, "slow", int, indicators.MACD_SLOW),
                 _number(macd, "signal", int, indicators.MACD_SIGNAL)),
             _flag(data if isinstance(data, dict) else {}, "advanced_open"),
+            VolumeSetting(_number(volume, "period", int, indicators.VOLUME_PERIOD)),
         )
 
 

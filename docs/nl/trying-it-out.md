@@ -537,6 +537,22 @@ In de app (`python -m aexapp`), met de echte data:
 5. Klik 1M ... Max met het paneel aan: de lijnen starten opnieuw op 100. Het eind van elke lijn komt overeen met het cijfer in de tabel voor dezelfde periode.
 6. Zet het netwerk uit en start opnieuw: alles is er nog.
 
+## 38. Volume-gemiddelde en pieken
+
+```
+.venv/bin/python scripts/examples/volume_demo.py volume.png
+```
+
+Offline, verzonnen prijzen. Een aandeel verhandelt ongeveer 1.000 aandelen per dag met één piek (4.500), één drukke dag onder tweemaal het gemiddelde en één rustige dag. Hij print de hovertekst van die dagen (`Vol 4,500 (3.8x avg, SPIKE)`), controleert het 20-daagse gemiddelde met de hand (`1180.0`), zet de periode op 5 dagen en laat het gemiddelde meebewegen, en laat zien dat een index zonder volume geen gemiddelde heeft. De afbeelding is `volume.png`.
+
+In de app, dubbelklik een aandeel:
+
+1. Het volumepaneel heeft een zwarte lijn, "Volume avg 20", over de balken. Boven de kaart toont het vak "Volume average" 20.
+2. Balken van dagen met meer dan tweemaal het gemiddelde zijn oranje. Beweeg de muis erover: de regel boven de kaart zegt `Vol 4,500 (3.8x avg, SPIKE)`. Op een gewone dag staat bijvoorbeeld `(1.0x avg)` zonder het woord.
+3. Zet het vak op 5: de lijn volgt het volume nauwer en de pieken veranderen. Sluit de kaart en open een andere: het vak zegt nog steeds 5.
+4. Laat de muis op het vak rusten: een tooltip legt het gemiddelde en de pieken in gewone woorden uit. De "Indicator guide..." heeft een onderdeel "Volume average".
+5. Open de AEX: die heeft geen volume, dus er is geen lijn en het vak is grijs.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.
