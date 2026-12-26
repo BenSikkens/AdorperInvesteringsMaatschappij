@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from aexapp.datasource import YahooDataSource
+from aexapp.export import export_prices
 from aexapp.instruments import load_instruments
 from aexapp.logsetup import configure_logging, shutdown_logging
 from aexapp.paths import default_db_path, default_settings_path
@@ -70,7 +71,12 @@ def _build_window(repo: PriceRepository, settings: Settings):
     """
     from aexapp.chartdata import IndicatorSettings
     from aexapp.ui.chart_window import IndicatorStore
-    from aexapp.ui.main_window import MainWindow, RenderingChoice, WatchlistChoice
+    from aexapp.ui.main_window import (
+        ExportChoice,
+        MainWindow,
+        RenderingChoice,
+        WatchlistChoice,
+    )
 
     instruments = load_instruments()
     repo.upsert_instruments(instruments)
@@ -79,6 +85,9 @@ def _build_window(repo: PriceRepository, settings: Settings):
         load_entries=lambda: build_watchlist(repo, settings.watchlist),
         update_task=lambda progress, cancel: refresh(
             source, repo, instruments, progress=progress, cancel=cancel
+        ),
+        export_choice=ExportChoice(
+            export=lambda path, symbols: export_prices(repo, path, symbols)
         ),
         show_welcome=True,
         stale_after_days=lambda: settings.stale_after_days,

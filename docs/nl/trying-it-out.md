@@ -458,6 +458,21 @@ Offline, verzonnen data, een tijdelijk instellingenbestand. Hij doet alsof het m
 
 Echt: stop de app, zet `"stale_after_days": 0` in `settings.json` (het bestand uit check 12) en start hem met het netwerk uit. De banner waarschuwt nu voor alles wat ouder is dan vandaag. Haal de regel weg om terug te gaan naar 3 dagen.
 
+## 33. CSV-export
+
+```
+.venv/bin/python scripts/examples/export_demo.py export.csv
+```
+
+Offline, verzonnen prijzen, een tijdelijke database. Hij exporteert één instrument en daarna alle (bewaard als `export.csv`), print de eerste regels zoals geschreven (`ASML.AS;2026-12-21;200;202,5;198,5;200,35;200,35;1000000`), leest het bestand terug met een puntkomma en decimale komma om te laten zien dat er niets verloren gaat, en toont dat een ontbrekende map een fout geeft en een onbekend instrument geen bestand.
+
+In de app: druk op "Export CSV..." onder de tabel.
+
+1. Kies "All instruments" en "Choose file...". Accepteer de voorgestelde naam, `aex-prices-<datum>.csv` in je thuismap. Onder de tabel zegt de app `Exported <n> rows to <path>`.
+2. Open het bestand in Excel of LibreOffice (dubbelklikken is genoeg): één kolom per veld, prijzen als getallen met een decimale komma, datums als `2026-12-21`.
+3. Selecteer twee rijen in de tabel (Ctrl-klik) en exporteer opnieuw: nu is "Only the selected rows (2)" beschikbaar, en het bestand bevat alleen die.
+4. Kies een map waarin je niet kunt schrijven: de regel onder de tabel zegt dat het bestand niet geschreven kon worden en dat je een andere map moet kiezen. Zet gerust eerst het netwerk uit: de export werkt nog steeds.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.
