@@ -24,6 +24,7 @@ Output/
 *.log
 
 # Editor and OS
+.claude/
 .vscode/
 .idea/
 .DS_Store
