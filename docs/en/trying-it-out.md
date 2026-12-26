@@ -266,7 +266,7 @@ The first lists every instrument with its number of rows and first and last day,
 .venv/bin/python scripts/examples/watchlist_demo.py watchlist.png
 ```
 
-The first opens the app: the table appears at once with whatever is stored (empty on a first run, with "No data stored yet."), a progress bar runs the update, and afterwards the table shows ▲ / ▼ changes, with "Data as of <date>" underneath. Click a column header to sort; empty cells stay at the bottom. Switch off the network and start again: the stored rows stay visible and a banner says "Data source unavailable". Each row has a small trend line of the last three months; hover over it to read the change in words, and click the "Trend" header to sort by that change. The second command prints the table (with a 3-month trend column) and saves a picture of the window without needing a display. The first start downloads the full history of all instruments (about 15 seconds).
+The first opens the app: the table appears at once with whatever is stored (empty on a first run: see check 31), a progress bar runs the update, and afterwards the table shows ▲ / ▼ changes, with "Data as of <date>" underneath. Click a column header to sort; empty cells stay at the bottom. Switch off the network and start again: the stored rows stay visible and a banner says "Data source unavailable". Each row has a small trend line of the last three months; hover over it to read the change in words, and click the "Trend" header to sort by that change. The second command prints the table (with a 3-month trend column) and saves a picture of the window without needing a display. The first start downloads the full history of all instruments (about 15 seconds).
 
 ## 14b. Weekends, holidays and corrections
 
@@ -428,6 +428,25 @@ Offline, temporary folders only: it shows a first start (no database: the seed i
 ```
 
 On the target PC (with an installer built after `python -m aexapp.seed build`): install with no `%APPDATA%\AexApp` folder, start the app: the watchlist and charts show data at once, then the update bar adds the latest days. Uninstall keeping your data, install again: nothing is replaced.
+
+## 31. First start
+
+```
+.venv/bin/python scripts/examples/first_run_demo.py welcome.png
+```
+
+Offline, made-up prices, a temporary database. It starts the main window as the app does on a first start and plays out three visits: the welcome screen (saved as `welcome.png`) answered with "Not now", so nothing is downloaded and the window says `Press "Update now" to download the history`; "Update now" with a stop after two instruments, which keeps the two and shows `Download stopped after 2 instruments ...`; and "Update now" again, which loads the other two. It ends with `Result: all instruments loaded`.
+
+For real, run the app on an empty data folder (it uses the per-user data folder; to try it without touching yours, set `XDG_DATA_HOME` to an empty folder on Linux, or `APPDATA` on Windows):
+
+```
+XDG_DATA_HOME=/tmp/empty-aex .venv/bin/python -m aexapp
+```
+
+1. A welcome screen explains the app. Press "Not now": the table lists the instruments without prices and the line under it tells you to press "Update now".
+2. Press "Update now": a window shows "Downloading <symbol> (k of n)" and a bar that fills per instrument.
+3. Press Cancel part-way. After the instrument in progress the window returns, with a yellow banner `Download stopped after n instruments ...` and the loaded rows filled in.
+4. Press "Update now" again (or close and start the app): only the missing instruments are fetched, the banner disappears and every row has prices.
 
 ## Known behaviours to be aware of
 

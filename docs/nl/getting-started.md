@@ -56,7 +56,7 @@ Verwacht: `All checks passed!`
 .venv/bin/python -m aexapp
 ```
 
-Het watchlist-venster opent met wat is opgeslagen (leeg bij een eerste start) en werkt op de achtergrond bij; de eerste start downloadt de hele historie. Dubbelklik op een rij voor de kaart. Je database, log en instellingen staan in de per-gebruiker datafolder (zie [trying-it-out.md](trying-it-out.md), check 7), nooit in de projectmap. `--software-rendering` is voor oude grafische drivers. Zie [trying-it-out.md](trying-it-out.md) voor waar je naar kunt kijken.
+Het watchlist-venster opent met wat is opgeslagen en werkt op de achtergrond bij. Met niets opgeslagen (een eerste start vanuit de broncode) legt een welkomstscherm uit wat er gebeurt en biedt het aan de hele historie te downloaden, met een voortgangsbalk en een Annuleer-knop; "Update now" gaat verder met een gestopte download. Dubbelklik op een rij voor de kaart. Je database, log en instellingen staan in de per-gebruiker datafolder (zie [trying-it-out.md](trying-it-out.md), check 7), nooit in de projectmap. `--software-rendering` is voor oude grafische drivers. Zie [trying-it-out.md](trying-it-out.md) voor waar je naar kunt kijken.
 
 ## Lees de API-documentatie
 

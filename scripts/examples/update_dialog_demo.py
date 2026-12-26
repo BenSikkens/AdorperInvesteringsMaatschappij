@@ -40,7 +40,7 @@ def main(db_path: Path) -> int:
     repo = PriceRepository.at_path(db_path)
     source = YahooDataSource()
 
-    def task(progress):
+    def task(progress, cancel):
         return update_history(source, repo, INSTRUMENTS, progress=progress, pause=1.0)
 
     dialog = UpdateProgressDialog(task)

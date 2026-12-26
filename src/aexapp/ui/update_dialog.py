@@ -8,6 +8,7 @@ the database or the data provider; it is given a callable that does the work.
 from __future__ import annotations
 
 import logging
+import threading
 from collections.abc import Callable
 
 from PySide6.QtCore import QThread, Signal
@@ -16,8 +17,9 @@ from PySide6.QtWidgets import QProgressDialog, QWidget
 log = logging.getLogger(__name__)
 
 #: The work to run: called with a ``progress(done, total, symbol, result)``
-#: callback (see :data:`aexapp.history.ProgressCallback`), returns a report.
-UpdateTask = Callable[[Callable[..., None]], object]
+#: callback (see :data:`aexapp.history.ProgressCallback`) and a ``cancel()``
+#: function that returns ``True`` once the user asked to stop. Returns a report.
+UpdateTask = Callable[[Callable[..., None], Callable[[], bool]], object]
 
 
 class UpdateWorker(QThread):
@@ -38,13 +40,19 @@ class UpdateWorker(QThread):
         """Store the task."""
         super().__init__(parent)
         self._task = task
+        self._cancel = threading.Event()
+
+    def request_cancel(self) -> None:
+        """Ask the task to stop at its next check (safe to call from the UI thread)."""
+        self._cancel.set()
 
     def run(self) -> None:
         """Execute the task and emit the outcome (called by Qt in the new thread)."""
         try:
-            report = self._task(lambda done, total, symbol, result: self.progressed.emit(
-                done, total, symbol
-            ))
+            report = self._task(
+                lambda done, total, symbol, result: self.progressed.emit(done, total, symbol),
+                self._cancel.is_set,
+            )
         except Exception as exc:  # noqa: BLE001 - logged, never silent
             log.exception("Background update crashed")
             self.crashed.emit(f"{type(exc).__name__}: {exc}")
@@ -57,18 +65,27 @@ class UpdateProgressDialog(QProgressDialog):
 
     After :meth:`start`, the bar advances per instrument and the dialog closes
     itself when the update ends. Read :attr:`report` or :attr:`error` afterwards.
+    The Cancel button stops the update after the instrument in progress; what was
+    stored so far stays.
 
     :param task: The work to run, see :data:`UpdateTask`.
     :param parent: Optional Qt parent.
+    :param initial: Whether this is the first download of all history, which
+        changes the wording ("Downloading" instead of "Updating").
     """
 
     #: Emitted once, when the update has ended (successfully or not).
     finished_update = Signal()
 
-    def __init__(self, task: UpdateTask, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, task: UpdateTask, parent: QWidget | None = None, *, initial: bool = False
+    ) -> None:
         """Create the dialog and its worker without starting it."""
-        super().__init__("Updating prices...", None, 0, 0, parent)
-        self.setWindowTitle("Update")
+        self._verb = "Downloading" if initial else "Updating"
+        super().__init__(
+            "Downloading history..." if initial else "Updating prices...", "Cancel", 0, 0, parent
+        )
+        self.setWindowTitle("Download" if initial else "Update")
         self.setMinimumDuration(0)
         self.setAutoClose(False)
         self.setAutoReset(False)
@@ -78,7 +95,9 @@ class UpdateProgressDialog(QProgressDialog):
         self.report: object | None = None
         #: Error message if the task crashed, otherwise ``None``.
         self.error: str | None = None
+        self._stopping = False
         self._worker = UpdateWorker(task, self)
+        self.canceled.connect(self._on_cancel)
         self._worker.progressed.connect(self._on_progress)
         self._worker.succeeded.connect(self._on_success)
         self._worker.crashed.connect(self._on_crash)
@@ -93,12 +112,19 @@ class UpdateProgressDialog(QProgressDialog):
         """Block until the worker thread has ended (used by tests and on exit)."""
         self._worker.wait()
 
+    def _on_cancel(self) -> None:
+        """Tell the worker to stop after the instrument in progress."""
+        self._stopping = True
+        self._worker.request_cancel()
+
     def _on_progress(self, done: int, total: int, symbol: str) -> None:
         """Move the bar and name the instrument being processed."""
         self.done = done
+        if self._stopping:
+            return
         self.setMaximum(total)
         self.setValue(done)
-        self.setLabelText(f"Updating {symbol}  ({min(done + 1, total)} of {total})")
+        self.setLabelText(f"{self._verb} {symbol}  ({min(done + 1, total)} of {total})")
 
     def _on_success(self, report: object) -> None:
         """Keep the finished report."""

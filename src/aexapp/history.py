@@ -82,9 +82,12 @@ class LoadReport:
     """Summary of a whole load.
 
     :param results: One result per instrument, in the order they were loaded.
+    :param cancelled: Whether the load was stopped on request; the instruments
+        after the stop have no result.
     """
 
     results: tuple[InstrumentResult, ...]
+    cancelled: bool = False
 
     @property
     def succeeded(self) -> list[InstrumentResult]:
@@ -129,6 +132,7 @@ def load_history(
     pause: float = DEFAULT_PAUSE_SECONDS,
     sleep: Callable[[float], None] = time.sleep,
     give_up_after: int | None = None,
+    cancel: Callable[[], bool] | None = None,
 ) -> LoadReport:
     """Download and store the full history of each instrument.
 
@@ -147,10 +151,13 @@ def load_history(
         ``SourceUnavailableError`` results in a row; the remaining instruments
         are reported as skipped. ``None`` always tries every instrument.
     :param sleep: Function used to wait; tests pass a stub.
+    :param cancel: Asked before each instrument; when it returns ``True`` the load
+        stops there. What was stored stays, and the report says ``cancelled``.
     :returns: A :class:`LoadReport` listing successes and failures.
     """
     return _run(
-        source, repo, instruments, lambda last: start, end, progress, pause, sleep, give_up_after
+        source, repo, instruments, lambda last: start, end, progress, pause, sleep, give_up_after,
+        cancel=cancel,
     )
 
 
@@ -164,6 +171,7 @@ def update_history(
     pause: float = DEFAULT_PAUSE_SECONDS,
     sleep: Callable[[float], None] = time.sleep,
     give_up_after: int | None = None,
+    cancel: Callable[[], bool] | None = None,
 ) -> LoadReport:
     """Fetch only the days missing since each instrument's last stored day.
 
@@ -189,6 +197,8 @@ def update_history(
         ``SourceUnavailableError`` results in a row; the remaining instruments
         are reported as skipped. ``None`` always tries every instrument.
     :param sleep: Function used to wait; tests pass a stub.
+    :param cancel: Asked before each instrument; when it returns ``True`` the update
+        stops there. What was stored stays, and the report says ``cancelled``.
     :returns: A :class:`LoadReport`; ``new_rows`` counts days not stored before.
     """
     def start_for(last: date | None) -> date:
@@ -196,7 +206,7 @@ def update_history(
 
     return _run(
         source, repo, instruments, start_for, end, progress, pause, sleep, give_up_after,
-        detect_restatement=True,
+        detect_restatement=True, cancel=cancel,
     )
 
 
@@ -211,6 +221,7 @@ def _run(
     sleep: Callable[[float], None],
     give_up_after: int | None = None,
     detect_restatement: bool = False,
+    cancel: Callable[[], bool] | None = None,
 ) -> LoadReport:
     """Fetch and store each instrument, collecting per-instrument results.
 
@@ -218,6 +229,7 @@ def _run(
         has none) to the first day to request.
     :param detect_restatement: Compare re-fetched older days with the stored
         ones and reload the whole history when they differ.
+    :param cancel: Asked before each instrument; ``True`` stops the run.
     """
     end = end or date.today()
     total = len(instruments)
@@ -225,6 +237,9 @@ def _run(
     results: list[InstrumentResult] = []
     unavailable_in_a_row = 0
     for done, instrument in enumerate(instruments):
+        if cancel and cancel():
+            log.info("Load cancelled after %d of %d instruments", done, total)
+            return LoadReport(tuple(results), cancelled=True)
         symbol = instrument.symbol
         if progress:
             progress(done, total, symbol, None)

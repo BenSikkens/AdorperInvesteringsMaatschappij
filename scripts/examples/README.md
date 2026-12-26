@@ -10,6 +10,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [restatement_demo.py](restatement_demo.py) | Update on a Sunday is not an error; a stock split makes the update reload that instrument's history; repeating it changes nothing (offline) | 12 |
 | [errors_demo.py](errors_demo.py) | An uncaught error and a start-up failure: the plain message box next to the stack trace in the log (offline) | 21 |
 | [overlays_demo.py](overlays_demo.py) | SMA and EMA drawn over the candlestick chart: legend, hover values, range changes, a new period; saves a picture (made-up or stored prices, offline) | 39 |
+| [first_run_demo.py](first_run_demo.py) | The first start: welcome screen answered with "Not now", a download stopped after two instruments, then "Update now" finishing the rest; optional picture of the welcome screen (made-up prices, offline) | 36 |
 | [seed_demo.py](seed_demo.py) | The pre-filled database: first start copies the seed in, a later start leaves the database alone, a damaged seed is ignored (temporary folders, offline; optional real seed file) | 26 |
 | [installer_plan.py](installer_plan.py) | What the installer does: file name and version, install location, shortcuts, the data folder and the uninstall question; whether Inno Setup is on this machine (any system, no build) | 24 |
 | [indicator_settings_demo.py](indicator_settings_demo.py) | Indicator choices saved and restored: the JSON written, a second chart opening with it, a bad value, a damaged file, and a file that cannot be written (temporary file, made-up prices, offline) | 43 |
@@ -46,6 +47,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/indicator_settings_demo.py
 .venv/bin/python scripts/examples/installer_plan.py
 .venv/bin/python scripts/examples/seed_demo.py
+.venv/bin/python scripts/examples/first_run_demo.py
 .venv/bin/python scripts/examples/linked_charts_demo.py
 .venv/bin/python scripts/examples/rendering_demo.py
 .venv/bin/python scripts/examples/update_dialog_demo.py

@@ -41,7 +41,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.ui.axis_link` | `AxisLinker`: keeps the time range of registered pyqtgraph plots equal while linking is on |
 | `aexapp.ui.error_dialog` | `install_exception_hook(log_path)`: uncaught errors go to the log with their trace and the user sees one plain `QMessageBox` naming the log file; `show_error`, `error_text` |
 | `aexapp.rendering` | `apply_rendering(software)`: chooses normal or software rendering before the `QApplication` exists (Qt software OpenGL, pyqtgraph `useOpenGL`/`antialias` off); `antialiasing` flag for widgets that paint their own lines |
-| `aexapp.ui` | Desktop UI. It is handed callables and plain data, so it never imports the database or the provider: `main_window` (watchlist table, banner, "data as of" line, buttons for charts and comparison, rendering and link checkboxes), `watchlist_model` (table model, numeric sorting, sparklines), `watchlist_dialog`, `update_dialog` (progress bar, the update runs in a `QThread`), `status_banner`, `chart_window` (candles, volume, indicator overlays and panels), `compare_window` and `indicator_dialog` (settings of the moving averages, Bollinger Bands and MACD) |
+| `aexapp.ui` | Desktop UI. It is handed callables and plain data, so it never imports the database or the provider: `main_window` (watchlist table, banner, "data as of" line, buttons for charts and comparison, rendering and link checkboxes), `watchlist_model` (table model, numeric sorting, sparklines), `watchlist_dialog`, `update_dialog` (progress bar with a Cancel button, the update runs in a `QThread`), `welcome_dialog` (first-start screen), `status_banner`, `chart_window` (candles, volume, indicator overlays and panels), `compare_window` and `indicator_dialog` (settings of the moving averages, Bollinger Bands and MACD) |
 
 ## Rules
 
@@ -96,7 +96,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 
 ## Offline and failure behaviour
 
-`refresh()` wraps `update_history` and never lets an error reach the UI as an exception. Outcomes: `OK` (recorded as the last successful update), `PARTIAL` (some instruments failed), `UNAVAILABLE` (every instrument failed; the message names the likely reason) and `ERROR` (an unexpected exception, also written to the log). After three consecutive `SourceUnavailableError` results the remaining instruments are skipped, so an offline start is fast. Stored prices are never changed by a failed update, so the app always opens with its stored data.
+`refresh()` wraps `update_history` and never lets an error reach the UI as an exception. Outcomes: `OK` (recorded as the last successful update), `PARTIAL` (some instruments failed), `UNAVAILABLE` (every instrument failed; the message names the likely reason) and `ERROR` (an unexpected exception, also written to the log) and `CANCELLED` (the user stopped it; see "First start and cancelling"). After three consecutive `SourceUnavailableError` results the remaining instruments are skipped, so an offline start is fast. Stored prices are never changed by a failed update, so the app always opens with its stored data.
 
 ## Logging
 
@@ -159,6 +159,12 @@ Qt fixes its graphics backend when the `QApplication` is created, so `aexapp.app
 ## Pre-filled database
 
 `aexapp.seed` makes and installs a starting database. `build_seed(out, source, instruments)` writes a fresh SQLite file through `PriceRepository` and `load_history` (the CLI is `python -m aexapp.seed build`, which deletes the result if any instrument failed). `packaging/aexapp.spec` adds `packaging/seed/prices.db` as `seed/prices.db` when it exists. `install_seed(db_path)` runs in `app.main` before the repository is opened: it does nothing unless the frozen app has a seed (`seed_path()` is `None` in a checkout) **and no database file exists**, copies the seed to `prices.db.seed-tmp`, opens that copy with `PriceRepository` to make sure it holds prices, and `os.replace`s it into place. It never raises; every failure is logged and the app starts empty as before, so rule 5 (refresh on start, work offline) is unchanged and no SQL lives outside the repository. The self-check runs the same installation on a temporary path when the build contains a seed. The installer needs no extra code: the seed is part of the one-folder output it wraps, and the user's data folder is still never overwritten.
+
+## First start and cancelling
+
+A start with no stored prices (`MainWindow.has_no_data()`: the watchlist has rows and none has a date) is a first start, for example when the app runs from a checkout or the installer carried no seed. With `show_welcome` on (set by `aexapp.app`), `MainWindow.start()` shows `WelcomeDialog` first: what the app does, that the full history comes from Yahoo Finance, that it needs the network and a few minutes, and that it can be stopped. "Download history" calls `run_update(initial=True)`; "Not now" downloads nothing and leaves the "Update now" button, which calls `run_update()` and is also the retry after a stop or a failure. `UpdateProgressDialog` shows "Downloading <symbol> (k of n)" per instrument and has a Cancel button.
+
+Cancelling is cooperative. An `UpdateTask` is called as `task(progress, cancel)`, where `cancel()` is true once Cancel was pressed (a `threading.Event` in `UpdateWorker`). `refresh(..., cancel=...)` passes it to `update_history` / `load_history`, which ask it before each instrument, so the instrument in progress finishes and its prices are stored. The `LoadReport` then has `cancelled=True`, `refresh` returns `Status.CANCELLED` with a message that says how far it got and how to continue, and the run is not recorded as a successful update. No state is kept for the retry: an instrument without prices always gets its full history, so the next update (the button, or the next start) continues where the stop left off. Nothing in the dialog or window knows about the database or the provider.
 
 ## Settings
 

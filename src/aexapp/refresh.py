@@ -33,6 +33,7 @@ class Status(Enum):
     PARTIAL = "partial"
     UNAVAILABLE = "unavailable"
     ERROR = "error"
+    CANCELLED = "cancelled"
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,7 @@ def refresh(
     instruments: Sequence[Instrument],
     *,
     progress: ProgressCallback | None = None,
+    cancel: Callable[[], bool] | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     **update_options,
 ) -> RefreshResult:
@@ -76,6 +78,9 @@ def refresh(
     :param repo: Where prices are stored.
     :param instruments: Instruments to update.
     :param progress: Optional progress callback, see :func:`aexapp.history.update_history`.
+    :param cancel: Asked before each instrument; ``True`` stops the update. A stopped
+        update keeps what it stored, is not recorded as a successful update, and
+        has status :attr:`Status.CANCELLED`.
     :param now: Clock, replaceable in tests.
     :param update_options: Extra keyword arguments for ``update_history``
         (``end``, ``pause``, ``sleep``).
@@ -88,6 +93,7 @@ def refresh(
             repo,
             instruments,
             progress=progress,
+            cancel=cancel,
             give_up_after=GIVE_UP_AFTER,
             **update_options,
         )
@@ -109,6 +115,8 @@ def refresh(
 
 def _classify(report: LoadReport) -> Status:
     """Decide the overall status from per-instrument results."""
+    if report.cancelled:
+        return Status.CANCELLED
     if not report.failed:
         return Status.OK
     if report.succeeded:
@@ -120,6 +128,12 @@ def _message(
     status: Status, report: LoadReport, last_update: datetime | None, latest: date | None
 ) -> str:
     """Build the plain-language message for a status."""
+    if status is Status.CANCELLED:
+        return (
+            f"Download stopped after {len(report.results)} instruments. "
+            f"{_stored_text(last_update, latest)} "
+            'Press "Update now" or start the app again to continue where it stopped.'
+        )
     if status is Status.OK:
         return "Prices are up to date."
     if status is Status.PARTIAL:

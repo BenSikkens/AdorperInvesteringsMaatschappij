@@ -214,7 +214,7 @@ def test_window_updates_in_background_and_shows_banner(qapp):
         calls.append(1)
         return entries()
 
-    window = MainWindow(load, lambda progress: result)
+    window = MainWindow(load, lambda progress, cancel: result)
     loop = QEventLoop()
     window.start()
     window._dialog.finished_update.connect(loop.quit)
@@ -229,7 +229,7 @@ def test_window_updates_in_background_and_shows_banner(qapp):
 
 def test_window_shows_stored_data_when_update_crashes(qapp):
     """A crashing update leaves the stored data visible and explains it."""
-    def boom(progress):
+    def boom(progress, cancel):
         raise RuntimeError("secret detail")
 
     window = MainWindow(entries, boom)

@@ -118,6 +118,10 @@ class WatchlistModel(QAbstractTableModel):
         self._entries = list(entries)
         self.endResetModel()
 
+    def entries(self) -> list[WatchlistEntry]:
+        """Return a copy of the rows."""
+        return list(self._entries)
+
     def rowCount(self, parent: QModelIndex = _NO_PARENT) -> int:  # noqa: N802
         """Return the number of rows."""
         return 0 if parent.isValid() else len(self._entries)
