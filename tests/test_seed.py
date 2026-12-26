@@ -180,3 +180,29 @@ def test_app_start_installs_the_seed(tmp_path, monkeypatch, flag):
     from aexapp.paths import default_db_path
 
     assert stored_days(default_db_path()) == 3
+
+
+def test_failed_open_releases_the_file(tmp_path):
+    """A file that is not a database can be deleted again at once (Windows keeps open files)."""
+    bad = tmp_path / "bad.db"
+    bad.write_bytes(b"x" * 5000)
+    with pytest.raises(Exception):  # noqa: B017 - the type comes from the database driver
+        PriceRepository.at_path(bad)
+    bad.unlink()
+    assert not bad.exists()
+
+
+def test_a_leftover_temporary_file_never_breaks_the_start(tmp_path, monkeypatch):
+    """A temporary copy that cannot be removed (in use by a scanner) does not stop the app."""
+    seed = make_seed(tmp_path / "seed.db")
+    target = tmp_path / "data" / "prices.db"
+    real_unlink = type(target).unlink
+
+    def refuse(self, *args, **kwargs):
+        """Refuse to delete the temporary copy, as Windows does for a file in use."""
+        if self.name.endswith(".seed-tmp"):
+            raise PermissionError("in use")
+        return real_unlink(self, *args, **kwargs)
+
+    monkeypatch.setattr(type(target), "unlink", refuse)
+    assert install_seed(target, seed) is True  # installed; only the clean-up was refused

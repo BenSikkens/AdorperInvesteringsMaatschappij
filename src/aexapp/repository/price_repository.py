@@ -120,6 +120,7 @@ class PriceRepository:
             metadata.create_all(self._engine)
         except Exception:
             log.exception("Could not open or create the database %s", _safe_url(self._engine))
+            self._engine.dispose()  # release the file; on Windows an open file cannot be deleted
             raise
         log.debug("Database ready: %s", _safe_url(self._engine))
 

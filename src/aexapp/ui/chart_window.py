@@ -44,6 +44,7 @@ from aexapp.chartdata import (
     rsi_line,
 )
 from aexapp.repository import PriceRow
+from aexapp.ui.flow_layout import FlowLayout
 from aexapp.ui.indicator_dialog import BollingerDialog, MacdDialog, OverlayDialog
 
 log = logging.getLogger(__name__)
@@ -81,6 +82,20 @@ class IndicatorStore:
 #: Shown under the controls when the indicator choice could not be saved.
 SAVE_FAILED = ("Your indicator choices could not be saved, so they will be forgotten when "
                "you close the app. The chart still works.")
+
+
+def _group(*widgets: QWidget) -> QWidget:
+    """Put widgets side by side in one container, so a wrapping row keeps them together.
+
+    :param widgets: The widgets, left to right.
+    :returns: The container.
+    """
+    box = QWidget()
+    row = QHBoxLayout(box)
+    row.setContentsMargins(0, 0, 0, 0)
+    for widget in widgets:
+        row.addWidget(widget)
+    return box
 
 
 class CandlestickItem(pg.GraphicsObject):
@@ -181,18 +196,16 @@ class ChartWindow(QWidget):
         layout = QVBoxLayout(self)
         top = QHBoxLayout()
         top.addWidget(self.readout, 1)
-        # Two extra rows (overlays on the price chart, panels below it), so the window can
-        # stay narrow even with a wide font, as on Windows.
-        indicators = QHBoxLayout()
-        panels = QHBoxLayout()
+        # Two extra rows (overlays on the price chart, panels below it). They wrap when the
+        # window is narrow, so a wide font (as on Windows) can never force the window wider.
+        indicators = FlowLayout()
+        panels = FlowLayout()
         self.sma_check = QCheckBox()
         self.ema_check = QCheckBox()
         self.sma_check.toggled.connect(lambda on: self._toggle_overlay(sma=on))
         self.ema_check.toggled.connect(lambda on: self._toggle_overlay(ema=on))
         self.overlay_button = QPushButton("Moving averages...")
         self.overlay_button.clicked.connect(self.edit_overlays)
-        for widget in (self.sma_check, self.ema_check, self.overlay_button):
-            indicators.addWidget(widget)
         self.rsi_check = QCheckBox()
         self.rsi_check.toggled.connect(lambda on: self.set_rsi(RsiSetting(on, self.rsi.period)))
         self.rsi_period = QSpinBox()
@@ -205,17 +218,16 @@ class ChartWindow(QWidget):
             on, self.bollinger.period, self.bollinger.deviations)))
         self.band_button = QPushButton("Bands...")
         self.band_button.clicked.connect(self.edit_bollinger)
-        indicators.addWidget(self.band_check)
-        indicators.addWidget(self.band_button)
-        panels.addWidget(self.rsi_check)
-        panels.addWidget(self.rsi_period)
         self.macd_check = QCheckBox()
         self.macd_check.toggled.connect(lambda on: self.set_macd(MacdSetting(
             on, self.macd.fast, self.macd.slow, self.macd.signal)))
         self.macd_button = QPushButton("MACD...")
         self.macd_button.clicked.connect(self.edit_macd)
-        panels.addWidget(self.macd_check)
-        panels.addWidget(self.macd_button)
+        # Each group stays together when a row wraps.
+        indicators.addWidget(_group(self.sma_check, self.ema_check, self.overlay_button))
+        indicators.addWidget(_group(self.band_check, self.band_button))
+        panels.addWidget(_group(self.rsi_check, self.rsi_period))
+        panels.addWidget(_group(self.macd_check, self.macd_button))
         self._sync_overlay_controls()
         self._sync_rsi_controls()
         self._sync_band_controls()
@@ -235,8 +247,6 @@ class ChartWindow(QWidget):
             top.addWidget(button)
             self.range_buttons[label] = button
         self._group = group
-        indicators.addStretch(1)
-        panels.addStretch(1)
         layout.addLayout(top)
         layout.addLayout(indicators)
         layout.addLayout(panels)
