@@ -448,6 +448,16 @@ XDG_DATA_HOME=/tmp/empty-aex .venv/bin/python -m aexapp
 3. Druk halverwege op Annuleer. Na het instrument dat bezig is komt het venster terug, met een gele banner `Download stopped after n instruments ...` en de geladen rijen ingevuld.
 4. Druk nog eens op "Update now" (of sluit en start de app): alleen de ontbrekende instrumenten worden opgehaald, de banner verdwijnt en elke rij heeft prijzen.
 
+## 32. Waarschuwing voor verouderde data
+
+```
+.venv/bin/python scripts/examples/staleness_demo.py stale.png
+```
+
+Offline, verzonnen data, een tijdelijk instellingenbestand. Hij doet alsof het maandag 28 december 2026 is en toont de banner in vier gevallen: een nieuwste prijs van vrijdag (geen banner: een weekend is niet verouderd); een nieuwste prijs van 18 december na een geslaagde update (`Prices may be out of date: the newest stored price is from 2026-12-18 (10 days ago). Check your internet connection, then press "Update now".`, afbeelding in `stale.png`); hetzelfde na een mislukte update (die houdt `Data source unavailable ...`); en de drempel verhoogd naar 14 dagen in het instellingenbestand (geen banner).
+
+Echt: stop de app, zet `"stale_after_days": 0` in `settings.json` (het bestand uit check 12) en start hem met het netwerk uit. De banner waarschuwt nu voor alles wat ouder is dan vandaag. Haal de regel weg om terug te gaan naar 3 dagen.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.
