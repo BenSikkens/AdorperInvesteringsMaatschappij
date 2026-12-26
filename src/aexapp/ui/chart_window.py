@@ -43,9 +43,12 @@ from aexapp.chartdata import (
     overlay_lines,
     rsi_line,
 )
+from aexapp.explanations import explanation
 from aexapp.repository import PriceRow
 from aexapp.ui.flow_layout import FlowLayout
+from aexapp.ui.focus_tips import FocusTips
 from aexapp.ui.indicator_dialog import BollingerDialog, MacdDialog, OverlayDialog
+from aexapp.ui.indicator_guide import IndicatorGuide
 
 log = logging.getLogger(__name__)
 
@@ -78,6 +81,17 @@ class IndicatorStore:
     load: Callable[[], IndicatorSettings]
     save: Callable[[IndicatorSettings], bool]
 
+
+#: Tooltips of the controls that are not indicators themselves.
+_BUTTON_TIPS = {
+    "overlay_button": "Choose which moving averages to show and how many days each one "
+                      "looks back.",
+    "band_button": "Choose how many days the bands look back and how wide they are.",
+    "macd_button": "Choose how many days the fast average, the slow average and the signal "
+                   "line look back.",
+    "rsi_period": "How many days the RSI looks back. 14 is the usual choice.",
+    "guide_button": "A short explanation, in plain words, of every indicator on this chart.",
+}
 
 #: Shown under the controls when the indicator choice could not be saved.
 SAVE_FAILED = ("Your indicator choices could not be saved, so they will be forgotten when "
@@ -228,7 +242,6 @@ class ChartWindow(QWidget):
         self.rsi_check.toggled.connect(lambda on: self.set_rsi(RsiSetting(on, self.rsi.period)))
         self.rsi_period = QSpinBox()
         self.rsi_period.setRange(RSI_MIN_PERIOD, RSI_MAX_PERIOD)
-        self.rsi_period.setToolTip("RSI period in trading days")
         self.rsi_period.valueChanged.connect(
             lambda value: self.set_rsi(RsiSetting(self.rsi.on, value)))
         self.band_check = QCheckBox()
@@ -243,10 +256,14 @@ class ChartWindow(QWidget):
         self.macd_button.clicked.connect(self.edit_macd)
         # Each group stays together when a row wraps.
         indicators.addWidget(_group(self.sma_check, self.ema_check, self.overlay_button))
+        self.guide_button = QPushButton("Indicator guide...")
+        self.guide_button.clicked.connect(self.show_guide)
         indicators.addWidget(self.advanced_button)
+        indicators.addWidget(self.guide_button)
         bands_row.addWidget(_group(self.band_check, self.band_button))
         panels.addWidget(_group(self.rsi_check, self.rsi_period))
         panels.addWidget(_group(self.macd_check, self.macd_button))
+        self._explain_controls()
         self._sync_overlay_controls()
         self._sync_rsi_controls()
         self._sync_band_controls()
@@ -342,6 +359,32 @@ class ChartWindow(QWidget):
         self.show_bar(len(self.bars) - 1)
         self._restore_indicators()
         self.select_range("1Y")
+
+    def _explain_controls(self) -> None:
+        """Give every indicator control a plain-language tooltip, also on keyboard focus.
+
+        The text is also the accessible description, so a screen reader reads it when the
+        control gets focus. The explanations live in :mod:`aexapp.explanations`.
+        """
+        self._tips = FocusTips(self)
+        tips = {
+            self.sma_check: explanation("sma").tip,
+            self.ema_check: explanation("ema").tip,
+            self.band_check: explanation("bollinger").tip,
+            self.rsi_check: explanation("rsi").tip,
+            self.macd_check: explanation("macd").tip,
+        }
+        for name, text in _BUTTON_TIPS.items():
+            tips[getattr(self, name)] = text
+        for widget, text in tips.items():
+            widget.setToolTip(text)
+            widget.setAccessibleDescription(text)
+            self._tips.watch(widget)
+
+    def show_guide(self) -> None:
+        """Open the indicator guide: every indicator explained in plain words."""
+        self._guide = IndicatorGuide(self)
+        self._guide.exec()
 
     @property
     def time_plot(self):
