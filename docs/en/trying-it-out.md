@@ -520,6 +520,23 @@ In the app, double-click a stock:
 3. Press "Indicator guide...": a window explains each indicator under "What it shows", "How to read it" and "Keep in mind", then lists what words such as "overbought" and "trend" mean. Scroll it with the arrow keys or Page Down, and close it with Escape.
 4. Read the texts as someone who has never used an indicator: is there a word you do not know that is not in the list at the end?
 
+## 37. Relative strength vs the AEX
+
+```
+.venv/bin/python scripts/examples/relative_strength_demo.py pictures/rs
+```
+
+Offline, made-up prices, a temporary database. It prints the columns "vs AEX 1M/3M/1Y" for a stock that beats the index (Leader, `▲ +8.80%` over 1M), one that rose but lags it (Laggard, `▼ -0.20%`), the AEX itself and a stock with ten days of history (dashes). It checks Leader's 1M figure by hand, prints a tooltip, and opens the comparison chart with the relative strength panel on, printing where each line starts (100) and ends. `pictures/rs-table.png` and `pictures/rs-chart.png` show both (create the folder first, or leave the argument out).
+
+In the app (`python -m aexapp`), with the real data:
+
+1. The table has "vs AEX 1M", "vs AEX 3M" and "vs AEX 1Y" before "Date". The AEX row shows dashes. A stock outperforming the index shows `▲` and a plus sign, one lagging shows `▼`, also when the stock itself rose.
+2. Hover over a cell: a sentence gives both returns and says how many percent better or worse than the AEX the stock did. Hover over a header: it says what the column means.
+3. Click a header: one click puts the best performers first, the next the worst first, and empty cells stay last.
+4. Select two or three stocks, press "Compare selected" and tick "Relative strength vs AEX": a second panel appears under the chart with one line per stock, all starting at 100. A line that rises is a stock doing better than the AEX; below 100 it is doing worse. Move the mouse over the chart: the line above it adds "| vs AEX:" with the values of that day. Zoom or drag one panel: the other follows. Untick the box and the panel disappears.
+5. Click 1M ... Max with the panel on: the lines restart at 100. The end of each line matches the figure in the table for the same period.
+6. Switch the network off and start again: all of it is still there.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.
