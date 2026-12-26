@@ -8,13 +8,13 @@
 | [Dataverificatie](data-verification.md) | Zie hoe de instrumentenlijst en Yahoo-prijzen zijn geverifieerd, en steek tegen Euronext na |
 | [Bouwen](building.md) | Bouw de verpakte app (PyInstaller one-folder) lokaal of op GitHub's Windows runner |
 | [Installatiehandleiding](installation-how-to.md) | Controleer de specs van de doel-PC voor taak 1 (architectuur, RAM, Windows-build) |
-| [scripts/examples/](../../scripts/examples/README.md) | Uitvoerbare voorbeelden, één per functie, tegen live Yahoo-data |
+| [scripts/examples/](../../scripts/examples/README.md) | Uitvoerbare voorbeelden, één per functie (de meeste werken offline; elk meldt of het internet nodig heeft) |
 
 Achtergrond en beslissingen: [AEX-design-decisions.md](../../AEX-design-decisions.md). Contributieregels: [AGENTS.md](../../AGENTS.md).
 
 ## Wat er vandaag bestaat
 
-Het eerste venster bestaat (`python -m aexapp`); de datalaag erachter kan ook vanuit Python worden getest:
+`python -m aexapp` opent de app: een watchlist met sparklines, candlestick- en vergelijkingskaarten met technische indicatoren, en er kan een Windows-installer van worden gebouwd. De datalaag erachter kan ook vanuit Python worden gebruikt:
 
 - **Instrumentenlijst** (taak 8): de AEX-index en zijn aandelen, gelezen uit een CSV-bestand.
 - **Yahoo-databron** (taak 7): dagelijkse prijzen van Yahoo Finance, met getypeerde fouten.
@@ -32,7 +32,7 @@ Het eerste venster bestaat (`python -m aexapp`); de datalaag erachter kan ook va
 - **Prefilled database** (taak 26): `python -m aexapp.seed build` maakt een startdatabase (ongeveer 14 MB, 26 instrumenten, volledige historie); als hij met de app wordt meegebouwd, kopieert de eerste start hem erin wanneer er geen database bestaat, zodat grafieken direct werken en de normale refresh de nieuwste dagen toevoegt. Hij vervangt nooit een bestaande database. Niet in de GitHub-build (Yahoo-data is alleen voor persoonlijk gebruik). Zie [building.md](building.md).
 - **Installatieprogramma** (taak 24): `packaging/installer.iss` bouwt `AexApp-Setup-<versie>.exe` met Inno Setup vanuit de one-folder build (per gebruiker, Start menu-snelkoppeling, upgrade ter plaatse, uninstall bewaart je data tenzij je Ja zegt). De `build` workflow op GitHub bouwt en test hem; hij is nog niet op Windows uitgevoerd. Zie [building.md](building.md).
 - **Opgeslagen indicatorkeuzes** (taak 43): welke indicators aan staan, per soort (overlays op de prijskaart, panelen eronder), en hun perioden en vermenigvuldigers worden na elke wijziging opgeslagen in `settings.json` en hersteld whenever een kaart opent. Een beschadigde waarde valt terug op zijn standaard, en een mislukte opslag toont een kort bericht in de kaart (de kaart werkt door).
-- **MACD-paneel** (taak 42): een "MACD 12/26/9" selectievakje voegt een paneel onderaan toe met een histogram (groen boven nul, rood eronder), de MACD-lijn (doorblauw) en de signaallijn (gestreept oranje), een nullijn, een legenda en `MACD / Signal / Hist` waarden in de hover-lijn. De "MACD..." knop zet de snelle, langzame en signaalperioden (2 tot 200). De indicatorbesturing staat nu op hun eigen rij onder de hover-lijn, zodat het kaartvenster smal blijft, en een lange hover-lijn wrapt.
+- **MACD-paneel** (taak 42): een "MACD 12/26/9" selectievakje voegt een paneel onderaan toe met een histogram (groen boven nul, rood eronder), de MACD-lijn (doorblauw) en de signaallijn (gestreept oranje), een nullijn, een legenda en `MACD / Signal / Hist` waarden in de hover-lijn. De "MACD..." knop zet de snelle, langzame en signaalperioden (2 tot 200). De indicatorbesturing staat op twee rijen onder de hover-lijn (overlays, daarna RSI en MACD), zodat het kaartvenster smal blijft, en een lange hover-lijn wrapt.
 - **Bollinger Bands** (taak 41): een "Bollinger 20, 2" selectievakje op de kaart tekent drie blauwgroene lijnen (gestippeld boven en onder, doorgetrokken midden) met een licht gearceerd gebied ertussen, benoemd in de legenda; de hover-lijn voegt `BB upper / middle / lower` toe. De "Bands..." knop zet de periode (2 tot 1000) en het aantal standaardafwijkingen (0.5 tot 5).
 - **RSI-paneel** (taak 40): een "RSI 14" selectievakje en een periodevak op de kaart voegen een paneel onder het volume toe met de RSI-lijn (0 tot 100), gestreepte geleiders op 30 en 70, en de waarde in de hover-lijn. Hij zoemt mee met de prijskaart.
 - **Moving averages overlay** (taak 39): de candlestick-kaart heeft "SMA 20" en "EMA 50" selectievakjes (doorblauwe en gestreepte oranje lijnen, benoemd in een legenda en in de hover-lijn) en een "Moving averages..." knop om ze te wisselen en hun perioden te kiezen (presets 10, 20, 50, 100, 200, of type 2 tot 1000).

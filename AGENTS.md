@@ -1,14 +1,14 @@
 # AGENTS.md
 
-Personal desktop app that stores and charts daily data for the AEX index and its constituent stocks. It must run on a legacy Windows 10 PC. The data layer is built (instrument list, Yahoo data source, SQLite repository, initial history load); the first UI (watchlist table) is built. Task status lives in `backlog/tasks/` (local only, gitignored), and the story list is in [BACKLOG.md](BACKLOG.md). Full rationale is in [AEX-design-decisions.md](AEX-design-decisions.md); read it before making architecture choices.
+Personal desktop app that stores and charts daily data for the AEX index and its constituent stocks. It must run on a legacy Windows 10 PC. The data layer is built (instrument list, Yahoo data source, SQLite repository, history load and update, settings, pre-filled seed database), and so is the UI (watchlist, candlestick and comparison charts, technical indicators). A Windows installer script exists but has not yet been run on Windows. Task status lives in `backlog/tasks/` (local only, gitignored), and the story list is in [BACKLOG.md](BACKLOG.md). Full rationale is in [AEX-design-decisions.md](AEX-design-decisions.md); read it before making architecture choices.
 
 ## Commands
 
 Layout:
 
-- `src/aexapp/`: `datasource/` (provider interface, Yahoo), `repository/` (SQLite storage), `ui/` (update dialog, banner, watchlist table, main window, chart and compare windows, watchlist dialog), `chartdata.py`, `app.py` (`python -m aexapp`), `watchlist.py`, `instruments.py` (CSV loader), `history.py` (full history load, also `python -m aexapp.history`), `data/` (bundled `instruments.csv`).
+- `src/aexapp/`: `datasource/` (provider interface, Yahoo), `repository/` (SQLite storage), `ui/` (update dialog, banner, watchlist table, main window, chart and compare windows, watchlist and indicator dialogs), `chartdata.py` (chart data and indicator choices, no Qt), `indicators.py` (SMA, EMA, RSI, Bollinger, MACD), `app.py` (`python -m aexapp`), `watchlist.py`, `instruments.py` (CSV loader), `history.py` (full history load, also `python -m aexapp.history`), `refresh.py`, `settings.py`, `seed.py` (pre-filled database), `data/` (bundled `instruments.csv`).
 - `tests/`: pytest tests; none may use the network.
-- `packaging/`: PyInstaller spec and launcher. `docs/`: user and developer documentation. `scripts/examples/`: runnable examples.
+- `packaging/`: PyInstaller spec, launcher and Inno Setup installer script. `docs/`: user and developer documentation, in English (`docs/en/`) and Dutch (`docs/nl/`). `scripts/examples/`: runnable examples.
 
 Dependencies are pinned in `requirements.txt` (runtime) and `requirements-dev.txt` (runtime plus pytest and ruff); loose ranges live in `pyproject.toml`.
 
@@ -27,15 +27,25 @@ Dependencies are pinned in `requirements.txt` (runtime) and `requirements-dev.tx
 When a backlog task is finished, always do all of these before reporting it done:
 
 1. Tests and `ruff check .` pass.
-2. Update the docs in `docs/` for what changed: `README.md` (what exists), `getting-started.md`, `trying-it-out.md` (a hands-on check for the new feature) and `architecture.md` (new modules, rules, schema).
+2. Update the docs for what changed, in **both** `docs/en/` and `docs/nl/`: `README.md` (what exists), `getting-started.md`, `trying-it-out.md` (a hands-on check for the new feature), `architecture.md` (new modules, rules, schema) and `building.md` when packaging changes. See "Documentation" below.
 3. Add or update a runnable example in `scripts/examples/` and list it in `scripts/examples/README.md`. Scripts live under `scripts/`, never in `docs/`.
 4. Run the example (and the earlier ones if the change could affect them) and give the user a short demo: the commands run and a summary of their output, in the final message.
 5. Mark the backlog task Done and commit on the feature branch.
 
+## Documentation
+
+The docs in `docs/` exist in two languages that must always say the same thing: English in `docs/en/` and Dutch in `docs/nl/`. `docs/README.md` is only the language index.
+
+- Every change to a doc is made in both languages, in the same commit. Never leave one language behind, and never merge a branch where they differ.
+- The two versions have the same files, the same headings in the same order, the same tables and lists, the same code blocks and the same link targets. Translate the prose and the comments inside code blocks; keep commands, code, file names, symbols and numbers as they are. English is the source: write it first, then translate.
+- When a change makes a statement in the docs untrue (a feature that was "not built yet", a number, a path, a rule), correct it everywhere it appears, not only in the document you were editing. A new module, rule, setting, script or check also belongs in the matching docs: `docs/*/architecture.md` (module table, rules, schema, a section for anything with its own design), `README.md`, `trying-it-out.md` and `scripts/examples/README.md`.
+- Links in `docs/en/` and `docs/nl/` are relative to their own folder (`../../scripts/...` for files outside `docs/`). Do not link to `backlog/`: it is local only.
+- `tests/test_docs.py` checks that both languages have the same structure and that no relative link is broken; it runs with the other tests and on every platform. Fix a failure in the docs, not in the test.
+
 ## CI
 
 - Forgejo (`.forgejo/workflows/scan.yml`, runner label `scan`): trivy, semgrep and gitleaks, reported to the Pushgateway with `scan-report`.
-- GitHub (`.github/workflows/tests.yml`): the Forgejo repo is mirrored to GitHub, and all cross-platform checks run there: lint and tests on `windows-latest`, `ubuntu-latest` and `macos-latest`. Add new platform checks to that workflow. `.github/workflows/build.yml` builds the PyInstaller one-folder app on Windows (`scripts/build.py`, see `docs/building.md`).
+- GitHub (`.github/workflows/tests.yml`): the Forgejo repo is mirrored to GitHub, and all cross-platform checks run there: lint and tests on `windows-latest`, `ubuntu-latest` and `macos-latest`. Add new platform checks to that workflow. `.github/workflows/build.yml` builds the PyInstaller one-folder app on Windows (`scripts/build.py`, see `docs/en/building.md`).
 
 ## Docstrings
 
@@ -49,7 +59,7 @@ Use pydoc-compatible docstrings (PEP 257) on every module, package, class, funct
 ## Decisions already made (don't re-litigate)
 
 - **Scope:** personal use only, no redistribution. End-of-day data first; intraday is a possible later step. Native desktop app, not a web app, and not a terminal UI.
-- **Data source:** Yahoo Finance via `yfinance`. Index `^AEX`; Amsterdam stocks use the `.AS` suffix (e.g. `ASML.AS`). The bundled constituent list is `src/aexapp/data/instruments.csv` (25 stocks plus `^AEX`); its source and verification status are in `docs/data-verification.md`. Check coverage with `python -m aexapp.checks coverage`. Fallbacks are EODHD or FMP free tiers (untested for these tickers).
+- **Data source:** Yahoo Finance via `yfinance`. Index `^AEX`; Amsterdam stocks use the `.AS` suffix (e.g. `ASML.AS`). The bundled constituent list is `src/aexapp/data/instruments.csv` (25 stocks plus `^AEX`); its source and verification status are in `docs/en/data-verification.md`. Check coverage with `python -m aexapp.checks coverage`. Fallbacks are EODHD or FMP free tiers (untested for these tickers).
 - **Storage:** SQLite behind a `PriceRepository`, using SQLAlchemy Core.
 - **Front end:** Python with PySide6 and pyqtgraph.
 - **Packaging:** PyInstaller one-folder mode, wrapped in an Inno Setup installer.

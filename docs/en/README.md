@@ -8,13 +8,13 @@
 | [Data verification](data-verification.md) | See how the instrument list and Yahoo prices were verified, and spot-check against Euronext |
 | [Building](building.md) | Build the packaged app (PyInstaller one-folder) locally or on GitHub's Windows runner |
 | [Installation how-to](installation-how-to.md) | Check the target PC's specs for task 1 (architecture, RAM, Windows build) |
-| [scripts/examples/](../scripts/examples/README.md) | Runnable examples, one per feature, against live Yahoo data |
+| [scripts/examples/](../../scripts/examples/README.md) | Runnable examples, one per feature (most work offline; each says if it needs the internet) |
 
-Background and decisions: [AEX-design-decisions.md](../AEX-design-decisions.md). Contributor rules: [AGENTS.md](../AGENTS.md).
+Background and decisions: [AEX-design-decisions.md](../../AEX-design-decisions.md). Contributor rules: [AGENTS.md](../../AGENTS.md).
 
 ## What exists today
 
-The first window exists (`python -m aexapp`); the data layer behind it can also be tested from Python:
+`python -m aexapp` opens the app: a watchlist with sparklines, candlestick and comparison charts with technical indicators, and a Windows installer can be built from it. The data layer behind it can also be used from Python:
 
 - **Instrument list** (task 8): the AEX index and its stocks, read from a CSV file.
 - **Yahoo data source** (task 7): daily prices from Yahoo Finance, with typed errors.
@@ -32,7 +32,7 @@ The first window exists (`python -m aexapp`); the data layer behind it can also 
 - **Pre-filled database** (task 26): `python -m aexapp.seed build` makes a starting database (about 14 MB, 26 instruments, full history); if it is packaged with the app, the first start copies it in when no database exists, so charts work at once and the normal refresh adds the newest days. It never replaces an existing database. Not in the GitHub build (Yahoo data is for personal use). See [building.md](building.md).
 - **Installer** (task 24): `packaging/installer.iss` builds `AexApp-Setup-<version>.exe` with Inno Setup from the one-folder build (per user, Start menu shortcut, upgrade in place, uninstall keeps your data unless you say Yes). The `build` workflow on GitHub builds and tests it; it has not yet been run on Windows. See [building.md](building.md).
 - **Saved indicator choices** (task 43): which indicators are on, per kind (overlays on the price chart, panels below it), and their periods and multipliers are saved in `settings.json` after every change and restored whenever any chart opens. A damaged value falls back to its default on its own, and a failed save shows a short message in the chart (the chart keeps working).
-- **MACD panel** (task 42): a "MACD 12/26/9" checkbox adds a panel at the bottom with a histogram (green above zero, red below), the MACD line (solid blue) and the signal line (dashed orange), a zero line, a legend and `MACD / Signal / Hist` values in the hover line. The "MACD..." button sets the fast, slow and signal periods (2 to 200). The indicator controls now sit on their own row under the hover line, so the chart window stays narrow, and a long hover line wraps.
+- **MACD panel** (task 42): a "MACD 12/26/9" checkbox adds a panel at the bottom with a histogram (green above zero, red below), the MACD line (solid blue) and the signal line (dashed orange), a zero line, a legend and `MACD / Signal / Hist` values in the hover line. The "MACD..." button sets the fast, slow and signal periods (2 to 200). The indicator controls sit on two rows under the hover line (overlays, then RSI and MACD), so the chart window stays narrow, and a long hover line wraps.
 - **Bollinger Bands** (task 41): a "Bollinger 20, 2" checkbox on the chart draws three bluish-green lines (dotted upper and lower, solid middle) with a light shaded area between them, named in the legend; the hover line adds `BB upper / middle / lower`. The "Bands..." button sets the period (2 to 1000) and the number of standard deviations (0.5 to 5).
 - **RSI panel** (task 40): an "RSI 14" checkbox and a period box on the chart add a panel under the volume with the RSI line (0 to 100), dashed guides at 30 and 70, and the value in the hover line. It zooms with the price chart.
 - **Moving averages overlay** (task 39): the candlestick chart has "SMA 20" and "EMA 50" checkboxes (solid blue and dashed orange lines, named in a legend and in the hover line) and a "Moving averages..." button to switch them and choose their periods (presets 10, 20, 50, 100, 200, or type 2 to 1000).

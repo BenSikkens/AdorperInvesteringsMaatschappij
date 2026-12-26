@@ -1,6 +1,6 @@
 # Uitproberen
 
-Hands-on checks voor wat er tot nu toe is gebouwd. Voer alles uit vanuit de projectroot na [installeren](getting-started.md). Gebruik `.venv\Scripts\python` op Windows. Checks 2 tot 6 hebben internet nodig.
+Hands-on checks voor wat er tot nu toe is gebouwd. Voer alles uit vanuit de projectroot na [installeren](getting-started.md). Gebruik `.venv\Scripts\python` op Windows. Checks 1 tot 4, 8, 9 en 13 hebben internet nodig, en de demo's in checks 14, 16 en 17 ook (elk meldt het); de andere werken offline. De app zelf werkt zijn data op de achtergrond bij, maar werkt ook offline met wat is opgeslagen.
 
 ## 1. Voer de end-to-end demo uit
 
@@ -117,7 +117,7 @@ De meegeleverde lijst is [src/aexapp/data/instruments.csv](../../src/aexapp/data
 
 3. Breek hem met opzet (bijvoorbeeld zet een `type` op `fund`, herhaal een symbool, of laat een naam leeg). Verwacht: `InstrumentFileError` met het regelnummer en de reden.
 
-Let op: de meegeleverde aandelenlijst is mijn beste kennis van de AEX samenstelling en is niet geverifieerd tegen Euronext. Vergelijk hem met de officiële lijst.
+Let op: hoe de meegeleverde aandelenlijst tegen Euronext is gecontroleerd, en wat nog niet bevestigd is, staat in [data-verification.md](data-verification.md).
 
 ## 7. Waar de echte database heen gaat
 
@@ -283,7 +283,7 @@ Werkt offline. Na de eerste load toont het een update op een zondag (`ok`, 0 nie
 .venv/bin/python scripts/build.py
 ```
 
-Het duurt ongeveer een minuut en eindigt met `Built .../dist/AexApp/AexApp (... MB ...)` en `Self-check of the built program: exit code 0`. Start het gebouwde programma zelf met `dist/AexApp/AexApp` (op Windows `dist\AexApp\AexApp.exe`): hetzelfde venster als `python -m aexapp` opent, zonder Python geïnstalleerd. `AexApp --self-check` eindigt met 0 en toont niets. Op GitHub, voer de "build" workflow uit en download het `AexApp-windows` artifact. Zie [building.md](building.md).
+Het duurt ongeveer een minuut en eindigt met `Built .../dist/AexApp/AexApp (... MB ...)` en `Self-check of the built program: exit code 0`. Start het gebouwde programma zelf met `dist/AexApp/AexApp` (op Windows `dist\AexApp\AexApp.exe`): hetzelfde venster als `python -m aexapp` opent, zonder Python geïnstalleerd. `AexApp --self-check` eindigt met 0 en toont niets. Op GitHub, voer de "build" workflow uit en download het `AexApp-windows` artifact. Zie check 29 om het resultaat in een installer te verpakken en check 30 om er historie in mee te leveren. Zie [building.md](building.md).
 
 ## 16. De candlestick kaart
 
@@ -292,7 +292,7 @@ Het duurt ongeveer een minuut en eindigt met `Built .../dist/AexApp/AexApp (... 
 .venv/bin/python scripts/examples/chart_demo.py chart.png
 ```
 
-In de app, dubbelklik een rij: een kaartvenster opent met het laatste jaar candles en een volume-paneel, en de regel erboven toont datum, O/H/L/C, verandering en volume. Beweeg de muis over de kaart: een gestreepte lijn volgt hem en de regel erboven toont die dag. Scroll om in tijd te zoomen, sleep om te pannen; zoom uit om de volledige historie terug naar de notering te zien. Holle candles zijn stijgende dagen, gevulde candles dalende dagen. De index heeft geen volume, dus zijn volume-paneel blijft leeg. Klik 1M, 3M, 6M, 1Y, 5Y of Max boven de kaart om naar die periode te springen; de gekozen knop blijft ingedrukt tot je met de hand zoomt of pannt. Meerdere kaarten kunnen tegelijk open staan. De demo downloadt ASML, print de draw tijd van de volledige historie, de hover-tekst van de eerste en laatste dag en de periode die elke bereikknop toont, en bewaart een afbeelding.
+In de app, dubbelklik een rij: een kaartvenster opent met het laatste jaar candles en een volume-paneel, en de regel erboven toont datum, O/H/L/C, verandering en volume. Beweeg de muis over de kaart: een gestreepte lijn volgt hem en de regel erboven toont die dag. Scroll om in tijd te zoomen, sleep om te pannen; zoom uit om de volledige historie terug naar de notering te zien. Holle candles zijn stijgende dagen, gevulde candles dalende dagen. De index heeft geen volume, dus zijn volume-paneel blijft leeg. Klik 1M, 3M, 6M, 1Y, 5Y of Max boven de kaart om naar die periode te springen; de gekozen knop blijft ingedrukt tot je met de hand zoomt of pannt. Meerdere kaarten kunnen tegelijk open staan. De demo downloadt ASML, print de draw tijd van de volledige historie, de hover-tekst van de eerste en laatste dag en de periode die elke bereikknop toont, en bewaart een afbeelding. De indicator-vinkjes onder de regel boven de kaart komen aan bod in checks 24 tot 28.
 
 ## 17. Aandelen vergelijken
 
@@ -431,7 +431,7 @@ Op de doel-PC (met een installer gebouwd na `python -m aexapp.seed build`): inst
 
 ## Bekende gedragingen om van op de hoogte te zijn
 
-- De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij. Taak 10 (incrementiële update) moet de laatst opgeslagen dag opnieuw ophalen.
+- De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.
 - Yahoo slaat soms een dag over voor een symbool (bijvoorbeeld `^AEX` op 2026-12-22, gevonden door de coverage check). Dit is een datагап, geen bug in de app.
 - De index heeft volume `0`, niet leeg.
 - Yahoo is officieus, kan zonder kennisgeving kapot gaan, en kan je rate limite-n als je de checks veel keer op een rij uitvoert (`RateLimitedError`). Wacht een paar minuten en probeer opnieuw.

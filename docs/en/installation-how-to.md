@@ -1,8 +1,8 @@
 # Install and run the target PC check
 
 This guide explains how to find out whether the legacy Windows 10 PC can run
-the AEX app. It closes [task 1](../backlog/tasks/task-1%20-%20Confirm-the-target-PC.md)
-("Confirm the target PC").
+the AEX app. It closes task 1 ("Confirm the target PC", in
+`backlog/tasks/`, which is local only).
 
 ## What you need
 
@@ -15,7 +15,7 @@ it changes nothing.
 
 ## The script
 
-[`scripts/check-target-pc.ps1`](../scripts/check-target-pc.ps1) is a PowerShell
+[`scripts/check-target-pc.ps1`](../../scripts/check-target-pc.ps1) is a PowerShell
 script. PowerShell is built into Windows 10, so nothing needs installing.
 
 It reports four things:
@@ -60,9 +60,9 @@ It reports four things:
 ## Record the result
 
 Write the four values (architecture, RAM, Windows version, build) into
-[AEX-design-decisions.md](../AEX-design-decisions.md), in the "Open questions"
+[AEX-design-decisions.md](../../AEX-design-decisions.md), in the "Open questions"
 section. Then update the Qt binding decision (PySide6 or PyQt5) in the same
-file and in [AGENTS.md](../AGENTS.md).
+file and in [AGENTS.md](../../AGENTS.md).
 
 If the verdict says PyQt5, that decision is now made. If it says PySide6, the
 next step is a hello-world PySide6 window on this PC to confirm Qt 6 works with

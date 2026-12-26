@@ -6,7 +6,7 @@ PyInstaller kan niet cross-compilen: bouw op het besturingssysteem waarvoor je b
 
 ## Bouwen op GitHub (Windows)
 
-`.github/workflows/build.yml` bouwt op een `windows-latest` runner wanneer `main` wordt gepusht, wanneer een tag `v*` wordt gepusht, of wanneer je hem met de hand start (Actions tab, "build", "Run workflow"). Hij voert de self-check uit op het gebouwde programma en houdt `dist/AexApp/` als artifact `AexApp-windows`. Download het van de run pagina, pak het uit en start `AexApp.exe`.
+`.github/workflows/build.yml` bouwt op een `windows-latest` runner wanneer `main` wordt gepusht, wanneer een tag `v*` wordt gepusht, of wanneer je hem met de hand start (Actions tab, "build", "Run workflow"). Hij voert de self-check uit op het gebouwde programma en houdt `dist/AexApp/` als artifact `AexApp-windows`. Download het van de run pagina, pak het uit en start `AexApp.exe`. Daarna bouwt hij de installer met Inno Setup, probeert die uit (installeren, upgraden, verwijderen; zie [Het installatieprogramma](#het-installatieprogramma)) en houdt hem als artifact `AexApp-Setup`.
 
 GitHub heeft geen hosted Windows 10 runner; `windows-latest` is een recente Windows Server. Of de build start op de echte Windows 10 PC wordt gecontroleerd in taak 32.
 
@@ -29,6 +29,7 @@ Op Windows gebruik je `.venv\Scripts\python` in plaats van `.venv/bin/python`.
 
 - Entry script: `packaging/launch.py`, die `aexapp.app.main` aanroept.
 - Bevat de meegeleverde `instruments.csv` en de datafiles van `yfinance`, `certifi` en `curl_cffi` (de certificate bundle is nodig voor HTTPS).
+- Bevat `packaging/seed/prices.db` als `seed/prices.db` wanneer dat bestand bestaat (zie [Een prefilled database](#een-prefilled-database-optioneel)).
 - One-folder, geen consolevenster, UPX uit.
 - De database, log en settings van de gebruiker gaan nog steeds naar de per-gebruiker datafolder, nooit in de programmfolder.
 

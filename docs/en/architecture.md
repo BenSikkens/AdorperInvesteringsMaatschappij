@@ -1,12 +1,12 @@
 # Architecture
 
-A personal desktop app that stores and charts daily AEX data. The reasoning behind each choice is in [AEX-design-decisions.md](../AEX-design-decisions.md); this page describes what the code looks like now.
+A personal desktop app that stores and charts daily AEX data. The reasoning behind each choice is in [AEX-design-decisions.md](../../AEX-design-decisions.md); this page describes what the code looks like now.
 
 ## Layers
 
 ```
         +------------------+
-        |       ui         |   PySide6 + pyqtgraph (not built yet)
+        |       ui         |   PySide6 + pyqtgraph
         +--------+---------+
                  |
         +--------+---------+        +-------------------+
@@ -19,7 +19,7 @@ A personal desktop app that stores and charts daily AEX data. The reasoning behi
                  +-------- PriceRow ---------+
 ```
 
-Both the data source and the repository speak in the plain data classes `Instrument` and `PriceRow` ([models.py](../src/aexapp/repository/models.py)). Neither knows the other exists.
+Both the data source and the repository speak in the plain data classes `Instrument` and `PriceRow` ([models.py](../../src/aexapp/repository/models.py)). Neither knows the other exists.
 
 | Package | Responsibility |
 |---|---|
@@ -30,14 +30,18 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.refresh` | `refresh()`: runs the update and turns every outcome (including a crash) into a `RefreshResult` with a plain-language message; never raises |
 | `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux) |
 | `aexapp.checks` | Data verification: `check_coverage` (missing tickers, gaps, stale data), `compare_closes` (against reference prices), `latest_closes` (newest stored closes per instrument, read through `PriceRepository`); `python -m aexapp.checks coverage|compare [--stored]|latest` |
-| `aexapp.settings` | `Settings`: key-value preferences as JSON (`settings.json` in the data folder); `watchlist` accessors; tolerates a missing, damaged or unwritable file |
+| `aexapp.app` | `main()` (`python -m aexapp`): logging, settings, rendering mode, the starting database if there is none, repository, main window; `--self-check` and `--software-rendering`. The only place where the UI, the repository and the data source are wired together |
+| `aexapp.watchlist` | `build_watchlist` (plain Python: last close, change and trend per instrument, read through `PriceRepository`) and `list_choices` |
+| `aexapp.chartdata` | Chart data without Qt: `Bars`, `rebase`, `range_start`, the indicator choices (`Overlays`, `BollingerSetting`, `RsiSetting`, `MacdSetting`, `IndicatorSettings`) and the line computations on top of `aexapp.indicators` |
+| `aexapp.seed` | The pre-filled starting database: `build_seed`, `install_seed`; `python -m aexapp.seed build` |
+| `aexapp.settings` | `Settings`: key-value preferences as JSON (`settings.json` in the data folder): the watchlist, the software rendering mode and the indicator choices; tolerates a missing, damaged or unwritable file |
 | `aexapp.logsetup` | `configure_logging()`: rotating file log under the `aexapp` logger, level from argument or `AEXAPP_LOG_LEVEL`, logs uncaught exceptions |
 | `aexapp.data` | Bundled data files (`instruments.csv`) |
 | `aexapp.indicators` | Pure functions `sma`, `ema`, `rsi`, `bollinger`, `macd` and `closes_of(rows)`: closes in, equally long lists out, `None` in the warm-up; no Qt, no database |
 | `aexapp.ui.axis_link` | `AxisLinker`: keeps the time range of registered pyqtgraph plots equal while linking is on |
 | `aexapp.ui.error_dialog` | `install_exception_hook(log_path)`: uncaught errors go to the log with their trace and the user sees one plain `QMessageBox` naming the log file; `show_error`, `error_text` |
 | `aexapp.rendering` | `apply_rendering(software)`: chooses normal or software rendering before the `QApplication` exists (Qt software OpenGL, pyqtgraph `useOpenGL`/`antialias` off); `antialiasing` flag for widgets that paint their own lines |
-| `aexapp.ui` | Desktop UI. So far: `update_dialog` (progress bar, update runs in a `QThread`) `status_banner` (shows the refresh message when data is not up to date), `watchlist_model` (table model and numeric sorting) and `main_window` (table, banner, "data as of" line). It is handed a callable and does not import the database or provider |
+| `aexapp.ui` | Desktop UI. It is handed callables and plain data, so it never imports the database or the provider: `main_window` (watchlist table, banner, "data as of" line, buttons for charts and comparison, rendering and link checkboxes), `watchlist_model` (table model, numeric sorting, sparklines), `watchlist_dialog`, `update_dialog` (progress bar, the update runs in a `QThread`), `status_banner`, `chart_window` (candles, volume, indicator overlays and panels), `compare_window` and `indicator_dialog` (settings of the moving averages, Bollinger Bands and MACD) |
 
 ## Rules
 
@@ -45,6 +49,9 @@ Both the data source and the repository speak in the plain data classes `Instrum
 2. SQLAlchemy Core only, no SQLite-specific features, so Postgres is a connection-string change.
 3. A data provider is replaceable: implement `DataSource` and raise only the typed errors, never library exceptions.
 4. The UI must not import the database or a provider directly.
+5. Data is refreshed when the app starts, not on a schedule, and the app keeps working offline on what is stored.
+6. User files (database, log, settings) live in the per-user data folder from `aexapp.paths`, never next to the program, and no platform path is hard-coded.
+7. The app works on Windows, macOS and Linux: `pathlib` everywhere, no OS-specific code outside `aexapp.paths` and packaging, and every platform branch has a test for each platform.
 
 ## Database schema
 
@@ -97,11 +104,11 @@ Call `configure_logging()` once at program start. All modules use `logging.getLo
 
 ## Watchlist and main window
 
-`aexapp.watchlist.build_watchlist(repo, symbols)` is plain Python: it reads recent prices through `PriceRepository` and returns one `WatchlistEntry` per instrument (last close, change % versus the previous stored close, date). Instruments without prices stay in the list with empty values. `MainWindow` is given two callables, one that loads entries and one that runs the update, so it never imports the repository or the provider. `aexapp.app.main` (`python -m aexapp`) wires them together: logging, instruments, repository, `refresh`. On start the stored data is shown immediately; the update runs in the background dialog, then the table reloads and the banner reports the outcome. Gain and loss are shown with ▲ / ▼ / ■ and a sign, colour is only a hint. Sorting uses raw numbers and dates, with empty cells always last. Each entry also carries `trend`, the closes of the last `LOOKBACK_DAYS` (90) calendar days, oldest first. `SparklineDelegate` in `watchlist_model` paints it in the "Trend" column with `QPainter` (no pyqtgraph, so it stays cheap for 26 rows); it scales each line to its own minimum and maximum, draws nothing for fewer than two closes, and colour is only a hint: the tooltip (`trend_tooltip`) and the sort order carry the direction as a percentage. The change is based on the closes in the database, so on a day Yahoo has no row for an instrument it compares the two latest days that exist.
+`aexapp.watchlist.build_watchlist(repo, symbols)` is plain Python: it reads recent prices through `PriceRepository` and returns one `WatchlistEntry` per instrument (last close, change % versus the previous stored close, date). Instruments without prices stay in the list with empty values. `MainWindow` is given callables (one that loads entries, one that runs the update, and others for chart data and for the watchlist, rendering and indicator choices), so it never imports the repository or the provider. `aexapp.app.main` (`python -m aexapp`) wires them together: logging, settings and rendering mode, the starting database if there is none, instruments, repository, `refresh`. On start the stored data is shown immediately; the update runs in the background dialog, then the table reloads and the banner reports the outcome. Gain and loss are shown with ▲ / ▼ / ■ and a sign, colour is only a hint. Sorting uses raw numbers and dates, with empty cells always last. Each entry also carries `trend`, the closes of the last `LOOKBACK_DAYS` (90) calendar days, oldest first. `SparklineDelegate` in `watchlist_model` paints it in the "Trend" column with `QPainter` (no pyqtgraph, so it stays cheap for 26 rows); it scales each line to its own minimum and maximum, draws nothing for fewer than two closes, and colour is only a hint: the tooltip (`trend_tooltip`) and the sort order carry the direction as a percentage. The change is based on the closes in the database, so on a day Yahoo has no row for an instrument it compares the two latest days that exist.
 
 ## Charts
 
-`aexapp.chartdata.Bars` turns stored `PriceRow`s into numpy arrays and produces the hover text (`describe`) and the nearest-bar lookup, with no Qt. `aexapp.ui.chart_window.ChartWindow` draws them with pyqtgraph: a price plot with `CandlestickItem` and a volume plot below, with linked time axes (a date axis over timestamps; weekends are gaps). The whole history is drawn once into a `QPicture`, so zoom and pan stay smooth (about 7,300 bars for ASML draw in 0.1 s). Rising days are drawn hollow and falling days filled, so direction is not shown by colour alone. Zoom and pan act on the time axis; the value axes rescale to the bars in view. The chart gets its rows from a callable handed to `MainWindow` (`load_prices`), so the UI still never touches the repository. The range buttons use `chartdata.range_start` (calendar months back from the last stored day, clamped to the history; "Max" is everything). Candles use the raw open/high/low/close, not the dividend-adjusted values.
+`aexapp.chartdata.Bars` turns stored `PriceRow`s into numpy arrays and produces the hover text (`describe`) and the nearest-bar lookup, with no Qt. `aexapp.ui.chart_window.ChartWindow` draws them with pyqtgraph: a price plot with `CandlestickItem` and a volume plot below, with linked time axes (a date axis over timestamps; weekends are gaps). The whole history is drawn once into a `QPicture`, so zoom and pan stay smooth (about 7,300 bars for ASML draw in 0.1 s). Rising days are drawn hollow and falling days filled, so direction is not shown by colour alone. Zoom and pan act on the time axis; the value axes rescale to the bars in view. The chart gets its rows from a callable handed to `MainWindow` (`load_prices`), so the UI still never touches the repository. The range buttons use `chartdata.range_start` (calendar months back from the last stored day, clamped to the history; "Max" is everything). Candles use the raw open/high/low/close, not the dividend-adjusted values. Indicators are drawn in the same window: overlays on the price plot (moving averages, Bollinger Bands) and extra plot rows below the volume (RSI, MACD); see the sections below.
 
 ## Comparison chart
 
@@ -109,7 +116,7 @@ Call `configure_logging()` once at program start. All modules use `logging.getLo
 
 ## Indicators
 
-`aexapp.indicators` is plain Python (a test checks that importing it loads no Qt). Each function takes closes oldest first (list or numpy array) and returns lists exactly as long as the input, so a value at index `i` belongs to the date at index `i`; `closes_of(rows)` turns stored `PriceRow`s into aligned `(dates, closes)`. Positions without enough history are `None`. Short or empty input gives all-`None` or empty lists, never an exception; only a period below 1 raises `ValueError` (callers that take periods from the user, task 43, must validate them). A missing close (`None` or `nan`) blanks only the values that depend on it. Conventions: EMA starts with the SMA of the first `period` closes; RSI uses Wilder's smoothing (100 for only gains, 0 for only losses, 50 for a flat series); Bollinger Bands use the population standard deviation; MACD is EMA(12) − EMA(26) with a 9-period EMA signal. Inputs are the raw stored close, like the candles, not the dividend-adjusted close. The RSI test checks Wilder's textbook example: it gives 70.46 where the published spreadsheet shows 70.53, because the spreadsheet rounds its averages.
+`aexapp.indicators` is plain Python (a test checks that importing it loads no Qt). Each function takes closes oldest first (list or numpy array) and returns lists exactly as long as the input, so a value at index `i` belongs to the date at index `i`; `closes_of(rows)` turns stored `PriceRow`s into aligned `(dates, closes)`. Positions without enough history are `None`. Short or empty input gives all-`None` or empty lists, never an exception; only a period below 1 raises `ValueError` (the setting classes in `chartdata` clamp every period that comes from the user or from the settings file before it gets here). A missing close (`None` or `nan`) blanks only the values that depend on it. Conventions: EMA starts with the SMA of the first `period` closes; RSI uses Wilder's smoothing (100 for only gains, 0 for only losses, 50 for a flat series); Bollinger Bands use the population standard deviation; MACD is EMA(12) − EMA(26) with a 9-period EMA signal. Inputs are the raw stored close, like the candles, not the dividend-adjusted close. The RSI test checks Wilder's textbook example: it gives 70.46 where the published spreadsheet shows 70.53, because the spreadsheet rounds its averages.
 
 ## Moving average overlays
 
@@ -155,7 +162,7 @@ Qt fixes its graphics backend when the `QApplication` is created, so `aexapp.app
 
 ## Settings
 
-`Settings` reads `settings.json` once at start and writes it after every change, using a temporary file and an atomic replace so a crash cannot leave a half-written file. It never raises because of the file: a missing file gives the defaults; a damaged one (bad JSON, not an object, not UTF-8) is moved to `settings.json.corrupt` and logged; a failed save is logged and `set()` returns `False`. `watchlist` is `None` until the user makes a choice, which is different from an empty list (the user chose to watch nothing). The UI (task 15) reads and writes the selection only through this class.
+`Settings` reads `settings.json` once at start and writes it after every change, using a temporary file and an atomic replace so a crash cannot leave a half-written file. It never raises because of the file: a missing file gives the defaults; a damaged one (bad JSON, not an object, not UTF-8) is moved to `settings.json.corrupt` and logged; a failed save is logged and `set()` returns `False`. `watchlist` is `None` until the user makes a choice, which is different from an empty list (the user chose to watch nothing). The UI reads and writes the watchlist selection, the rendering mode and the indicator choices only through this class.
 
 ## Saved indicator choices
 

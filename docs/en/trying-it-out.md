@@ -1,6 +1,6 @@
 # Trying it out
 
-Hands-on checks for what is built so far. Run everything from the project root after [setting up](getting-started.md). Use `.venv\Scripts\python` on Windows. Checks 2 to 6 need internet.
+Hands-on checks for what is built so far. Run everything from the project root after [setting up](getting-started.md). Use `.venv\Scripts\python` on Windows. Checks 1 to 4, 8, 9 and 13 need internet, and so do the demos in checks 14, 16 and 17 (each says so); the others work offline. The app itself updates its data in the background but also works offline on what is stored.
 
 ## 1. Run the end-to-end demo
 
@@ -103,7 +103,7 @@ PY
 
 ## 6. Change the instrument list
 
-The bundled list is [src/aexapp/data/instruments.csv](../src/aexapp/data/instruments.csv): `symbol,name,type,currency`, where `type` is `index` or `stock`.
+The bundled list is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): `symbol,name,type,currency`, where `type` is `index` or `stock`.
 
 1. Copy it to `my-list.csv` and add or remove a line.
 2. Load it:
@@ -117,7 +117,7 @@ The bundled list is [src/aexapp/data/instruments.csv](../src/aexapp/data/instrum
 
 3. Break it on purpose (for example set a `type` to `fund`, repeat a symbol, or leave a name empty). Expected: `InstrumentFileError` with the line number and the reason.
 
-Note: the bundled stock list is my best knowledge of the AEX composition and is not verified against Euronext. Compare it with the official list.
+Note: how the bundled stock list was checked against Euronext, and what is still unconfirmed, is in [data-verification.md](data-verification.md).
 
 ## 7. Where the real database goes
 
@@ -145,7 +145,7 @@ Download everything available for every instrument (about 140,000 rows, around 1
 
 Expected: a line per instrument, such as `[1/26] ^AEX ... 8727 days`, and a final `Loaded 26 of 26 instruments, ... daily rows.` Failures are listed at the end and the exit code is 1; one failing instrument does not stop the others. Run it a second time: the row total stays the same, because rows are upserted.
 
-The same load, with a deliberately invalid ticker to show failure handling, is in [scripts/examples/history_demo.py](../scripts/examples/history_demo.py).
+The same load, with a deliberately invalid ticker to show failure handling, is in [scripts/examples/history_demo.py](../../scripts/examples/history_demo.py).
 
 Options: `--db FILE` (default is the per-user data folder in check 7) and `--instruments FILE` (a CSV as in check 6). Try a small CSV with one bad ticker such as `BAD.AS` to see a failure reported.
 
@@ -283,7 +283,7 @@ Works offline. After the first load it shows an update on a Sunday (`ok`, 0 new 
 .venv/bin/python scripts/build.py
 ```
 
-It takes about a minute and ends with `Built .../dist/AexApp/AexApp (... MB ...)` and `Self-check of the built program: exit code 0`. Start the built program yourself with `dist/AexApp/AexApp` (on Windows `dist\AexApp\AexApp.exe`): the same window as `python -m aexapp` opens, without Python installed. `AexApp --self-check` exits with 0 and shows nothing. On GitHub, run the "build" workflow and download the `AexApp-windows` artifact. See [building.md](building.md).
+It takes about a minute and ends with `Built .../dist/AexApp/AexApp (... MB ...)` and `Self-check of the built program: exit code 0`. Start the built program yourself with `dist/AexApp/AexApp` (on Windows `dist\AexApp\AexApp.exe`): the same window as `python -m aexapp` opens, without Python installed. `AexApp --self-check` exits with 0 and shows nothing. On GitHub, run the "build" workflow and download the `AexApp-windows` artifact. To wrap the result in an installer see check 29, and to ship history with it see check 30. See [building.md](building.md).
 
 ## 16. The candlestick chart
 
@@ -292,7 +292,7 @@ It takes about a minute and ends with `Built .../dist/AexApp/AexApp (... MB ...)
 .venv/bin/python scripts/examples/chart_demo.py chart.png
 ```
 
-In the app, double-click a row: a chart window opens with the last year of candles and a volume panel, and the line above it shows date, O/H/L/C, change and volume. Move the mouse over the chart: a dashed line follows it and the line above shows that day. Scroll to zoom in time, drag to pan; zoom out to see the full history back to the listing. Hollow candles are rising days, filled candles falling days. The index has no volume, so its volume panel stays empty. Click 1M, 3M, 6M, 1Y, 5Y or Max above the chart to jump to that period; the chosen button stays pressed until you zoom or pan by hand. Several charts can be open at once. The demo downloads ASML, prints the draw time of the full history, the hover text of the first and last day and the period each range button shows, and saves a picture.
+In the app, double-click a row: a chart window opens with the last year of candles and a volume panel, and the line above it shows date, O/H/L/C, change and volume. Move the mouse over the chart: a dashed line follows it and the line above shows that day. Scroll to zoom in time, drag to pan; zoom out to see the full history back to the listing. Hollow candles are rising days, filled candles falling days. The index has no volume, so its volume panel stays empty. Click 1M, 3M, 6M, 1Y, 5Y or Max above the chart to jump to that period; the chosen button stays pressed until you zoom or pan by hand. Several charts can be open at once. The demo downloads ASML, prints the draw time of the full history, the hover text of the first and last day and the period each range button shows, and saves a picture. The indicator tick boxes under the line above the chart are covered in checks 24 to 28.
 
 ## 17. Compare stocks
 
@@ -431,7 +431,7 @@ On the target PC (with an installer built after `python -m aexapp.seed build`): 
 
 ## Known behaviours to be aware of
 
-- The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row. Task 10 (incremental update) must re-fetch the latest stored day.
+- The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.
 - Yahoo sometimes skips a day for a symbol (for example `^AEX` on 2026-12-22, found by the coverage check). This is a data gap, not a bug in the app.
 - The index has volume `0`, not empty.
 - Yahoo is unofficial, can break without notice, and may rate limit you if you run the checks many times in a row (`RateLimitedError`). Wait a few minutes and retry.

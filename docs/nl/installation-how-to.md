@@ -1,8 +1,8 @@
 # Installeer en voer de doel-PC check uit
 
 Deze handleiding legt uit hoe je kunt ontdekken of de legacy Windows 10 PC
-de AEX app kan draaien. Hij sluit [taak 1](../../backlog/tasks/task-1%20-%20Confirm-the-target-PC.md)
-("Confirm the target PC") af.
+de AEX app kan draaien. Hij sluit taak 1 ("Confirm the target PC", in
+`backlog/tasks/`, dat alleen lokaal bestaat) af.
 
 ## Wat je nodig hebt
 

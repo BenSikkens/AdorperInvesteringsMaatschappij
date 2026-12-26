@@ -50,6 +50,14 @@ Verwacht: alle tests slagen. Nuttige varianten:
 
 Verwacht: `All checks passed!`
 
+## Start de app
+
+```bash
+.venv/bin/python -m aexapp
+```
+
+Het watchlist-venster opent met wat is opgeslagen (leeg bij een eerste start) en werkt op de achtergrond bij; de eerste start downloadt de hele historie. Dubbelklik op een rij voor de kaart. Je database, log en instellingen staan in de per-gebruiker datafolder (zie [trying-it-out.md](trying-it-out.md), check 7), nooit in de projectmap. `--software-rendering` is voor oude grafische drivers. Zie [trying-it-out.md](trying-it-out.md) voor waar je naar kunt kijken.
+
 ## Lees de API-documentatie
 
 De code heeft docstrings, dus Python's ingebouwde viewer werkt:

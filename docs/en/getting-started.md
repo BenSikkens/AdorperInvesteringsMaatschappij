@@ -50,6 +50,14 @@ Expected: all tests pass. Useful variants:
 
 Expected: `All checks passed!`
 
+## Run the app
+
+```bash
+.venv/bin/python -m aexapp
+```
+
+The watchlist window opens with whatever is stored (empty on a first start) and updates in the background; the first start downloads the whole history. Double-click a row for its chart. Your database, log and settings are in the per-user data folder (see [trying-it-out.md](trying-it-out.md), check 7), never in the project folder. `--software-rendering` is for old graphics drivers. See [trying-it-out.md](trying-it-out.md) for what to look at.
+
 ## Read the API documentation
 
 The code has docstrings, so Python's built-in viewer works:
