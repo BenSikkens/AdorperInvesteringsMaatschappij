@@ -18,7 +18,8 @@ from dataclasses import dataclass
 class Explanation:
     """What one indicator is, in plain words.
 
-    :param key: Short identifier: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"`` or ``"macd"``.
+    :param key: Short identifier: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"``,
+        ``"macd"`` or ``"volume"``.
     :param name: The name as shown on the chart controls.
     :param tip: One or two sentences for a tooltip.
     :param shows: What the indicator shows.
@@ -102,6 +103,18 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "turning points. In a price that moves sideways it crosses back and forth often "
         "without meaning much.",
     ),
+    Explanation(
+        "volume", "Volume average",
+        "The average number of shares traded per day over the last few days (the number "
+        "next to it). Bars that rise far above the line, marked orange, are unusually busy days.",
+        "How many shares changed hands each day, as bars, with a line for the average of the "
+        "last few days. A day with more than twice the average is marked as a spike.",
+        "A price move on a busy day is backed by many buyers and sellers, so it says more "
+        "than the same move on a quiet day. The hover line shows today's volume as a multiple "
+        "of the average, and adds the word SPIKE when it is more than twice as busy.",
+        "A busy day does not say whether the price will go up or down. Spikes often come with "
+        "news, or when large investors trade on a set date. Indices have no volume.",
+    ),
 )
 
 #: Words used in the explanations that need a plain definition: ``(term, meaning)``.
@@ -124,7 +137,7 @@ REMINDER = (
 def explanation(key: str) -> Explanation:
     """Return the explanation of one indicator.
 
-    :param key: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"`` or ``"macd"``.
+    :param key: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"``, ``"macd"`` or ``"volume"``.
     :returns: Its :class:`Explanation`.
     :raises KeyError: If ``key`` is not an indicator.
     """

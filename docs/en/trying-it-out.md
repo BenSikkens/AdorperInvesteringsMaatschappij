@@ -537,6 +537,22 @@ In the app (`python -m aexapp`), with the real data:
 5. Click 1M ... Max with the panel on: the lines restart at 100. The end of each line matches the figure in the table for the same period.
 6. Switch the network off and start again: all of it is still there.
 
+## 38. Volume average and spikes
+
+```
+.venv/bin/python scripts/examples/volume_demo.py volume.png
+```
+
+Offline, made-up prices. A stock trades about 1,000 shares a day with one spike (4,500), one busy day under twice the average and one quiet day. It prints the hover text of those days (`Vol 4,500 (3.8x avg, SPIKE)`), checks the 20-day average by hand (`1180.0`), changes the period to 5 days and shows the average move, and shows an index without volume has no average. The picture is `volume.png`.
+
+In the app, double-click a stock:
+
+1. The volume panel has a black line, "Volume avg 20", over the bars. Above the chart the box "Volume average" shows 20.
+2. Bars of days with more than twice the average are orange. Move the mouse over one: the line above the chart says `Vol 4,500 (3.8x avg, SPIKE)`. On an ordinary day it says for example `(1.0x avg)` without the word.
+3. Change the box to 5: the line follows the volume more closely and the spikes change. Close the chart and open another: the box still says 5.
+4. Rest the mouse on the box: a tooltip explains the average and the spikes in plain words. The "Indicator guide..." has a section "Volume average".
+5. Open the AEX: it has no volume, so there is no line and the box is greyed out.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

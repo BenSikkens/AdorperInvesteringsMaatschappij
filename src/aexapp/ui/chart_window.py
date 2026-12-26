@@ -28,20 +28,26 @@ from aexapp.chartdata import (
     RSI_MIN_PERIOD,
     RSI_OVERBOUGHT,
     RSI_OVERSOLD,
+    VOLUME_MAX_PERIOD,
+    VOLUME_MIN_PERIOD,
     Bars,
     BollingerSetting,
     IndicatorSettings,
     MacdSetting,
     Overlays,
     RsiSetting,
+    VolumeSetting,
     bollinger_lines,
     describe_bollinger,
     describe_macd,
     describe_overlays,
     describe_rsi,
+    describe_volume,
     macd_lines,
     overlay_lines,
     rsi_line,
+    volume_average,
+    volume_spikes,
 )
 from aexapp.explanations import explanation
 from aexapp.repository import PriceRow
@@ -63,6 +69,9 @@ EMA_COLOUR = "#E69F00"
 RSI_COLOUR = "#7b3294"
 #: Bollinger Bands: bluish green; thin dotted outer lines, solid middle, light shaded area.
 BAND_COLOUR = "#009E73"
+#: Colour of the volume average line, and of the bars of volume spikes (colour-blind safe).
+VOLUME_AVG_COLOUR = "#111111"
+SPIKE_COLOUR = "#D55E00"
 #: MACD panel: dark blue MACD line, dashed orange signal line, grey-blue histogram.
 MACD_COLOUR = "#0072B2"
 SIGNAL_COLOUR = "#E69F00"
@@ -199,6 +208,10 @@ class ChartWindow(QWidget):
         self._band_items: list[object] = []
         #: The MACD panel choice (off until the user turns it on).
         self.macd = MacdSetting()
+        #: The period of the volume average over the volume bars.
+        self.volume = VolumeSetting()
+        self._volume_average = np.array([], dtype=float)
+        self._volume_items: list[object] = []
         #: Whether the "Advanced" controls (Bollinger Bands, RSI, MACD) are expanded.
         self.advanced_open = False
         self._macd_lines: dict[str, np.ndarray] = {}
@@ -244,6 +257,12 @@ class ChartWindow(QWidget):
         self.rsi_period.setRange(RSI_MIN_PERIOD, RSI_MAX_PERIOD)
         self.rsi_period.valueChanged.connect(
             lambda value: self.set_rsi(RsiSetting(self.rsi.on, value)))
+        self.volume_label = QLabel("Volume average")
+        self.volume_period = QSpinBox()
+        self.volume_period.setRange(VOLUME_MIN_PERIOD, VOLUME_MAX_PERIOD)
+        self.volume_period.setAccessibleName("Volume average period in days")
+        self.volume_label.setBuddy(self.volume_period)
+        self.volume_period.valueChanged.connect(lambda value: self.set_volume(VolumeSetting(value)))
         self.band_check = QCheckBox()
         self.band_check.toggled.connect(lambda on: self.set_bollinger(BollingerSetting(
             on, self.bollinger.period, self.bollinger.deviations)))
@@ -258,6 +277,7 @@ class ChartWindow(QWidget):
         indicators.addWidget(_group(self.sma_check, self.ema_check, self.overlay_button))
         self.guide_button = QPushButton("Indicator guide...")
         self.guide_button.clicked.connect(self.show_guide)
+        indicators.addWidget(_group(self.volume_label, self.volume_period))
         indicators.addWidget(self.advanced_button)
         indicators.addWidget(self.guide_button)
         bands_row.addWidget(_group(self.band_check, self.band_button))
@@ -268,6 +288,7 @@ class ChartWindow(QWidget):
         self._sync_rsi_controls()
         self._sync_band_controls()
         self._sync_macd_controls()
+        self._sync_volume_controls()
         self._sync_advanced_button()
         group = QButtonGroup(self)
         group.setExclusive(True)
@@ -293,7 +314,8 @@ class ChartWindow(QWidget):
             self.price_plot = self.volume_plot = self.rsi_plot = self.macd_plot = None
             for widget in (self.sma_check, self.ema_check, self.overlay_button,
                            self.rsi_check, self.rsi_period, self.band_check,
-                           self.band_button, self.macd_check, self.macd_button):
+                           self.band_button, self.macd_check, self.macd_button,
+                           self.volume_period):
                 widget.setEnabled(False)
             return
 
@@ -343,12 +365,14 @@ class ChartWindow(QWidget):
         self.price_plot.addItem(CandlestickItem(self.bars))
         self.legend = self.price_plot.addLegend(offset=(10, 10), labelTextColor="#000000")
         self.legend.setVisible(False)
-        if self.bars.has_volume:
-            bars = self.bars
-            self.volume_plot.addItem(pg.BarGraphItem(
-                x=bars.x, height=bars.volume, width=DAY * 0.6, brush="#7a8aa0", pen=None))
-        else:
+        if not self.bars.has_volume:
             self.volume_plot.setLabel("left", "Volume (none)")
+            self.volume_period.setEnabled(False)
+        self.volume_legend = self.volume_plot.addLegend(
+            offset=(10, 5), labelTextColor="#000000")
+        self._restoring = True      # the first draw must not overwrite the saved choice
+        self.set_volume(self.volume)
+        self._restoring = False
 
         self._vline = pg.InfiniteLine(angle=90, movable=False,
                                       pen=pg.mkPen("#888888", style=Qt.DashLine))
@@ -371,6 +395,7 @@ class ChartWindow(QWidget):
             self.sma_check: explanation("sma").tip,
             self.ema_check: explanation("ema").tip,
             self.band_check: explanation("bollinger").tip,
+            self.volume_period: explanation("volume").tip,
             self.rsi_check: explanation("rsi").tip,
             self.macd_check: explanation("macd").tip,
         }
@@ -395,7 +420,7 @@ class ChartWindow(QWidget):
     def indicator_settings(self) -> IndicatorSettings:
         """Every indicator choice currently made in this window."""
         return IndicatorSettings(
-            self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open)
+            self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume)
 
     def _restore_indicators(self) -> None:
         """Apply the saved indicator choice without saving it again."""
@@ -412,6 +437,7 @@ class ChartWindow(QWidget):
             self.set_bollinger(saved.bollinger)
             self.set_rsi(saved.rsi)
             self.set_macd(saved.macd)
+            self.set_volume(saved.volume)
             self.set_advanced_open(saved.advanced_open)
         finally:
             self._restoring = False
@@ -652,6 +678,47 @@ class ChartWindow(QWidget):
         """Show the legend only when some line has a name in it."""
         self.legend.setVisible(bool(self._overlay_lines) or bool(self._band_items))
 
+    def set_volume(self, setting: VolumeSetting) -> None:
+        """Draw the volume bars with their moving average and mark the spikes.
+
+        Days with more than twice the average volume get orange bars (and the word SPIKE
+        in the hover line, so colour is not the only sign). The average is computed from
+        the stored volume of the whole history, so it is right at any zoom level.
+
+        :param setting: The period of the average.
+        """
+        self.volume = setting
+        self._sync_volume_controls()
+        if self.volume_plot is None:
+            return
+        self._persist()
+        for item in self._volume_items:
+            self.volume_plot.removeItem(item)
+        self._volume_items = []
+        bars = self.bars
+        if bars.has_volume:
+            self._volume_average = volume_average(bars, setting.period)
+            spike = volume_spikes(bars, self._volume_average)
+            for mask, colour in ((~spike, "#7a8aa0"), (spike, SPIKE_COLOUR)):
+                if mask.any():
+                    item = pg.BarGraphItem(x=bars.x[mask], height=bars.volume[mask],
+                                           width=DAY * 0.6, brush=colour, pen=None)
+                    self.volume_plot.addItem(item)
+                    self._volume_items.append(item)
+            line = self.volume_plot.plot(
+                bars.x, self._volume_average, pen=pg.mkPen(VOLUME_AVG_COLOUR, width=2),
+                connect="finite", name=setting.label)
+            self._volume_items.append(line)
+        else:
+            self._volume_average = np.full(len(bars), np.nan)
+        self.show_bar(self._bar_index)
+
+    def _sync_volume_controls(self) -> None:
+        """Make the volume period box show :attr:`volume` without firing its handler."""
+        self.volume_period.blockSignals(True)
+        self.volume_period.setValue(self.volume.period)
+        self.volume_period.blockSignals(False)
+
     def _sync_rsi_controls(self) -> None:
         """Make the RSI checkbox and period box show :attr:`rsi` without firing handlers."""
         for widget in (self.rsi_check, self.rsi_period):
@@ -722,7 +789,9 @@ class ChartWindow(QWidget):
         :param i: Bar index.
         """
         self._bar_index = i
-        self.readout.setText(self.bars.describe(i) + describe_overlays(self._overlay_lines, i)
+        self.readout.setText(
+            self.bars.describe(i) + describe_volume(self.bars, self._volume_average, i)
+            + describe_overlays(self._overlay_lines, i)
             + describe_bollinger(self._band_lines, i)
             + describe_rsi(self._rsi_values, self.rsi.label, i)
             + describe_macd(self._macd_lines, i))
