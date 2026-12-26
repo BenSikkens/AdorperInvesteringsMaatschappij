@@ -387,7 +387,7 @@ In the app double-click a stock and tick "Bollinger 20, 2": three bluish-green l
 .venv/bin/python scripts/examples/macd_demo.py ASML.AS macd.png
 ```
 
-In the app double-click a stock. The indicator tick boxes are on two rows under the hover line (overlays, then RSI and MACD). Tick "MACD 12/26/9": a panel appears at the bottom with a histogram (green above zero, red below), a solid blue MACD line, a dashed orange signal line and a legend; the dates move under it. Hover: the top line ends with `MACD ... Signal ... Hist ...`. Zoom or press 1M: all panels move together. Tick RSI as well: the dates stay under the MACD panel; untick MACD and they move to the RSI panel. Press "MACD..." to change the periods (a fast value above the slow one is swapped). The window stays narrow even with every indicator on. Close the chart and open another: the choice is back (check 28). The demo writes `macd.png`.
+In the app double-click a stock. The indicator tick boxes are on two rows under the hover line (overlays, then RSI and MACD; they wrap onto more lines when the window is narrow). Tick "MACD 12/26/9": a panel appears at the bottom with a histogram (green above zero, red below), a solid blue MACD line, a dashed orange signal line and a legend; the dates move under it. Hover: the top line ends with `MACD ... Signal ... Hist ...`. Zoom or press 1M: all panels move together. Tick RSI as well: the dates stay under the MACD panel; untick MACD and they move to the RSI panel. Press "MACD..." to change the periods (a fast value above the slow one is swapped). The window stays narrow even with every indicator on. Close the chart and open another: the choice is back (check 28). The demo writes `macd.png`.
 
 ## 28. Saved indicator choices
 
