@@ -100,7 +100,10 @@ def _copy_checked(seed: Path, db_path: Path) -> bool:
             return False
         os.replace(temp, db_path)
     finally:
-        temp.unlink(missing_ok=True)
+        try:
+            temp.unlink(missing_ok=True)
+        except OSError:
+            log.warning("Could not remove the temporary file %s", temp)
     log.info("Installed the starting database: %d instruments, prices up to %s", symbols, latest)
     return True
 
