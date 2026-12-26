@@ -493,6 +493,16 @@ As a Dutch-speaking user, I want the documentation in Dutch, so that I can under
 - References between documents use relative paths that work in both languages.
 - AGENTS.md and BACKLOG.md are updated to reflect the new docs structure.
 
+### US-1108 Dutch indicator guide and tooltips (S, M)
+As a Dutch-speaking user, I want the indicator guide and the indicator tooltips in Dutch, so that I understand what each indicator means in my own language.
+- The indicator guide is available in English and in Dutch, with the same sections in both: what each indicator shows, how to read it, what to keep in mind (including the volume average), the list of words, and the reminder that it is not advice.
+- A language choice (English or Nederlands) in the guide window switches the guide at once, and is remembered in settings (`language`, default English).
+- The tooltips of the indicator controls use the same language as the guide, because they are the same texts.
+- The Dutch texts are plain language like the English ones: no jargon words without an explanation in the list of words, and tooltips of the same length (one to four sentences).
+- A test checks that both languages explain the same indicators and the same words, so a new indicator cannot be added in one language only.
+- A missing or unknown language value in the settings file falls back to English without an error.
+- The guide and tooltips work offline, and the guide can still be read and closed with the keyboard.
+
 ---
 
 ## E12. Custom indicators
