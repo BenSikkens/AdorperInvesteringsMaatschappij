@@ -181,7 +181,10 @@ class ChartWindow(QWidget):
         layout = QVBoxLayout(self)
         top = QHBoxLayout()
         top.addWidget(self.readout, 1)
-        indicators = QHBoxLayout()  # second row, so the window can stay narrow
+        # Two extra rows (overlays on the price chart, panels below it), so the window can
+        # stay narrow even with a wide font, as on Windows.
+        indicators = QHBoxLayout()
+        panels = QHBoxLayout()
         self.sma_check = QCheckBox()
         self.ema_check = QCheckBox()
         self.sma_check.toggled.connect(lambda on: self._toggle_overlay(sma=on))
@@ -204,15 +207,15 @@ class ChartWindow(QWidget):
         self.band_button.clicked.connect(self.edit_bollinger)
         indicators.addWidget(self.band_check)
         indicators.addWidget(self.band_button)
-        indicators.addWidget(self.rsi_check)
-        indicators.addWidget(self.rsi_period)
+        panels.addWidget(self.rsi_check)
+        panels.addWidget(self.rsi_period)
         self.macd_check = QCheckBox()
         self.macd_check.toggled.connect(lambda on: self.set_macd(MacdSetting(
             on, self.macd.fast, self.macd.slow, self.macd.signal)))
         self.macd_button = QPushButton("MACD...")
         self.macd_button.clicked.connect(self.edit_macd)
-        indicators.addWidget(self.macd_check)
-        indicators.addWidget(self.macd_button)
+        panels.addWidget(self.macd_check)
+        panels.addWidget(self.macd_button)
         self._sync_overlay_controls()
         self._sync_rsi_controls()
         self._sync_band_controls()
@@ -233,8 +236,10 @@ class ChartWindow(QWidget):
             self.range_buttons[label] = button
         self._group = group
         indicators.addStretch(1)
+        panels.addStretch(1)
         layout.addLayout(top)
         layout.addLayout(indicators)
+        layout.addLayout(panels)
         layout.addWidget(self.save_notice)
         if not len(self.bars):
             self.readout.setText(f"No data stored for {symbol}.")

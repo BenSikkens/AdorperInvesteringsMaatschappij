@@ -213,6 +213,10 @@ def test_hidden_panels_reserve_no_space(qapp):
 def test_window_stays_narrow_with_every_indicator_on(qapp):
     """All controls and a long hover line must fit a small screen (1000 pixels wide)."""
     window = ChartWindow("A.AS", "Alpha", make_rows())
+    # Windows draws wider text than Linux; 1.5 times the font leaves a safe margin.
+    font = window.font()
+    font.setPointSizeF(font.pointSizeF() * 1.5)
+    window.setFont(font)
     window.resize(1000, 700)
     window.show()
     window.set_overlays(Overlays(sma=True, ema=True))
