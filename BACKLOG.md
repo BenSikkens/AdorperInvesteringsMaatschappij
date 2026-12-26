@@ -505,8 +505,8 @@ As a Dutch-speaking user, I want the indicator guide and the indicator tooltips 
 
 ### US-1109 Compare UI variants side by side (S, M)
 As the investor and developer, I want to build different versions of the interface on separate branches and run them side by side, so that I can compare them on the same data and merge only the one I want to keep.
-- Variant branches follow one naming rule, `variant/<topic>-<name>` (for example `variant/watchlist-compact`), are created from `main`, and are described in the developer docs (English and Dutch) together with the rule that only the chosen branch is merged.
-- `python scripts/variants.py run <branch> [<branch> ...]` checks each branch out in its own git worktree outside the repository and starts the app from it, so two or more variants can be open at the same time.
+- Variant branches follow the rule in `AGENTS.md`, `feature/task-<n>-<short-slug>/variant-<m>` (for example `feature/task-71-ui-variants/variant-1`), are created from `main`, and are described in the developer docs (English and Dutch) together with the rule that only the chosen branch is merged.
+- `python scripts/variants.py run <branch> [<branch> ...]` (any branch names, such as the variant branches) checks each branch out in its own git worktree outside the repository and starts the app from it, so two or more variants can be open at the same time.
 - The environment variable `AEXAPP_DATA_DIR` makes `aexapp.paths` use that folder instead of the per-user data folder; without it nothing changes. Each variant runs with its own copy of the current database and settings, so variants never change each other's settings or your real data.
 - `python scripts/variants.py shots <branch> [<branch> ...]` saves one picture per variant of the watchlist and of a chart, from the same made-up data, so the variants can be compared side by side without a display.
 - `python scripts/variants.py clean` removes the worktrees and the copied data folders and leaves the branches in place.
