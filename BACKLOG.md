@@ -18,6 +18,7 @@ Source: [AEX-design-decisions.md](AEX-design-decisions.md). Stories are in prior
 | 4 | Technical analysis | E9 |
 | 5 | Signals and market context | E10 |
 | 6 | Accessibility and UX | E11 |
+| 7 | Custom indicators | E12 |
 
 ---
 
@@ -491,6 +492,63 @@ As a Dutch-speaking user, I want the documentation in Dutch, so that I can under
 - The `docs/README.md` explains the language structure and how to switch languages.
 - References between documents use relative paths that work in both languages.
 - AGENTS.md and BACKLOG.md are updated to reflect the new docs structure.
+
+---
+
+## E12. Custom indicators
+
+A custom indicator language that follows the Zen of Python (PEP 20): simple, explicit, readable, flat. Instead of a proprietary language like EasyLanguage, users write indicators in a Pythonic DSL that is safe (no arbitrary code execution) and easy to learn.
+
+### US-1201 Language specification (S, M)
+As a power user, I want a specification for the custom indicator language, so that I know the syntax and semantics before writing indicators.
+- A language specification document defines the syntax and semantics.
+- The language follows the Zen of Python: simple, explicit, readable, flat.
+- The syntax is similar to Python expressions but restricted to safe operations.
+- The specification includes examples of common indicators written in the language.
+- The specification is written in both English and Dutch.
+
+### US-1202 Parser and AST (S, M)
+As a developer, I want a parser that turns custom indicator scripts into a safe AST, so that indicators can be validated before execution.
+- A parser module converts indicator scripts into an Abstract Syntax Tree.
+- The parser rejects unsafe operations (file access, network, imports, etc.).
+- Syntax errors produce clear, plain-language error messages with line numbers.
+- The parser is pure Python with no Qt or database dependencies.
+- The parser is covered by unit tests with valid and invalid inputs.
+- Depends on US-1201.
+
+### US-1203 Interpreter (S, M)
+As a developer, I want an interpreter that executes custom indicator ASTs on price data, so that user-defined indicators produce values.
+- The interpreter evaluates ASTs against a sequence of OHLCV data.
+- Built-in functions (SMA, EMA, RSI, etc.) are available in the interpreter.
+- The interpreter never raises unhandled exceptions; errors are caught and reported.
+- Execution is sandboxed: no file, network, or system access.
+- The interpreter is pure Python and covered by unit tests.
+- Depends on US-1202.
+
+### US-1204 Editor in the UI (C, L)
+As the investor, I want to write and test my own indicators in the app, so that I can create calculations tailored to my strategy.
+- A dialog lets the user write a custom indicator script.
+- The dialog shows syntax errors in plain language as the user types.
+- A preview shows the indicator values on the current chart data.
+- Saved custom indicators appear in the indicator checklist.
+- Custom indicators can be toggled on/off like built-in ones.
+- Depends on US-1203.
+
+### US-1205 Persistence (C, S)
+As the investor, I want my custom indicators to be saved, so that I don't have to rewrite them every time.
+- Custom indicator scripts are saved in `settings.json`.
+- Saved indicators are restored when the app starts.
+- Users can export and import custom indicator scripts.
+- A damaged or invalid script does not crash the app; it is skipped with a warning.
+- Depends on US-1204.
+
+### US-1206 Language reference (C, M)
+As a power user, I want a language reference for the custom indicator language, so that I can learn the syntax and available functions.
+- A language reference document describes the syntax, built-in functions, and examples.
+- The reference is written in both English and Dutch.
+- The reference is linked from the in-app editor (help button).
+- Examples cover common use cases: moving averages, oscillators, custom ratios.
+- Depends on US-1201.
 
 ---
 
