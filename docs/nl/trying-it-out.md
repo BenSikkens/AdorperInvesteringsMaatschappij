@@ -520,6 +520,23 @@ In de app, dubbelklik een aandeel:
 3. Druk "Indicator guide...": een venster legt elke indicator uit onder "What it shows", "How to read it" en "Keep in mind", en noemt dan wat woorden als "overbought" en "trend" betekenen. Scrol met de pijltjestoetsen of Page Down, en sluit met Escape.
 4. Lees de teksten als iemand die nooit een indicator heeft gebruikt: is er een woord dat je niet kent en dat niet in de lijst aan het eind staat?
 
+## 37. Relatieve sterkte t.o.v. de AEX
+
+```
+.venv/bin/python scripts/examples/relative_strength_demo.py pictures/rs
+```
+
+Offline, verzonnen prijzen, een tijdelijke database. Hij print de kolommen "vs AEX 1M/3M/1Y" voor een aandeel dat de index verslaat (Leader, `▲ +8.80%` over 1M), een aandeel dat steeg maar achterblijft (Laggard, `▼ -0.20%`), de AEX zelf en een aandeel met tien dagen historie (streepjes). Hij controleert Leaders 1M-cijfer met de hand, print een tooltip en opent de vergelijkingskaart met het relatieve-sterktepaneel aan, en print waar elke lijn begint (100) en eindigt. `pictures/rs-table.png` en `pictures/rs-chart.png` tonen beide (maak de map eerst aan, of laat het argument weg).
+
+In de app (`python -m aexapp`), met de echte data:
+
+1. De tabel heeft "vs AEX 1M", "vs AEX 3M" en "vs AEX 1Y" vóór "Date". De AEX-rij toont streepjes. Een aandeel dat de index verslaat toont `▲` en een plusteken, een aandeel dat achterblijft toont `▼`, ook als het aandeel zelf steeg.
+2. Hover over een cel: een zin geeft beide rendementen en zegt hoeveel procent beter of slechter dan de AEX het aandeel deed. Hover over een kop: die zegt wat de kolom betekent.
+3. Klik een kop: één klik zet de beste presteerders eerst, de volgende de slechtste eerst, en lege cellen blijven laatst.
+4. Selecteer twee of drie aandelen, druk "Compare selected" en vink "Relative strength vs AEX" aan: onder de kaart verschijnt een tweede paneel met één lijn per aandeel, allemaal startend op 100. Een stijgende lijn is een aandeel dat het beter doet dan de AEX; onder 100 doet het het slechter. Beweeg de muis over de kaart: de regel erboven voegt "| vs AEX:" toe met de waarden van die dag. Zoom of sleep één paneel: het andere volgt. Vink het vakje uit en het paneel verdwijnt.
+5. Klik 1M ... Max met het paneel aan: de lijnen starten opnieuw op 100. Het eind van elke lijn komt overeen met het cijfer in de tabel voor dezelfde periode.
+6. Zet het netwerk uit en start opnieuw: alles is er nog.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

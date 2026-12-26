@@ -13,6 +13,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [indicator_help_demo.py](indicator_help_demo.py) | The plain-language explanations: the tooltip of every indicator control, Tab showing the tip while a mouse click does not, the accessible description, and the indicator guide; optional pictures of the guide and the chart (made-up prices, offline) | 58 |
 | [advanced_indicators_demo.py](advanced_indicators_demo.py) | The chart controls folded: only SMA, EMA and "Advanced" in view, opening it, folding with RSI and MACD still on (the button names them), and the choice remembered by the next chart; optional pictures of both states (made-up prices, temporary settings file, offline) | 62 |
 | [price_context_demo.py](price_context_demo.py) | The 52-week high, low and drawdown columns: a stock at its high, one far below it, an old peak that no longer counts, a short history and a single day; the formula checked by hand and a new day changing the values; optional picture (made-up prices, offline) | 49 |
+| [relative_strength_demo.py](relative_strength_demo.py) | Relative strength against the AEX: the watchlist columns "vs AEX 1M/3M/1Y" (a stock that beats the index, one that rose but lags it, a short history), one figure checked by hand, and the comparison chart with its relative strength panel; optional pictures (made-up prices, offline) | 52 |
 | [export_demo.py](export_demo.py) | The CSV export: one instrument, all instruments, the lines as written, read back with semicolon and decimal comma, a missing folder, an unknown instrument; optional output file to open in a spreadsheet (made-up prices, offline) | 33 |
 | [staleness_demo.py](staleness_demo.py) | The banner when the newest price is old: a weekend is fine, 10 days old warns (also after a successful update), a failed update keeps its own message, a higher threshold in the settings silences it; optional picture (made-up data, offline) | 61 |
 | [first_run_demo.py](first_run_demo.py) | The first start: welcome screen answered with "Not now", a download stopped after two instruments, then "Update now" finishing the rest; optional picture of the welcome screen (made-up prices, offline) | 36 |
@@ -56,6 +57,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/staleness_demo.py
 .venv/bin/python scripts/examples/export_demo.py
 .venv/bin/python scripts/examples/price_context_demo.py
+.venv/bin/python scripts/examples/relative_strength_demo.py
 .venv/bin/python scripts/examples/advanced_indicators_demo.py
 .venv/bin/python scripts/examples/indicator_help_demo.py
 .venv/bin/python scripts/examples/linked_charts_demo.py

@@ -6,6 +6,7 @@ import pyqtgraph as pg
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QCheckBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -14,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from aexapp.chartdata import RANGES, REFERENCE_SYMBOL, Bars, RebasedSeries, range_start, rebase
+from aexapp.relative import relative_strength_lines
 from aexapp.repository import PriceRow
 
 #: Line colours that stay apart for most kinds of colour blindness (Okabe-Ito).
@@ -29,7 +31,8 @@ class CompareWindow(QWidget):
 
     The reference (the AEX) is drawn as a thick dashed black line, the others in
     colour, and every line carries its ticker at its end, so lines are never told
-    apart by colour alone. The window gets plain price rows and knows nothing
+    apart by colour alone. A tick box adds a panel with the relative strength of each
+    stock against the AEX. The window gets plain price rows and knows nothing
     about the database.
 
     :param series: ``(symbol, name, rows)`` for each instrument; the reference
@@ -47,13 +50,26 @@ class CompareWindow(QWidget):
         self.missing = [symbol for symbol, _, rows in series if not rows]
         self._bars = {symbol: Bars.from_rows(rows) for symbol, _, rows in series if rows}
         self.lines: list[RebasedSeries] = []
+        #: Each stock's relative strength line against the AEX (start = 100), by ticker.
+        self.relative: dict[str, object] = {}
+        self._colours: dict[str, str] = {}
+        self._rs_items: list[object] = []
+        self._rs_on = False
         self._range = "1Y"
         self._setting_range = False
         self.range_buttons: dict[str, QPushButton] = {}
 
         self.readout = QLabel()
         self.readout.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.rs_check = QCheckBox("Relative strength vs AEX")
+        self.rs_check.setToolTip(
+            "Shows each stock divided by the AEX, starting at 100. A line that rises means "
+            "the stock is doing better than the AEX; a line that falls, worse."
+        )
+        self.rs_check.setAccessibleDescription(self.rs_check.toolTip())
+        self.rs_check.toggled.connect(self.set_relative_strength)
         top = QHBoxLayout()
+        top.addWidget(self.rs_check)
         top.addWidget(self.readout, 1)
         self._group = QButtonGroup(self)
         for label in RANGES:
@@ -71,7 +87,21 @@ class CompareWindow(QWidget):
         self.glw = pg.GraphicsLayoutWidget()
         self.glw.setBackground("#ffffff")
         layout.addWidget(self.glw)
-        self.plot = self.glw.addPlot(axisItems={"bottom": pg.DateAxisItem()})
+        self.plot = self.glw.addPlot(row=0, col=0, axisItems={"bottom": pg.DateAxisItem()})
+        self.rs_plot = self.glw.addPlot(row=1, col=0, axisItems={"bottom": pg.DateAxisItem()})
+        self.rs_plot.setXLink(self.plot)
+        self.rs_plot.showGrid(x=True, y=True, alpha=0.2)
+        self.rs_plot.setLabel("left", "vs AEX (start = 100)")
+        self.rs_plot.setMouseEnabled(x=True, y=False)
+        self.rs_plot.vb.setAutoVisible(y=True)
+        self.rs_plot.addItem(pg.InfiniteLine(
+            pos=100, angle=0, movable=False, pen=pg.mkPen("#000000", width=1, style=Qt.DashLine)),
+            ignoreBounds=True)
+        for axis in ("left", "bottom"):
+            self.rs_plot.getAxis(axis).setPen("#333333")
+            self.rs_plot.getAxis(axis).setTextPen("#333333")
+        self.glw.ci.layout.setRowStretchFactor(0, 3)
+        self.set_relative_strength(False)
         self.plot.showGrid(x=True, y=True, alpha=0.2)
         self.plot.setLabel("left", "Rebased (start = 100)")
         for axis in ("left", "bottom"):
@@ -115,10 +145,12 @@ class CompareWindow(QWidget):
             self._explain_missing()
             return
         palette = iter(PALETTE * 4)
+        self._colours = {}
         for line in self.lines:
             reference = line.symbol == REFERENCE_SYMBOL
             pen = (pg.mkPen("#000000", width=3, style=Qt.DashLine) if reference
                    else pg.mkPen(next(palette), width=2))
+            self._colours[line.symbol] = pen.color().name()
             item = self.plot.plot(line.x, line.values, pen=pen, name=line.symbol)
             item.setClipToView(True)
             label = pg.TextItem(line.symbol, color="#000000" if reference else pen.color(),
@@ -133,7 +165,41 @@ class CompareWindow(QWidget):
             self.plot.enableAutoRange(axis="y")
         finally:
             self._setting_range = False
+        self._draw_relative_strength()
         self.show_day(len(self.lines[0].dates) - 1)
+
+    def set_relative_strength(self, on: bool) -> None:
+        """Show or hide the relative strength panel under the main chart.
+
+        :param on: ``True`` to show each stock's line against the AEX.
+        """
+        self._rs_on = bool(on)
+        self.rs_check.blockSignals(True)
+        self.rs_check.setChecked(self._rs_on)
+        self.rs_check.blockSignals(False)
+        self.rs_plot.setVisible(self._rs_on)
+        self.glw.ci.layout.setRowStretchFactor(1, 1 if self._rs_on else 0)
+        self.rs_plot.setMaximumHeight(16777215 if self._rs_on else 0)
+        self.plot.showAxis("bottom", not self._rs_on)
+        if self.lines:
+            self.show_day(len(self.lines[0].dates) - 1)
+
+    def _draw_relative_strength(self) -> None:
+        """Compute and draw each stock's line against the AEX for :attr:`lines`."""
+        for item in self._rs_items:
+            self.rs_plot.removeItem(item)
+        self._rs_items = []
+        self.relative = relative_strength_lines(self.lines)
+        x = self.lines[0].x
+        for symbol, values in self.relative.items():
+            colour = self._colours[symbol]
+            line = self.rs_plot.plot(x, values, pen=pg.mkPen(colour, width=2))
+            line.setClipToView(True)
+            label = pg.TextItem(symbol, color=colour, anchor=(0, 0.5))
+            label.setPos(float(x[-1]), float(values[-1]))
+            self.rs_plot.addItem(label, ignoreBounds=True)
+            self._rs_items += [line, label]
+        self.rs_plot.enableAutoRange(axis="y")
 
     def _explain_missing(self) -> None:
         """Say why nothing is drawn."""
@@ -152,6 +218,9 @@ class CompareWindow(QWidget):
         parts = [first.dates[i].isoformat()]
         for line in self.lines:
             parts.append(f"{line.symbol} {line.values[i]:,.1f}")
+        if self._rs_on:
+            parts.append("| vs AEX:")
+            parts.extend(f"{symbol} {values[i]:,.1f}" for symbol, values in self.relative.items())
         text = "   ".join(parts)
         if self.missing:
             text += f"   (no data: {', '.join(self.missing)})"

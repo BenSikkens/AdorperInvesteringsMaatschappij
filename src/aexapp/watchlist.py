@@ -7,10 +7,12 @@ what this module computes, and all data comes through the repository.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+from aexapp.chartdata import REFERENCE_SYMBOL
 from aexapp.pricecontext import price_context
+from aexapp.relative import PERIODS, RelativePerformance, relative_performance
 from aexapp.repository import Instrument, PriceRepository
 
 #: How many calendar days of closes make the sparkline of a row (about three months).
@@ -36,6 +38,9 @@ class WatchlistEntry:
         too little data (see :func:`aexapp.pricecontext.price_context`).
     :param low_52w: Lowest close of the same period, or ``None``.
     :param drawdown_pct: How far ``last_close`` is below ``high_52w`` in percent, or ``None``.
+    :param relative: How the stock did against the AEX over each period of
+        :data:`aexapp.relative.PERIODS`; a period is missing when there is not enough
+        history, and the AEX itself has none.
     """
 
     symbol: str
@@ -47,6 +52,7 @@ class WatchlistEntry:
     high_52w: float | None = None
     low_52w: float | None = None
     drawdown_pct: float | None = None
+    relative: dict[str, RelativePerformance] = field(default_factory=dict)
 
 
 def build_watchlist(
@@ -67,10 +73,14 @@ def build_watchlist(
     latest = repo.get_latest_date()
     start = latest - timedelta(days=LOAD_DAYS) if latest else None
     rows_by_symbol: dict[str, list] = {s: [] for s in order}
-    for row in repo.get_prices(order, start=start):
-        rows_by_symbol[row.symbol].append(row)
+    reference: dict[date, float] = {}
+    for row in repo.get_prices(list({*order, REFERENCE_SYMBOL}), start=start):
+        if row.symbol == REFERENCE_SYMBOL:
+            reference[row.date] = row.close
+        if row.symbol in rows_by_symbol:
+            rows_by_symbol[row.symbol].append(row)
     trend_start = latest - timedelta(days=LOOKBACK_DAYS) if latest else None
-    return [_entry(known[s], rows_by_symbol[s], trend_start) for s in order]
+    return [_entry(known[s], rows_by_symbol[s], trend_start, reference) for s in order]
 
 
 def list_choices(repo: PriceRepository) -> list[tuple[str, str]]:
@@ -83,10 +93,13 @@ def list_choices(repo: PriceRepository) -> list[tuple[str, str]]:
     return [(item.symbol, item.name) for item in items]
 
 
-def _entry(item: Instrument, rows: list, trend_start: date | None) -> WatchlistEntry:
+def _entry(
+    item: Instrument, rows: list, trend_start: date | None, reference: dict[date, float]
+) -> WatchlistEntry:
     """Build one entry from an instrument's rows (oldest first).
 
     :param trend_start: First day of the sparkline; the range uses all the rows.
+    :param reference: The AEX's closes by day, to compare the stock with.
     """
     if not rows:
         return WatchlistEntry(item.symbol, item.name, None, None, None)
@@ -99,7 +112,15 @@ def _entry(item: Instrument, rows: list, trend_start: date | None) -> WatchlistE
         if r.close is not None and (trend_start is None or r.date >= trend_start)
     )
     context = price_context([r.close for r in rows])
+    relative: dict[str, RelativePerformance] = {}
+    if item.symbol != REFERENCE_SYMBOL:
+        closes = {r.date: r.close for r in rows if r.close is not None}
+        for label in PERIODS:
+            found = relative_performance(closes, reference, label)
+            if found is not None:
+                relative[label] = found
     return WatchlistEntry(
         item.symbol, item.name, last.close, change, last.date, trend,
         *((context.high, context.low, context.drawdown_pct) if context else (None, None, None)),
+        relative,
     )

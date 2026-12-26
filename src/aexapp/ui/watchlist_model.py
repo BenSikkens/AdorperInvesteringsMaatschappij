@@ -13,12 +13,17 @@ from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QStyle, QStyledItemDelegate
 
 from aexapp import rendering
+from aexapp.relative import describe_relative
 from aexapp.watchlist import WatchlistEntry
 
 COLUMNS = (
-    "Name", "Symbol", "Last close", "Change", "Trend", "52w high", "52w low", "Drawdown", "Date"
+    "Name", "Symbol", "Last close", "Change", "Trend", "52w high", "52w low", "Drawdown",
+    "vs AEX 1M", "vs AEX 3M", "vs AEX 1Y", "Date",
 )
-_NAME, _SYMBOL, _CLOSE, _CHANGE, _TREND, _HIGH, _LOW, _DRAWDOWN, _DATE = range(9)
+(_NAME, _SYMBOL, _CLOSE, _CHANGE, _TREND, _HIGH, _LOW, _DRAWDOWN,
+ _REL_1M, _REL_3M, _REL_1Y, _DATE) = range(12)
+#: The "vs AEX" columns with the period each one shows.
+_RELATIVE_COLUMNS = {_REL_1M: "1M", _REL_3M: "3M", _REL_1Y: "1Y"}
 #: Index of the sparkline column.
 TREND_COLUMN = _TREND
 
@@ -51,6 +56,12 @@ HEADER_TIPS = {
     _LOW: "Lowest close of the last 252 trading days (about a year).",
     _DRAWDOWN: "How far the last close is below the 52-week high, in percent. "
                "0.00% means it closed at its high.",
+    _REL_1M: "How much better (up arrow) or worse (down arrow) the stock did than the AEX "
+             "over the last month, in percent. Dash: not enough history, or this is the AEX.",
+    _REL_3M: "How much better (up arrow) or worse (down arrow) the stock did than the AEX "
+             "over the last 3 months, in percent.",
+    _REL_1Y: "How much better (up arrow) or worse (down arrow) the stock did than the AEX "
+             "over the last year, in percent.",
 }
 
 
@@ -175,12 +186,18 @@ class WatchlistModel(QAbstractTableModel):
             return entry.trend
         if role == Qt.ToolTipRole and col == _TREND:
             return trend_tooltip(entry.trend)
+        if role == Qt.ToolTipRole and col in _RELATIVE_COLUMNS:
+            label = _RELATIVE_COLUMNS[col]
+            found = entry.relative.get(label)
+            return None if found is None else describe_relative(entry.name, label, found)
         if role == Qt.ToolTipRole and col == _DRAWDOWN and entry.drawdown_pct is not None:
             return (
                 f"{format_drawdown(entry.drawdown_pct)} from the 52-week high of "
                 f"{entry.high_52w:,.2f} (low {entry.low_52w:,.2f})"
             )
-        if role == Qt.TextAlignmentRole and col in (_CLOSE, _CHANGE, _HIGH, _LOW, _DRAWDOWN):
+        if role == Qt.TextAlignmentRole and col in (
+            _CLOSE, _CHANGE, _HIGH, _LOW, _DRAWDOWN, *_RELATIVE_COLUMNS
+        ):
             return int(Qt.AlignRight | Qt.AlignVCenter)
         if role == Qt.ForegroundRole and col == _CHANGE and entry.change_pct:
             # Colour is only a hint on top of the arrow and sign.
@@ -206,6 +223,9 @@ class WatchlistModel(QAbstractTableModel):
             return "-" if entry.low_52w is None else f"{entry.low_52w:,.2f}"
         if col == _DRAWDOWN:
             return format_drawdown(entry.drawdown_pct)
+        if col in _RELATIVE_COLUMNS:
+            found = entry.relative.get(_RELATIVE_COLUMNS[col])
+            return "-" if found is None else format_change(found.pct)
         return "no data" if entry.as_of is None else entry.as_of.isoformat()
 
     @staticmethod
@@ -214,6 +234,8 @@ class WatchlistModel(QAbstractTableModel):
         values = (
             entry.name.lower(), entry.symbol, entry.last_close, entry.change_pct,
             _period_change(entry.trend), entry.high_52w, entry.low_52w, entry.drawdown_pct,
+            *(None if (found := entry.relative.get(label)) is None else found.pct
+              for label in _RELATIVE_COLUMNS.values()),
             entry.as_of,
         )
         return values[col]
