@@ -266,7 +266,7 @@ De eerste listeert elk instrument met zijn aantal rijen en eerste en laatste dag
 .venv/bin/python scripts/examples/watchlist_demo.py watchlist.png
 ```
 
-De eerste opent de app: de tabel verschijnt direct met wat er ook is opgeslagen (leeg bij een eerste run, met "No data stored yet."), een voortgangsbalk voert de update uit, en daarna toont de tabel ▲ / ▼ veranderingen, met "Data as of <date>" eronder. Klik een kolomkop om te sorteren; lege cellen blijven onderaan. Zet het netwerk uit en start opnieuw: de opgeslagen rijen blijven zichtbaar en een banner zegt "Data source unavailable". Elke rij heeft een kleine trendlijn van de laatste drie maanden; hover erover om de verandering in woorden te lezen, en klik de "Trend" kop om daarop te sorteren. Het tweede commando print de tabel (met een 3-maanden trend kolom) en bewaart een afbeelding van het venster zonder een display nodig te hebben. De eerste start downloadt de volledige historie van alle instrumenten (ongeveer 15 seconden).
+De eerste opent de app: de tabel verschijnt direct met wat er ook is opgeslagen (leeg bij een eerste run: zie check 31), een voortgangsbalk voert de update uit, en daarna toont de tabel ▲ / ▼ veranderingen, met "Data as of <date>" eronder. Klik een kolomkop om te sorteren; lege cellen blijven onderaan. Zet het netwerk uit en start opnieuw: de opgeslagen rijen blijven zichtbaar en een banner zegt "Data source unavailable". Elke rij heeft een kleine trendlijn van de laatste drie maanden; hover erover om de verandering in woorden te lezen, en klik de "Trend" kop om daarop te sorteren. Het tweede commando print de tabel (met een 3-maanden trend kolom) en bewaart een afbeelding van het venster zonder een display nodig te hebben. De eerste start downloadt de volledige historie van alle instrumenten (ongeveer 15 seconden).
 
 ## 14b. Weekenden, feestdagen en correcties
 
@@ -428,6 +428,25 @@ Offline, alleen tijdelijke folders: hij toont een eerste start (geen database: d
 ```
 
 Op de doel-PC (met een installer gebouwd na `python -m aexapp.seed build`): installeer met geen `%APPDATA%\AexApp` folder, start de app: de watchlist en kaarten tonen direct data, dan voegt de update balk de nieuwste dagen toe. Uninstall met behoud van je data, installeer opnieuw: er wordt niets vervangen.
+
+## 31. Eerste start
+
+```
+.venv/bin/python scripts/examples/first_run_demo.py welcome.png
+```
+
+Offline, verzonnen prijzen, een tijdelijke database. Hij start het hoofdvenster zoals de app bij een eerste start doet en speelt drie bezoeken af: het welkomstscherm (bewaard als `welcome.png`) beantwoord met "Not now", dus er wordt niets gedownload en het venster zegt `Press "Update now" to download the history`; "Update now" met een stop na twee instrumenten, die de twee bewaart en `Download stopped after 2 instruments ...` toont; en nog eens "Update now", die de andere twee laadt. Hij eindigt met `Result: all instruments loaded`.
+
+Echt: start de app op een lege datafolder (hij gebruikt de per-gebruiker datafolder; om te proberen zonder de jouwe aan te raken, zet je `XDG_DATA_HOME` op een lege folder op Linux, of `APPDATA` op Windows):
+
+```
+XDG_DATA_HOME=/tmp/empty-aex .venv/bin/python -m aexapp
+```
+
+1. Een welkomstscherm legt de app uit. Druk op "Not now": de tabel toont de instrumenten zonder prijzen en de regel eronder zegt dat je op "Update now" moet drukken.
+2. Druk op "Update now": een venster toont "Downloading <symbol> (k of n)" en een balk die per instrument vult.
+3. Druk halverwege op Annuleer. Na het instrument dat bezig is komt het venster terug, met een gele banner `Download stopped after n instruments ...` en de geladen rijen ingevuld.
+4. Druk nog eens op "Update now" (of sluit en start de app): alleen de ontbrekende instrumenten worden opgehaald, de banner verdwijnt en elke rij heeft prijzen.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

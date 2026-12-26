@@ -40,7 +40,7 @@ def run_dialog(dialog):
 
 def test_progress_bar_follows_the_task_and_ui_stays_responsive(qapp):
     """Advance the bar per instrument while the UI thread keeps handling events."""
-    def task(progress):
+    def task(progress, cancel):
         for done, symbol in enumerate(["A", "B", "C"]):
             progress(done, 3, symbol, None)
             time.sleep(0.15)  # a slow download
@@ -62,7 +62,7 @@ def test_label_names_the_current_instrument(qapp):
     """Show which instrument is being updated."""
     labels = []
 
-    def task(progress):
+    def task(progress, cancel):
         progress(1, 3, "ASML.AS", None)
         time.sleep(0.1)
         return None
@@ -77,7 +77,7 @@ def test_label_names_the_current_instrument(qapp):
 def test_crash_is_reported_not_swallowed(qapp):
     """Keep the error message when the task raises, and still finish."""
 
-    def task(progress):
+    def task(progress, cancel):
         raise RuntimeError("boom")
 
     dialog = UpdateProgressDialog(task)

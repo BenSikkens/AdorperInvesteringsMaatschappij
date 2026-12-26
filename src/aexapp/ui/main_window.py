@@ -33,6 +33,7 @@ from aexapp.ui.watchlist_model import (
     WatchlistModel,
     WatchlistSortProxy,
 )
+from aexapp.ui.welcome_dialog import WelcomeDialog
 from aexapp.watchlist import WatchlistEntry
 
 
@@ -79,6 +80,8 @@ class MainWindow(QWidget):
         a restart; ``None`` hides the checkbox.
     :param indicator_store: Restores and saves the indicator choice of the chart windows;
         ``None`` keeps the choice per window only.
+    :param show_welcome: Whether :meth:`start` shows the welcome screen when no prices
+        are stored yet, and downloads the history only if the user agrees.
     :param parent: Optional Qt parent.
     """
 
@@ -90,6 +93,7 @@ class MainWindow(QWidget):
         watchlist_choice: WatchlistChoice | None = None,
         rendering_choice: RenderingChoice | None = None,
         indicator_store: IndicatorStore | None = None,
+        show_welcome: bool = False,
         parent: QWidget | None = None,
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
@@ -102,7 +106,9 @@ class MainWindow(QWidget):
         self._choice = watchlist_choice
         self._rendering = rendering_choice
         self._indicator_store = indicator_store
+        self._show_welcome = show_welcome
         self._dialog: UpdateProgressDialog | None = None
+        self._running = False
         #: Open chart windows (kept so they are not garbage-collected).
         self.charts: list[ChartWindow | CompareWindow] = []
         #: Links the time axes of the open chart windows (on by default).
@@ -141,6 +147,14 @@ class MainWindow(QWidget):
         self.compare_button.setEnabled(False)
         self.compare_button.clicked.connect(self._open_compare)
         bottom.addWidget(self.compare_button)
+        self.update_button = QPushButton("Update now")
+        self.update_button.setToolTip(
+            "Download the prices that are missing. Use it to continue a download that was "
+            "stopped, or to try again when the data source was unavailable."
+        )
+        self.update_button.setVisible(update_task is not None)
+        self.update_button.clicked.connect(self.run_update)
+        bottom.addWidget(self.update_button)
         self.edit_button = QPushButton("Edit watchlist...")
         self.edit_button.clicked.connect(self.edit_watchlist)
         self.edit_button.setVisible(watchlist_choice is not None)
@@ -181,22 +195,61 @@ class MainWindow(QWidget):
             )
             return
         if not entries or all(e.as_of is None for e in entries):
-            self.as_of_label.setText("No data stored yet.")
+            self.as_of_label.setText(
+                'No data stored yet. Press "Update now" to download the history.'
+                if self._update_task is not None
+                else "No data stored yet."
+            )
             return
         latest = max(e.as_of for e in entries if e.as_of)
         self.as_of_label.setText(f"Data as of {latest.isoformat()} (end-of-day closes)")
 
+    def has_no_data(self) -> bool:
+        """Whether the watchlist has rows but none of them has stored prices (a first start)."""
+        entries = self.model.entries()
+        return bool(entries) and all(e.as_of is None for e in entries)
+
     def start(self) -> None:
-        """Show stored data immediately, then update in the background."""
+        """Show stored data immediately, then update in the background.
+
+        On a first start (no prices stored) with ``show_welcome`` on, the welcome
+        screen comes first; the history is downloaded only if the user agrees.
+        """
         self.reload()
         if self._update_task is None:
             return
-        self._dialog = UpdateProgressDialog(self._update_task, self)
+        if self._show_welcome and self.has_no_data():
+            if WelcomeDialog(self).exec() != WelcomeDialog.Accepted:
+                return  # the "Update now" button is still there
+            self.run_update(initial=True)
+            return
+        self.run_update()
+
+    def run_update(self, initial: bool = False) -> None:
+        """Download the missing prices with a progress bar the user can cancel.
+
+        Does nothing while an update is already running or when there is no update task.
+
+        :param initial: Whether this is the first download of all history (wording only).
+        """
+        if self._update_task is None or self.update_running:
+            return
+        initial = initial is True or self.has_no_data()  # the button passes ``checked``
+        self._running = True
+        self.update_button.setEnabled(False)
+        self._dialog = UpdateProgressDialog(self._update_task, self, initial=initial)
         self._dialog.finished_update.connect(self._on_update_finished)
         self._dialog.start()
 
+    @property
+    def update_running(self) -> bool:
+        """Whether an update is in progress."""
+        return self._running
+
     def _on_update_finished(self) -> None:
         """Reload and show the outcome once the update has ended."""
+        self._running = False
+        self.update_button.setEnabled(True)
         dialog = self._dialog
         if dialog is not None and isinstance(dialog.report, RefreshResult):
             self.banner.show_result(dialog.report)

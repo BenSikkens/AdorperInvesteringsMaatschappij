@@ -9,6 +9,7 @@ from aexapp.refresh import RefreshResult, Status
 
 _STYLES = {
     Status.PARTIAL: "background:#fff4ce; color:#5c4400;",
+    Status.CANCELLED: "background:#fff4ce; color:#5c4400;",
     Status.UNAVAILABLE: "background:#fde7e9; color:#6b0f1a;",
     Status.ERROR: "background:#fde7e9; color:#6b0f1a;",
 }

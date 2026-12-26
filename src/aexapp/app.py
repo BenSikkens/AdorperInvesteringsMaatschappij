@@ -77,7 +77,10 @@ def _build_window(repo: PriceRepository, settings: Settings):
     source = YahooDataSource()
     return MainWindow(
         load_entries=lambda: build_watchlist(repo, settings.watchlist),
-        update_task=lambda progress: refresh(source, repo, instruments, progress=progress),
+        update_task=lambda progress, cancel: refresh(
+            source, repo, instruments, progress=progress, cancel=cancel
+        ),
+        show_welcome=True,
         load_prices=lambda symbol: repo.get_prices([symbol]),
         watchlist_choice=WatchlistChoice(
             choices=lambda: list_choices(repo),

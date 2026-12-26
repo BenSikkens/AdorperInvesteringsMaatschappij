@@ -56,7 +56,7 @@ Expected: `All checks passed!`
 .venv/bin/python -m aexapp
 ```
 
-The watchlist window opens with whatever is stored (empty on a first start) and updates in the background; the first start downloads the whole history. Double-click a row for its chart. Your database, log and settings are in the per-user data folder (see [trying-it-out.md](trying-it-out.md), check 7), never in the project folder. `--software-rendering` is for old graphics drivers. See [trying-it-out.md](trying-it-out.md) for what to look at.
+The watchlist window opens with whatever is stored and updates in the background. With nothing stored (a first start from source) a welcome screen explains what happens and offers to download the whole history, with a progress bar and a Cancel button; "Update now" continues a stopped download. Double-click a row for its chart. Your database, log and settings are in the per-user data folder (see [trying-it-out.md](trying-it-out.md), check 7), never in the project folder. `--software-rendering` is for old graphics drivers. See [trying-it-out.md](trying-it-out.md) for what to look at.
 
 ## Read the API documentation
 
