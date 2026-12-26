@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
 from aexapp.chartdata import REFERENCE_SYMBOL
 from aexapp.refresh import RefreshResult
 from aexapp.repository import PriceRow
+from aexapp.staleness import DEFAULT_STALE_AFTER_DAYS, staleness_message
 from aexapp.ui.axis_link import AxisLinker
 from aexapp.ui.chart_window import ChartWindow, IndicatorStore
 from aexapp.ui.compare_window import CompareWindow
@@ -82,6 +84,9 @@ class MainWindow(QWidget):
         ``None`` keeps the choice per window only.
     :param show_welcome: Whether :meth:`start` shows the welcome screen when no prices
         are stored yet, and downloads the history only if the user agrees.
+    :param stale_after_days: Returns how many days old the newest price may be before the
+        banner warns that the prices may be out of date.
+    :param today: Returns the current date (replaceable in tests).
     :param parent: Optional Qt parent.
     """
 
@@ -94,6 +99,8 @@ class MainWindow(QWidget):
         rendering_choice: RenderingChoice | None = None,
         indicator_store: IndicatorStore | None = None,
         show_welcome: bool = False,
+        stale_after_days: Callable[[], int] = lambda: DEFAULT_STALE_AFTER_DAYS,
+        today: Callable[[], date] = date.today,
         parent: QWidget | None = None,
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
@@ -107,6 +114,9 @@ class MainWindow(QWidget):
         self._rendering = rendering_choice
         self._indicator_store = indicator_store
         self._show_welcome = show_welcome
+        self._stale_after_days = stale_after_days
+        self._today = today
+        self._latest: date | None = None
         self._dialog: UpdateProgressDialog | None = None
         self._running = False
         #: Open chart windows (kept so they are not garbage-collected).
@@ -189,6 +199,7 @@ class MainWindow(QWidget):
         """Re-read the stored data and show it."""
         entries = self._load_entries()
         self.model.set_entries(entries)
+        self._latest = max((e.as_of for e in entries if e.as_of), default=None)
         if not entries and self._choice is not None and self._choice.current() == []:
             self.as_of_label.setText(
                 'Your watchlist is empty. Press "Edit watchlist..." to add instruments.'
@@ -217,6 +228,7 @@ class MainWindow(QWidget):
         """
         self.reload()
         if self._update_task is None:
+            self.show_staleness()
             return
         if self._show_welcome and self.has_no_data():
             if WelcomeDialog(self).exec() != WelcomeDialog.Accepted:
@@ -261,6 +273,20 @@ class MainWindow(QWidget):
             )
             self.banner.show()
         self.reload()
+        if dialog is not None and not dialog.error:
+            self.show_staleness()
+
+    def show_staleness(self) -> None:
+        """Warn in the banner if the newest stored price is old, unless it says something else.
+
+        An update message ("Data source unavailable", ...) already names the last date, so
+        the warning only fills an empty banner.
+        """
+        if not self.banner.isHidden():
+            return
+        message = staleness_message(self._latest, self._today(), self._stale_after_days())
+        if message is not None:
+            self.banner.show_warning(message)
 
     def edit_watchlist(self) -> None:
         """Let the user tick the instruments to watch, save the choice and reload."""

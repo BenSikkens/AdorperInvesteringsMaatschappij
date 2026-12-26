@@ -81,6 +81,7 @@ def _build_window(repo: PriceRepository, settings: Settings):
             source, repo, instruments, progress=progress, cancel=cancel
         ),
         show_welcome=True,
+        stale_after_days=lambda: settings.stale_after_days,
         load_prices=lambda symbol: repo.get_prices([symbol]),
         watchlist_choice=WatchlistChoice(
             choices=lambda: list_choices(repo),

@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from aexapp.paths import default_settings_path
+from aexapp.staleness import DEFAULT_STALE_AFTER_DAYS
 
 log = logging.getLogger(__name__)
 
@@ -27,11 +28,13 @@ DEFAULTS: dict[str, Any] = {
     "watchlist": None,
     "software_rendering": False,
     "indicators": None,
+    "stale_after_days": DEFAULT_STALE_AFTER_DAYS,
 }
 
 WATCHLIST = "watchlist"
 SOFTWARE_RENDERING = "software_rendering"
 INDICATORS = "indicators"
+STALE_AFTER_DAYS = "stale_after_days"
 
 
 class Settings:
@@ -137,6 +140,26 @@ class Settings:
         :returns: ``True`` if the file was saved, ``False`` if saving failed.
         """
         return self.set(INDICATORS, data)
+
+    @property
+    def stale_after_days(self) -> int:
+        """How many days old the newest price may be before the app warns (default 3).
+
+        A missing, non-integer or negative value gives the default.
+        """
+        value = self.get(STALE_AFTER_DAYS)
+        if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+            return value
+        log.warning("Ignoring invalid stale_after_days setting: %r", value)
+        return DEFAULT_STALE_AFTER_DAYS
+
+    def set_stale_after_days(self, days: int) -> bool:
+        """Store the staleness threshold.
+
+        :param days: Warn when the newest stored price is more than this many days old.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed.
+        """
+        return self.set(STALE_AFTER_DAYS, int(days))
 
     def _load(self) -> dict[str, Any]:
         """Read the file, tolerating a missing, unreadable or damaged one."""

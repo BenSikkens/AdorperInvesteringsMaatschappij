@@ -45,3 +45,12 @@ class StatusBanner(QLabel):
         self.setStyleSheet(_STYLES[result.status])
         self.setText(result.message)
         self.show()
+
+    def show_warning(self, message: str) -> None:
+        """Show a plain warning, in the same yellow as a partial update.
+
+        :param message: The text to show.
+        """
+        self.setStyleSheet(_STYLES[Status.PARTIAL])
+        self.setText(message)
+        self.show()

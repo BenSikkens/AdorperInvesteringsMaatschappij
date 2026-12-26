@@ -448,6 +448,16 @@ XDG_DATA_HOME=/tmp/empty-aex .venv/bin/python -m aexapp
 3. Press Cancel part-way. After the instrument in progress the window returns, with a yellow banner `Download stopped after n instruments ...` and the loaded rows filled in.
 4. Press "Update now" again (or close and start the app): only the missing instruments are fetched, the banner disappears and every row has prices.
 
+## 32. Staleness warning
+
+```
+.venv/bin/python scripts/examples/staleness_demo.py stale.png
+```
+
+Offline, made-up data, a temporary settings file. It pretends it is Monday 28 December 2026 and shows the banner in four cases: a newest price from Friday (no banner: a weekend is not stale); a newest price from 18 December after a successful update (`Prices may be out of date: the newest stored price is from 2026-12-18 (10 days ago). Check your internet connection, then press "Update now".`, picture in `stale.png`); the same after a failed update (it keeps `Data source unavailable ...`); and the threshold raised to 14 days in the settings file (no banner).
+
+For real: stop the app, set `"stale_after_days": 0` in `settings.json` (the file from check 12) and start it with the network off. The banner now warns about anything older than today. Remove the line to return to 3 days.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.
