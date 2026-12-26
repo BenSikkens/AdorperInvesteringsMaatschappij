@@ -5,10 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
+    QFileDialog,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -25,6 +27,7 @@ from aexapp.staleness import DEFAULT_STALE_AFTER_DAYS, staleness_message
 from aexapp.ui.axis_link import AxisLinker
 from aexapp.ui.chart_window import ChartWindow, IndicatorStore
 from aexapp.ui.compare_window import CompareWindow
+from aexapp.ui.export_dialog import ExportDialog
 from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
 from aexapp.ui.watchlist_dialog import WatchlistDialog
@@ -65,6 +68,18 @@ class RenderingChoice:
     save: Callable[[bool], bool]
 
 
+@dataclass(frozen=True)
+class ExportChoice:
+    """The callable that lets the window export stored prices to a CSV file.
+
+    :param export: Called as ``export(path, symbols)``, where ``symbols`` is ``None`` for
+        every instrument. Returns the number of rows written (``0``: nothing to export,
+        no file made) and raises :class:`OSError` if the file cannot be written.
+    """
+
+    export: Callable[[Path, list[str] | None], int]
+
+
 class MainWindow(QWidget):
     """Watchlist table, banner and "data as of" line.
 
@@ -82,6 +97,7 @@ class MainWindow(QWidget):
         a restart; ``None`` hides the checkbox.
     :param indicator_store: Restores and saves the indicator choice of the chart windows;
         ``None`` keeps the choice per window only.
+    :param export_choice: Lets the user export stored prices to CSV; ``None`` hides the button.
     :param show_welcome: Whether :meth:`start` shows the welcome screen when no prices
         are stored yet, and downloads the history only if the user agrees.
     :param stale_after_days: Returns how many days old the newest price may be before the
@@ -98,6 +114,7 @@ class MainWindow(QWidget):
         watchlist_choice: WatchlistChoice | None = None,
         rendering_choice: RenderingChoice | None = None,
         indicator_store: IndicatorStore | None = None,
+        export_choice: ExportChoice | None = None,
         show_welcome: bool = False,
         stale_after_days: Callable[[], int] = lambda: DEFAULT_STALE_AFTER_DAYS,
         today: Callable[[], date] = date.today,
@@ -113,6 +130,7 @@ class MainWindow(QWidget):
         self._choice = watchlist_choice
         self._rendering = rendering_choice
         self._indicator_store = indicator_store
+        self._export = export_choice
         self._show_welcome = show_welcome
         self._stale_after_days = stale_after_days
         self._today = today
@@ -169,7 +187,20 @@ class MainWindow(QWidget):
         self.edit_button.clicked.connect(self.edit_watchlist)
         self.edit_button.setVisible(watchlist_choice is not None)
         bottom.addWidget(self.edit_button)
+        self.export_button = QPushButton("Export CSV...")
+        self.export_button.setToolTip(
+            "Save the stored prices of all instruments, or of the selected rows, "
+            "as a CSV file for a spreadsheet."
+        )
+        self.export_button.setVisible(export_choice is not None)
+        self.export_button.clicked.connect(self.export_prices)
+        bottom.addWidget(self.export_button)
         layout.addLayout(bottom)
+        self.export_note = QLabel()
+        self.export_note.setWordWrap(True)
+        self.export_note.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.export_note.hide()
+        layout.addWidget(self.export_note)
         render_row = QHBoxLayout()
         self.link_box = QCheckBox("Link time axes of open charts")
         self.link_box.setToolTip(
@@ -304,6 +335,36 @@ class MainWindow(QWidget):
             )
             self.banner.show()
         self.reload()
+
+    def export_prices(self) -> None:
+        """Ask what to export and where, write the CSV file and say how it went."""
+        if self._export is None:
+            return
+        dialog = ExportDialog(self.selected_symbols(), self)
+        if dialog.exec() != ExportDialog.Accepted:
+            return
+        suggested = Path.home() / f"aex-prices-{self._today().isoformat()}.csv"
+        name, _ = QFileDialog.getSaveFileName(
+            self, "Export prices", str(suggested), "CSV files (*.csv);;All files (*)"
+        )
+        if not name:
+            return
+        path = Path(name)
+        try:
+            count = self._export.export(path, dialog.symbols())
+        except OSError as exc:
+            self._say_export(f"The file could not be written ({exc.strerror or exc}). "
+                             "Pick another folder or file name.")
+            return
+        if count == 0:
+            self._say_export("There are no stored prices to export yet.")
+        else:
+            self._say_export(f"Exported {count:,} rows to {path}")
+
+    def _say_export(self, text: str) -> None:
+        """Show the outcome of an export under the table."""
+        self.export_note.setText(text)
+        self.export_note.show()
 
     def _rendering_toggled(self, checked: bool) -> None:
         """Save the rendering choice and say that it applies after a restart."""

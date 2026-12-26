@@ -10,6 +10,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [restatement_demo.py](restatement_demo.py) | Update on a Sunday is not an error; a stock split makes the update reload that instrument's history; repeating it changes nothing (offline) | 12 |
 | [errors_demo.py](errors_demo.py) | An uncaught error and a start-up failure: the plain message box next to the stack trace in the log (offline) | 21 |
 | [overlays_demo.py](overlays_demo.py) | SMA and EMA drawn over the candlestick chart: legend, hover values, range changes, a new period; saves a picture (made-up or stored prices, offline) | 39 |
+| [export_demo.py](export_demo.py) | The CSV export: one instrument, all instruments, the lines as written, read back with semicolon and decimal comma, a missing folder, an unknown instrument; optional output file to open in a spreadsheet (made-up prices, offline) | 33 |
 | [staleness_demo.py](staleness_demo.py) | The banner when the newest price is old: a weekend is fine, 10 days old warns (also after a successful update), a failed update keeps its own message, a higher threshold in the settings silences it; optional picture (made-up data, offline) | 61 |
 | [first_run_demo.py](first_run_demo.py) | The first start: welcome screen answered with "Not now", a download stopped after two instruments, then "Update now" finishing the rest; optional picture of the welcome screen (made-up prices, offline) | 36 |
 | [seed_demo.py](seed_demo.py) | The pre-filled database: first start copies the seed in, a later start leaves the database alone, a damaged seed is ignored (temporary folders, offline; optional real seed file) | 26 |
@@ -50,6 +51,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/seed_demo.py
 .venv/bin/python scripts/examples/first_run_demo.py
 .venv/bin/python scripts/examples/staleness_demo.py
+.venv/bin/python scripts/examples/export_demo.py
 .venv/bin/python scripts/examples/linked_charts_demo.py
 .venv/bin/python scripts/examples/rendering_demo.py
 .venv/bin/python scripts/examples/update_dialog_demo.py

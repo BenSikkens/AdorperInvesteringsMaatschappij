@@ -458,6 +458,21 @@ Offline, made-up data, a temporary settings file. It pretends it is Monday 28 De
 
 For real: stop the app, set `"stale_after_days": 0` in `settings.json` (the file from check 12) and start it with the network off. The banner now warns about anything older than today. Remove the line to return to 3 days.
 
+## 33. CSV export
+
+```
+.venv/bin/python scripts/examples/export_demo.py export.csv
+```
+
+Offline, made-up prices, a temporary database. It exports one instrument and then all of them (kept as `export.csv`), prints the first lines as written (`ASML.AS;2026-12-21;200;202,5;198,5;200,35;200,35;1000000`), reads the file back with a semicolon and decimal comma to show nothing is lost, and shows that a missing folder gives an error and an unknown instrument gives no file.
+
+In the app: press "Export CSV..." under the table.
+
+1. Choose "All instruments" and "Choose file...". Accept the suggested name, `aex-prices-<date>.csv` in your home folder. Under the table the app says `Exported <n> rows to <path>`.
+2. Open the file in Excel or LibreOffice (double-click is enough): one column per field, prices as numbers with a decimal comma, dates as `2026-12-21`.
+3. Select two rows in the table (Ctrl-click) and export again: now "Only the selected rows (2)" is available, and the file holds only those.
+4. Pick a folder you cannot write to: the line under the table says the file could not be written and to pick another folder. Switch off the network first if you like: the export still works.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.
