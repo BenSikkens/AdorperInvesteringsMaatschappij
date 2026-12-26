@@ -505,6 +505,21 @@ In de app, dubbelklik een aandeel:
 3. Vink "RSI 14" aan en vouw "Advanced" weer weg: het RSI-paneel blijft, en de knop zegt `Advanced (RSI on) ▸`, zodat een verborgen indicator nooit een raadsel is.
 4. Laat hem open, sluit de kaart en open een andere (of herstart de app): hij komt open op. Vouw hem weg, en hij komt weggevouwen op.
 
+## 36. Uitleg bij de indicators
+
+```
+.venv/bin/python scripts/examples/indicator_help_demo.py pictures
+```
+
+Offline, verzonnen prijzen. Hij print de tooltip van elke indicatorbesturing, toont dat Tab naar "RSI 14" zijn tip toont terwijl een muisklik geen tweede toevoegt, bevestigt dat de toegankelijke beschrijving dezelfde tekst is, en opent de gids (`pictures/guide.png`, en de kaart in `pictures/chart.png`; maak de folder eerst aan, of laat het argument weg). Hij eindigt met `Result: ok`.
+
+In de app, dubbelklik een aandeel:
+
+1. Laat de muis rusten op "SMA 20": een tooltip zegt dat het de gemiddelde slotkoers van de laatste dagen is en waar dat voor dient. Doe hetzelfde met "EMA 50". Druk "Advanced" en doe het met "Bollinger 20, 2", "RSI 14" en "MACD 12/26/9". De RSI-tip vertelt wat boven 70 en onder 30 betekent.
+2. Druk op Tab om zonder muis door de besturing te gaan: elke indicatorbesturing toont zijn tooltip zodra hij focus krijgt, en hij verdwijnt als je verder gaat.
+3. Druk "Indicator guide...": een venster legt elke indicator uit onder "What it shows", "How to read it" en "Keep in mind", en noemt dan wat woorden als "overbought" en "trend" betekenen. Scrol met de pijltjestoetsen of Page Down, en sluit met Escape.
+4. Lees de teksten als iemand die nooit een indicator heeft gebruikt: is er een woord dat je niet kent en dat niet in de lijst aan het eind staat?
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

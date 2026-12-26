@@ -505,6 +505,21 @@ In the app, double-click a stock:
 3. Tick "RSI 14" and fold "Advanced" again: the RSI panel stays, and the button says `Advanced (RSI on) ▸`, so a hidden indicator is never a mystery.
 4. Leave it open, close the chart and open another (or restart the app): it comes up open. Fold it, and it comes up folded.
 
+## 36. Indicator explanations
+
+```
+.venv/bin/python scripts/examples/indicator_help_demo.py pictures
+```
+
+Offline, made-up prices. It prints the tooltip of every indicator control, shows that Tab onto "RSI 14" shows its tip while a mouse click adds no second one, confirms that the accessible description is the same text, and opens the guide (`pictures/guide.png`, and the chart in `pictures/chart.png`; create the folder first, or leave the argument out). It ends with `Result: ok`.
+
+In the app, double-click a stock:
+
+1. Rest the mouse on "SMA 20": a tooltip says it is the average closing price of the last few days and what that is for. Do the same with "EMA 50". Press "Advanced" and do it with "Bollinger 20, 2", "RSI 14" and "MACD 12/26/9". The RSI tip tells you what above 70 and below 30 mean.
+2. Press Tab to move through the controls without the mouse: each indicator control shows its tooltip as it gets focus, and it disappears when you move on.
+3. Press "Indicator guide...": a window explains each indicator under "What it shows", "How to read it" and "Keep in mind", then lists what words such as "overbought" and "trend" mean. Scroll it with the arrow keys or Page Down, and close it with Escape.
+4. Read the texts as someone who has never used an indicator: is there a word you do not know that is not in the list at the end?
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.
