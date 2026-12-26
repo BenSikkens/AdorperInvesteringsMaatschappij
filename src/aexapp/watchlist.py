@@ -10,11 +10,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from aexapp.pricecontext import price_context
 from aexapp.repository import Instrument, PriceRepository
 
-#: How many calendar days of closes to load: covers the previous close over holidays
-#: and gives each row a sparkline of about three months.
+#: How many calendar days of closes make the sparkline of a row (about three months).
 LOOKBACK_DAYS = 90
+
+#: How many calendar days of closes to load: enough for the 252 trading days of the
+#: 52-week range (about 365 calendar days) with room for holidays.
+LOAD_DAYS = 400
 
 
 @dataclass(frozen=True)
@@ -28,6 +32,10 @@ class WatchlistEntry:
         if there is no previous close.
     :param as_of: Date of ``last_close``, or ``None``.
     :param trend: Recent closes, oldest first, for the sparkline (empty if none).
+    :param high_52w: Highest close of the last 252 trading days, or ``None`` if there is
+        too little data (see :func:`aexapp.pricecontext.price_context`).
+    :param low_52w: Lowest close of the same period, or ``None``.
+    :param drawdown_pct: How far ``last_close`` is below ``high_52w`` in percent, or ``None``.
     """
 
     symbol: str
@@ -36,6 +44,9 @@ class WatchlistEntry:
     change_pct: float | None
     as_of: date | None
     trend: tuple[float, ...] = ()
+    high_52w: float | None = None
+    low_52w: float | None = None
+    drawdown_pct: float | None = None
 
 
 def build_watchlist(
@@ -54,11 +65,12 @@ def build_watchlist(
     else:
         order = [s for s in symbols if s in known]
     latest = repo.get_latest_date()
-    start = latest - timedelta(days=LOOKBACK_DAYS) if latest else None
+    start = latest - timedelta(days=LOAD_DAYS) if latest else None
     rows_by_symbol: dict[str, list] = {s: [] for s in order}
     for row in repo.get_prices(order, start=start):
         rows_by_symbol[row.symbol].append(row)
-    return [_entry(known[s], rows_by_symbol[s]) for s in order]
+    trend_start = latest - timedelta(days=LOOKBACK_DAYS) if latest else None
+    return [_entry(known[s], rows_by_symbol[s], trend_start) for s in order]
 
 
 def list_choices(repo: PriceRepository) -> list[tuple[str, str]]:
@@ -71,13 +83,23 @@ def list_choices(repo: PriceRepository) -> list[tuple[str, str]]:
     return [(item.symbol, item.name) for item in items]
 
 
-def _entry(item: Instrument, rows: list) -> WatchlistEntry:
-    """Build one entry from an instrument's recent rows (oldest first)."""
+def _entry(item: Instrument, rows: list, trend_start: date | None) -> WatchlistEntry:
+    """Build one entry from an instrument's rows (oldest first).
+
+    :param trend_start: First day of the sparkline; the range uses all the rows.
+    """
     if not rows:
         return WatchlistEntry(item.symbol, item.name, None, None, None)
     last = rows[-1]
     change = None
     if len(rows) > 1 and rows[-2].close:
         change = (last.close / rows[-2].close - 1) * 100
-    trend = tuple(r.close for r in rows if r.close is not None)
-    return WatchlistEntry(item.symbol, item.name, last.close, change, last.date, trend)
+    trend = tuple(
+        r.close for r in rows
+        if r.close is not None and (trend_start is None or r.date >= trend_start)
+    )
+    context = price_context([r.close for r in rows])
+    return WatchlistEntry(
+        item.symbol, item.name, last.close, change, last.date, trend,
+        *((context.high, context.low, context.drawdown_pct) if context else (None, None, None)),
+    )

@@ -473,6 +473,23 @@ In the app: press "Export CSV..." under the table.
 3. Select two rows in the table (Ctrl-click) and export again: now "Only the selected rows (2)" is available, and the file holds only those.
 4. Pick a folder you cannot write to: the line under the table says the file could not be written and to pick another folder. Switch off the network first if you like: the export still works.
 
+## 34. 52-week range
+
+```
+.venv/bin/python scripts/examples/price_context_demo.py context.png
+```
+
+Offline, made-up prices, a temporary database. It shows five stocks in the watchlist with their `52w high`, `52w low` and `Drawdown`: one at its high (`0.00%`), one far below it (`-51.49%`), one whose 300 peak is more than a year old (it no longer counts), a newly listed stock with a few days, and one with a single day (dashes, there is no range yet). It checks the formula by hand for one row, stores a new day and shows the drawdown change (`-51.49%` to `-18.27%`). The picture is `context.png`.
+
+In the app (`python -m aexapp`), with the real data:
+
+1. The table has the columns "52w high", "52w low" and "Drawdown" after "Trend". The drawdown of the AEX or a stock that closed at its high is `0.00%`.
+2. Hover over the "Drawdown" header: it says it is the distance below the 52-week high, and that 0.00% means a close at the high. Hover over a drawdown cell: it names the high and the low.
+3. Click the "Drawdown" header: the stocks nearest their yearly high come first, a second click puts the ones furthest below it first. Instruments without enough data stay at the bottom.
+4. Switch off the network and start again: the values are still there, they come from stored prices.
+
+The range uses closing prices, so it can differ a little from a site that shows intraday highs and lows.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

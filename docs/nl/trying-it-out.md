@@ -473,6 +473,23 @@ In de app: druk op "Export CSV..." onder de tabel.
 3. Selecteer twee rijen in de tabel (Ctrl-klik) en exporteer opnieuw: nu is "Only the selected rows (2)" beschikbaar, en het bestand bevat alleen die.
 4. Kies een map waarin je niet kunt schrijven: de regel onder de tabel zegt dat het bestand niet geschreven kon worden en dat je een andere map moet kiezen. Zet gerust eerst het netwerk uit: de export werkt nog steeds.
 
+## 34. 52-wekenbereik
+
+```
+.venv/bin/python scripts/examples/price_context_demo.py context.png
+```
+
+Offline, verzonnen prijzen, een tijdelijke database. Hij toont vijf aandelen in de watchlist met hun `52w high`, `52w low` en `Drawdown`: één op zijn hoogtepunt (`0.00%`), één ver eronder (`-51.49%`), één waarvan de 300-piek meer dan een jaar oud is (die telt niet meer mee), een nieuw genoteerd aandeel met een paar dagen, en één met een enkele dag (streepjes, er is nog geen bereik). Hij controleert de formule met de hand voor één rij, slaat een nieuwe dag op en laat de drawdown veranderen (`-51.49%` naar `-18.27%`). De afbeelding is `context.png`.
+
+In de app (`python -m aexapp`), met de echte data:
+
+1. De tabel heeft de kolommen "52w high", "52w low" en "Drawdown" na "Trend". De drawdown van de AEX of van een aandeel dat op zijn hoogtepunt sloot is `0.00%`.
+2. Hover over de kop "Drawdown": die zegt dat het de afstand onder het 52-wekenhoogtepunt is, en dat 0.00% een slot op het hoogtepunt betekent. Hover over een drawdown-cel: die noemt de hoogste en de laagste koers.
+3. Klik de kop "Drawdown": de aandelen het dichtst bij hun jaarhoogtepunt komen eerst, een tweede klik zet de aandelen het verst eronder eerst. Instrumenten met te weinig data blijven onderaan.
+4. Zet het netwerk uit en start opnieuw: de waarden zijn er nog, ze komen uit opgeslagen prijzen.
+
+Het bereik gebruikt slotkoersen, dus het kan een beetje afwijken van een site die intradag hoogste en laagste koersen toont.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

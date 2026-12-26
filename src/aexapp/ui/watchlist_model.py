@@ -15,8 +15,10 @@ from PySide6.QtWidgets import QStyle, QStyledItemDelegate
 from aexapp import rendering
 from aexapp.watchlist import WatchlistEntry
 
-COLUMNS = ("Name", "Symbol", "Last close", "Change", "Trend", "Date")
-_NAME, _SYMBOL, _CLOSE, _CHANGE, _TREND, _DATE = range(6)
+COLUMNS = (
+    "Name", "Symbol", "Last close", "Change", "Trend", "52w high", "52w low", "Drawdown", "Date"
+)
+_NAME, _SYMBOL, _CLOSE, _CHANGE, _TREND, _HIGH, _LOW, _DRAWDOWN, _DATE = range(9)
 #: Index of the sparkline column.
 TREND_COLUMN = _TREND
 
@@ -41,6 +43,28 @@ def format_change(change_pct: float | None) -> str:
     if round(change_pct, 2) < 0:
         return f"▼ {change_pct:.2f}%"
     return "■ 0.00%"
+
+
+#: What the 52-week columns mean, shown when hovering over their headers.
+HEADER_TIPS = {
+    _HIGH: "Highest close of the last 252 trading days (about a year).",
+    _LOW: "Lowest close of the last 252 trading days (about a year).",
+    _DRAWDOWN: "How far the last close is below the 52-week high, in percent. "
+               "0.00% means it closed at its high.",
+}
+
+
+def format_drawdown(drawdown_pct: float | None) -> str:
+    """Format the distance below the 52-week high.
+
+    :param drawdown_pct: Percent below the high (never negative), or ``None``.
+    :returns: For example ``"-12.34%"``, ``"0.00%"`` (at the high) or ``"-"``.
+    """
+    if drawdown_pct is None:
+        return "-"
+    if round(drawdown_pct, 2) == 0:
+        return "0.00%"
+    return f"-{drawdown_pct:.2f}%"
 
 
 def _period_change(trend: tuple[float, ...]) -> float | None:
@@ -134,6 +158,8 @@ class WatchlistModel(QAbstractTableModel):
         """Return column titles."""
         if orientation == Qt.Horizontal and role == Qt.DisplayRole:
             return COLUMNS[section]
+        if orientation == Qt.Horizontal and role == Qt.ToolTipRole:
+            return HEADER_TIPS.get(section)
         return None
 
     def data(self, index: QModelIndex, role=Qt.DisplayRole):
@@ -149,7 +175,12 @@ class WatchlistModel(QAbstractTableModel):
             return entry.trend
         if role == Qt.ToolTipRole and col == _TREND:
             return trend_tooltip(entry.trend)
-        if role == Qt.TextAlignmentRole and col in (_CLOSE, _CHANGE):
+        if role == Qt.ToolTipRole and col == _DRAWDOWN and entry.drawdown_pct is not None:
+            return (
+                f"{format_drawdown(entry.drawdown_pct)} from the 52-week high of "
+                f"{entry.high_52w:,.2f} (low {entry.low_52w:,.2f})"
+            )
+        if role == Qt.TextAlignmentRole and col in (_CLOSE, _CHANGE, _HIGH, _LOW, _DRAWDOWN):
             return int(Qt.AlignRight | Qt.AlignVCenter)
         if role == Qt.ForegroundRole and col == _CHANGE and entry.change_pct:
             # Colour is only a hint on top of the arrow and sign.
@@ -169,6 +200,12 @@ class WatchlistModel(QAbstractTableModel):
             return format_change(entry.change_pct)
         if col == _TREND:
             return ""
+        if col == _HIGH:
+            return "-" if entry.high_52w is None else f"{entry.high_52w:,.2f}"
+        if col == _LOW:
+            return "-" if entry.low_52w is None else f"{entry.low_52w:,.2f}"
+        if col == _DRAWDOWN:
+            return format_drawdown(entry.drawdown_pct)
         return "no data" if entry.as_of is None else entry.as_of.isoformat()
 
     @staticmethod
@@ -176,7 +213,8 @@ class WatchlistModel(QAbstractTableModel):
         """Return the raw value of a cell; ``None`` sorts as lowest."""
         values = (
             entry.name.lower(), entry.symbol, entry.last_close, entry.change_pct,
-            _period_change(entry.trend), entry.as_of,
+            _period_change(entry.trend), entry.high_52w, entry.low_52w, entry.drawdown_pct,
+            entry.as_of,
         )
         return values[col]
 

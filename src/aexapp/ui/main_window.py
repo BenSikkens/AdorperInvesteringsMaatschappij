@@ -123,7 +123,7 @@ class MainWindow(QWidget):
         """Build the widgets (nothing is loaded yet)."""
         super().__init__(parent)
         self.setWindowTitle("AEX")
-        self.resize(720, 640)
+        self.resize(900, 640)
         self._load_entries = load_entries
         self._update_task = update_task
         self._load_prices = load_prices
