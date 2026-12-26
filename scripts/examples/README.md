@@ -1,6 +1,6 @@
 # Examples
 
-Runnable scripts, one or more per feature. Run them from the project root with the project's virtual environment (`.venv/bin/python` on Linux and macOS, `.venv\Scripts\python` on Windows). They use live Yahoo data, so they need internet, and they use a temporary database unless you pass a file name.
+Runnable scripts, one or more per feature. Run them from the project root with the project's virtual environment (`.venv/bin/python` on Linux and macOS, `.venv\Scripts\python` on Windows). Each script's docstring says whether it needs the internet: the older ones (`demo.py`, `history_demo.py`, `update_demo.py`, `watchlist_demo.py`, `chart_demo.py`, `compare_chart_demo.py`, `compare_demo.py`) use live Yahoo data, and the rest work offline on made-up or stored data. They use a temporary database unless you pass a file name.
 
 | Script | Shows | Tasks |
 |---|---|---|

@@ -1,0 +1,69 @@
+# Aan de slag
+
+## Vereisten
+
+- Python 3.11 of nieuwer (ontwikkeld op 3.15). Windows 10 of nieuwer, macOS of Linux; de app en zijn tests draaien op alle drie.
+- Op Linux heeft Qt een paar systeembibliotheken nodig bij het draaien van de UI-tests (`libegl1`, `libxkbcommon0`); op een desktop-installatie zijn ze normaal aanwezig.
+- Een internetverbinding voor de live controles (`pip install`, Yahoo-data). De geautomatiseerde tests hebben geen netwerk nodig.
+
+## Installeren
+
+Linux en macOS (identiek), vanuit de projectroot:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pip install -e . --no-deps
+```
+
+Windows (PowerShell):
+
+```powershell
+py -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m pip install -e . --no-deps
+```
+
+`requirements-dev.txt` bevat vastgezette versies. De pins zijn gegenereerd op Linux met Python 3.15, dus installeren op Windows of een andere Python-versie kan mislukken; als dat zo is, meld het dan, want de pins moeten worden opnieuw gegenereerd.
+
+In de onderstaande commando's, vervang `.venv/bin/python` door `.venv\Scripts\python` op Windows.
+
+## Voer de tests uit
+
+```bash
+.venv/bin/python -m pytest
+```
+
+Verwacht: alle tests slagen. Nuttige varianten:
+
+```bash
+.venv/bin/python -m pytest -v                       # één regel per test
+.venv/bin/python -m pytest tests/test_instruments.py # één bestand
+.venv/bin/python -m pytest -k rate_limit             # tests die overeenkomen met een naam
+```
+
+## Voer de linter uit
+
+```bash
+.venv/bin/ruff check .
+```
+
+Verwacht: `All checks passed!`
+
+## Start de app
+
+```bash
+.venv/bin/python -m aexapp
+```
+
+Het watchlist-venster opent met wat is opgeslagen (leeg bij een eerste start) en werkt op de achtergrond bij; de eerste start downloadt de hele historie. Dubbelklik op een rij voor de kaart. Je database, log en instellingen staan in de per-gebruiker datafolder (zie [trying-it-out.md](trying-it-out.md), check 7), nooit in de projectmap. `--software-rendering` is voor oude grafische drivers. Zie [trying-it-out.md](trying-it-out.md) voor waar je naar kunt kijken.
+
+## Lees de API-documentatie
+
+De code heeft docstrings, dus Python's ingebouwde viewer werkt:
+
+```bash
+.venv/bin/python -m pydoc aexapp.repository
+.venv/bin/python -m pydoc aexapp.datasource.yahoo
+.venv/bin/python -m pydoc -b      # alles in een webbrowser bladeren
+```

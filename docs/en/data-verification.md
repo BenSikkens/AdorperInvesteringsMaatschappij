@@ -4,7 +4,7 @@ How we know the instrument list and the Yahoo prices can be trusted (task 2). Re
 
 ## 1. Which stocks are in the AEX
 
-The bundled list is [src/aexapp/data/instruments.csv](../src/aexapp/data/instruments.csv): the index `^AEX` plus 25 stocks.
+The bundled list is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): the index `^AEX` plus 25 stocks.
 
 | Evidence | Covers | Date |
 |---|---|---|
@@ -48,7 +48,7 @@ The gap check treats a day as a trading day when at least half of the instrument
 This step needs you, because Euronext's price data is not available to our code: the historical prices on live.euronext.com are loaded by the page itself and the full data feed is for licensed clients. We do not scrape it. Instead:
 
 1. Open the AEX page on [live.euronext.com](https://live.euronext.com/en/product/indices/NL0000000107-XAMS) and use its **Historical data** download (or read the closing prices from the table) for the index and, if you like, a few stocks.
-2. Pick at least 5 trading days. Write them to a CSV with this header (a template is in [scripts/examples/euronext_reference_template.csv](../scripts/examples/euronext_reference_template.csv)):
+2. Pick at least 5 trading days. Write them to a CSV with this header (a template is in [scripts/examples/euronext_reference_template.csv](../../scripts/examples/euronext_reference_template.csv)):
 
    ```csv
    symbol,date,close

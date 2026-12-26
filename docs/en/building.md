@@ -6,7 +6,7 @@ PyInstaller cannot cross-compile: build on the operating system you build for.
 
 ## Build on GitHub (Windows)
 
-`.github/workflows/build.yml` builds on a `windows-latest` runner when `main` is pushed, when a tag `v*` is pushed, or when you start it by hand (Actions tab, "build", "Run workflow"). It runs the self-check on the built program and keeps `dist/AexApp/` as the artifact `AexApp-windows`. Download it from the run page, unzip it and start `AexApp.exe`.
+`.github/workflows/build.yml` builds on a `windows-latest` runner when `main` is pushed, when a tag `v*` is pushed, or when you start it by hand (Actions tab, "build", "Run workflow"). It runs the self-check on the built program and keeps `dist/AexApp/` as the artifact `AexApp-windows`. Download it from the run page, unzip it and start `AexApp.exe`. It then builds the installer with Inno Setup, tries it (install, upgrade, uninstall; see [The installer](#the-installer)) and keeps it as the artifact `AexApp-Setup`.
 
 GitHub has no hosted Windows 10 runner; `windows-latest` is a recent Windows Server. Whether the build starts on the real Windows 10 PC is checked in task 32.
 
@@ -29,6 +29,7 @@ On Windows use `.venv\Scripts\python` instead of `.venv/bin/python`.
 
 - Entry script: `packaging/launch.py`, which calls `aexapp.app.main`.
 - Includes the bundled `instruments.csv` and the data files of `yfinance`, `certifi` and `curl_cffi` (the certificate bundle is needed for HTTPS).
+- Includes `packaging/seed/prices.db` as `seed/prices.db` when that file exists (see [A pre-filled database](#a-pre-filled-database-optional)).
 - One-folder, no console window, UPX off.
 - The user's database, log and settings still go to the per-user data folder, never into the program folder.
 
