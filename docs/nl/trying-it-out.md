@@ -1,0 +1,437 @@
+# Uitproberen
+
+Hands-on checks voor wat er tot nu toe is gebouwd. Voer alles uit vanuit de projectroot na [installeren](getting-started.md). Gebruik `.venv\Scripts\python` op Windows. Checks 2 tot 6 hebben internet nodig.
+
+## 1. Voer de end-to-end demo uit
+
+```bash
+.venv/bin/python scripts/examples/demo.py
+```
+
+Hij slaat de 26 meegeleverde instrumenten op, haalt twee weken prijzen op voor `^AEX`, `ASML.AS`, `SHELL.AS` en `REN.AS`, slaat ze op, en print de laatste 5 dagen van elk.
+
+Je zou moeten zien: `Stored 26 instruments`, een "days stored" regel per symbool (ongeveer 10 tot 11 dagen), en een tabel met prijzen. Hij gebruikt een tijdelijke database, dus er wordt niets bewaard.
+
+Om de database te bewaren en zelf te inspecteren, geef een bestandsnaam mee:
+
+```bash
+.venv/bin/python scripts/examples/demo.py my-test.db
+```
+
+## 2. Haal prijzen op van Yahoo
+
+```bash
+.venv/bin/python - <<'PY'
+from datetime import date, timedelta
+from aexapp.datasource import YahooDataSource
+
+source = YahooDataSource()
+for row in source.fetch_daily("ASML.AS", date.today() - timedelta(days=7), date.today()):
+    print(row.date, row.close, row.volume)
+PY
+```
+
+Verwacht: één regel per handelsdag. Probeer `^AEX` (de index; volume is `0`) en `REN.AS`.
+
+## 3. Controleer de getypeerde fouten
+
+Onbekende ticker:
+
+```bash
+.venv/bin/python - <<'PY'
+from datetime import date, timedelta
+from aexapp.datasource import YahooDataSource, DataSourceError
+
+try:
+    YahooDataSource().fetch_daily("NOPE123.AS", date.today() - timedelta(days=7), date.today())
+except DataSourceError as exc:
+    print(type(exc).__name__, "-", exc)
+PY
+```
+
+Verwacht: `EmptyResultError`.
+
+Geen netwerk: verbreek de internetverbinding (of zet Wi-Fi uit), en voer check 2 opnieuw uit. Verwacht: `SourceUnavailableError`, nooit een ruwe library exception. Let op dat het script in check 2 het niet opvangt, dus je ziet de fout geprint als een traceback die eindigt in `SourceUnavailableError`.
+
+## 4. Sla prijzen op en lees ze terug
+
+```bash
+.venv/bin/python - <<'PY'
+from datetime import date, timedelta
+from pathlib import Path
+from aexapp.datasource import YahooDataSource
+from aexapp.instruments import load_instruments
+from aexapp.repository import PriceRepository
+
+repo = PriceRepository.at_path(Path("try.db"))
+repo.upsert_instruments(load_instruments())
+rows = YahooDataSource().fetch_daily("ASML.AS", date.today() - timedelta(days=30), date.today())
+repo.upsert_prices(rows)
+print("stored:", len(repo.get_prices(["ASML.AS"])))
+print("last date:", repo.get_last_date("ASML.AS"))
+
+repo.upsert_prices(rows)   # dezelfde rijen opnieuw
+print("after storing again:", len(repo.get_prices(["ASML.AS"])))   # ongewijzigd: geen duplicaten
+
+start = date.today() - timedelta(days=7)
+print("last week:", [r.date.isoformat() for r in repo.get_prices(["ASML.AS"], start=start)])
+repo.close()
+PY
+```
+
+Verwacht: de twee aantallen zijn gelijk, en de daterange query geeft alleen de laatste week terug. Voer het script een tweede keer uit: de getallen blijven hetzelfde, omdat `try.db` blijft bestaan. Verwijder `try.db` om opnieuw te beginnen.
+
+## 5. Kijk in de database
+
+De database is een normaal SQLite bestand. Alleen met Python:
+
+```bash
+.venv/bin/python - <<'PY'
+import sqlite3
+con = sqlite3.connect("try.db")
+print(con.execute("select count(*) from instruments").fetchone())
+print(con.execute("select count(*) from prices_daily").fetchone())
+for row in con.execute(
+    "select i.symbol, p.date, p.close from prices_daily p "
+    "join instruments i on i.id = p.instrument_id order by p.date desc limit 3"
+):
+    print(row)
+PY
+```
+
+( Dit is alleen een handmatige check; de app zelf schrijft nooit SQL buiten het repository package.) Als je het `sqlite3` commando of een tool zoals DB Browser for SQLite hebt, open `try.db` daar dan in plaats daarvan.
+
+## 6. Wijzig de instrumentenlijst
+
+De meegeleverde lijst is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): `symbol,name,type,currency`, waar `type` `index` of `stock` is.
+
+1. Kopieer hem naar `my-list.csv` en voeg een regel toe of verwijder er een.
+2. Laad hem:
+
+   ```bash
+   .venv/bin/python -c "
+   from pathlib import Path
+   from aexapp.instruments import load_instruments
+   print(len(load_instruments(Path('my-list.csv'))))"
+   ```
+
+3. Breek hem met opzet (bijvoorbeeld zet een `type` op `fund`, herhaal een symbool, of laat een naam leeg). Verwacht: `InstrumentFileError` met het regelnummer en de reden.
+
+Let op: de meegeleverde aandelenlijst is mijn beste kennis van de AEX samenstelling en is niet geverifieerd tegen Euronext. Vergelijk hem met de officiële lijst.
+
+## 7. Waar de echte database heen gaat
+
+Wanneer je `PriceRepository()` aanmaakt zonder pad, wordt het bestand aangemaakt in de per-gebruiker datafolder:
+
+| Systeem | Locatie |
+|---|---|
+| Windows | `%APPDATA%\AexApp\prices.db` |
+| macOS | `~/Library/Application Support/AexApp/prices.db` |
+| Linux | `$XDG_DATA_HOME/AexApp/prices.db`, meestal `~/.local/share/AexApp/prices.db` |
+
+```bash
+.venv/bin/python -c "from aexapp.repository import default_db_path; print(default_db_path())"
+```
+
+Dit print alleen het pad. De voorbeelden hierboven vermijden schrijven daar.
+
+## 8. Laad de volledige historie
+
+Download alles wat beschikbaar is voor elk instrument (ongeveer 140.000 rijen, ongeveer 15 seconden):
+
+```bash
+.venv/bin/python -m aexapp.history --db full.db
+```
+
+Verwacht: een regel per instrument, zoals `[1/26] ^AEX ... 8727 days`, en een laatste `Loaded 26 of 26 instruments, ... daily rows.` Fouten worden aan het eind lijsted en de exit code is 1; één falend instrument stopt de anderen niet. Voer het een tweede keer uit: het rijaantal blijft hetzelfde, omdat rijen worden upserted.
+
+Dezelfde load, met een opzettelijk ongeldige ticker om faalsoordeel te tonen, staat in [scripts/examples/history_demo.py](../../scripts/examples/history_demo.py).
+
+Opties: `--db FILE` (standaard is de per-gebruiker datafolder in check 7) en `--instruments FILE` (een CSV zoals in check 6). Probeer een kleine CSV met één slechte ticker zoals `BAD.AS` om een fout gerapporteerd te zien.
+
+## 9. Update alleen wat missing is
+
+Dit is wat de app bij start doet. Voer de demo uit die een app imiteert die een maand geleden voor het laatst is gebruikt:
+
+```bash
+.venv/bin/python scripts/examples/update_demo.py
+```
+
+Verwacht, in drie stappen:
+
+1. Een initiële load tot 30 dagen geleden (duizenden rijen per instrument).
+2. De update haalt ongeveer 22 dagen per instrument op, waarvan ongeveer 21 nieuw zijn. De eerste dag die hij vraagt is een week vóór de laatst opgeslagen dag: de laatst opgeslagen dag wordt ververst voor het geval hij is opgeslagen voordat de beurs sloot, en de week ervoor wordt vergeleken met wat er is opgeslagen om gecorrigeerde historie te notice.
+3. Een tweede update haalt ongeveer 6 dagen per instrument op en rapporteert `0 new`, dus opnieuw uitvoeren verandert niets.
+
+Op je eigen database uit check 8:
+
+```bash
+.venv/bin/python -m aexapp.history --db full.db --update
+```
+
+Een instrument zonder opgeslagen data krijgt zijn volledige historie. Een weekend of feestdag zonder nieuwe prijzen is geen fout.
+
+### Het voortgangsvenster
+
+```bash
+.venv/bin/python scripts/examples/update_dialog_demo.py
+```
+
+Een voortgangsbalk venster verschijnt en vult per instrument terwijl een achtergrondthread downloadt. Het script print hoeveel 100 ms clock ticks de UI thread tijdens de update heeft afgehandeld; een hoog getal toont dat het venster responsief bleef. Zonder een display, voer het uit met `QT_QPA_PLATFORM=offscreen`: het venster is onzichtbaar maar de output is hetzelfde.
+
+## 10. Start zonder internet
+
+Voer de offline demo uit:
+
+```bash
+.venv/bin/python scripts/examples/offline_demo.py
+```
+
+1. Een online update slaagt en legt de tijd van de laatste succesvolle update vast.
+2. Een start zonder internet (gesimuleerd) leest nog steeds de opgeslagen data. Het bericht is `Data source unavailable (no connection or the service is down). Showing stored data up to ... Last successful update: ...`. Na drie mislukte instrumenten op een rij worden de rest overgeslagen, dus een offline start wacht niet op een timeout op elk instrument.
+3. Een eerste start offline met niets opgeslagen zegt `No prices are stored yet; connect to the internet to download them.`
+
+Om het voor echt te proberen, voer `python -m aexapp.history --db full.db --update` uit uit check 8 met Wi-Fi uitgeschakeld: hij print een fout per instrument, dan de samenvatting. De opgeslagen prijzen in `full.db` worden niet aangeraakt.
+
+Andere berichten die je kunt zien: `too many requests; try again in a few minutes` wanneer Yahoo rate limiteert, `N of M instruments could not be updated (...)` wanneer alleen sommige falen, en `The update failed unexpectedly (...) Details are in the log.` voor elke andere fout. Het unexpected-error geval wordt gelogd met de `aexapp.refresh` logger.
+
+## 11. Lees de log
+
+Elke command line run en elke app run schrijft een logfile:
+
+| Systeem | Locatie |
+|---|---|
+| Windows | `%APPDATA%\AexApp\aexapp.log` |
+| macOS | `~/Library/Application Support/AexApp/aexapp.log` |
+| Linux | `$XDG_DATA_HOME/AexApp/aexapp.log`, meestal `~/.local/share/AexApp/aexapp.log` |
+
+Het bestand roteert op 1 MB en bewaart 3 oudere bestanden (`aexapp.log.1`, ...). Elke regel heeft de tijd, het niveau, het deel van de app en het bericht.
+
+Zie dezelfde fout zoals de gebruiker hem ziet en zoals de log hem vastlegt:
+
+```bash
+.venv/bin/python scripts/examples/logging_demo.py          # INFO
+.venv/bin/python scripts/examples/logging_demo.py DEBUG    # meer detail
+.venv/bin/python scripts/examples/logging_demo.py ERROR    # bijna niets
+```
+
+Kies het niveau voor een echte run met `--log-level` of de `AEXAPP_LOG_LEVEL` omgevingsvariabele (`DEBUG`, `INFO`, `WARNING`, `ERROR`; standaard `INFO`):
+
+```bash
+.venv/bin/python -m aexapp.history --update --log-level DEBUG
+AEXAPP_LOG_LEVEL=DEBUG .venv/bin/python -m aexapp.history --update
+```
+
+Het commando print het logfile pad aan het eind. Wat er wordt gelogd: elk mislukt Yahoo verzoek (symbool, daterange, de oorspronkelijke library fout), elk mislukt of overgeslagen instrument, repository fouten met de volledige traceback, onverwachte crashes van de achtergrond update, en niet-opgevangen exceptions. Wat de gebruiker ziet bevat nooit deze details, alleen berichten zoals `Data source unavailable (...)` of `Details are in the log file.`
+
+## 12. Settings
+
+Voer de settings demo uit:
+
+```bash
+.venv/bin/python scripts/examples/settings_demo.py
+```
+
+Hij slaat een watchlist op, "herstart" en leest het terug, beschadigt het bestand met opzet (de app start met defaults en bewaart het beschadigde bestand als `settings.json.corrupt`), en toont dat een onmogelijk save `False` teruggeeft in plaats van te crashen. De log regels voor de laatste twee stappen worden aan het eind geprint.
+
+Met de hand, het echte bestand is `settings.json` in dezelfde per-gebruiker datafolder als de database (zie check 7). Het is gewone JSON die je in elke editor kunt openen:
+
+```bash
+.venv/bin/python - <<'PY'
+from aexapp.settings import Settings
+
+settings = Settings()                       # het echte bestand
+print("saved watchlist:", settings.watchlist)  # None tot een keuze wordt gemaakt
+settings.set_watchlist(["^AEX", "ASML.AS"])
+print("after save:", Settings().watchlist)     # opnieuw lezen van schijf
+settings.reset("watchlist")                    # terug naar de default
+PY
+```
+
+Probeer het bestand te bewerken naar iets ongeldigs (bijvoorbeeld een sluitende accolade verwijderen) en voer het script opnieuw uit: het print `None`, en `settings.json.corrupt` verschijnt naast het origineel.
+
+## 13. Verifieer tickers en prijzen
+
+```bash
+.venv/bin/python -m aexapp.checks coverage
+.venv/bin/python scripts/examples/compare_demo.py
+```
+
+De eerste listeert elk instrument met zijn aantal rijen en eerste en laatste dag, gevolgd door `Missing or wrong tickers:` (verwacht: `none`), verouderde instrumenten en dagen zonder prijs. Het duurt ongeveer 10 seconden. De tweede toont de vergelijkingsoutput met stand-in waarden: vier `ok` en één `DIFFERENT`. Voor de echte spot-check tegen live.euronext.com, volg [data-verification.md](data-verification.md).
+
+## 14. Het watchlist venster
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/watchlist_demo.py watchlist.png
+```
+
+De eerste opent de app: de tabel verschijnt direct met wat er ook is opgeslagen (leeg bij een eerste run, met "No data stored yet."), een voortgangsbalk voert de update uit, en daarna toont de tabel ▲ / ▼ veranderingen, met "Data as of <date>" eronder. Klik een kolomkop om te sorteren; lege cellen blijven onderaan. Zet het netwerk uit en start opnieuw: de opgeslagen rijen blijven zichtbaar en een banner zegt "Data source unavailable". Elke rij heeft een kleine trendlijn van de laatste drie maanden; hover erover om de verandering in woorden te lezen, en klik de "Trend" kop om daarop te sorteren. Het tweede commando print de tabel (met een 3-maanden trend kolom) en bewaart een afbeelding van het venster zonder een display nodig te hebben. De eerste start downloadt de volledige historie van alle instrumenten (ongeveer 15 seconden).
+
+## 14b. Weekenden, feestdagen en correcties
+
+```bash
+.venv/bin/python scripts/examples/restatement_demo.py
+```
+
+Werkt offline. Na de eerste load toont het een update op een zondag (`ok`, 0 nieuwe rijen, de laatst opgeslagen dag blijft vrijdag), een update na een 2-voor-1 split (`history reloaded: True`, een tweede verzoek vanaf 1980, en de close van 2026-12-01 die verandert van 100.0 naar 50.0) en dezelfde update opnieuw (`history reloaded: False`).
+
+## 15. Bouw de verpakte app
+
+```bash
+.venv/bin/python -m pip install -r requirements-build.txt
+.venv/bin/python scripts/build.py
+```
+
+Het duurt ongeveer een minuut en eindigt met `Built .../dist/AexApp/AexApp (... MB ...)` en `Self-check of the built program: exit code 0`. Start het gebouwde programma zelf met `dist/AexApp/AexApp` (op Windows `dist\AexApp\AexApp.exe`): hetzelfde venster als `python -m aexapp` opent, zonder Python geïnstalleerd. `AexApp --self-check` eindigt met 0 en toont niets. Op GitHub, voer de "build" workflow uit en download het `AexApp-windows` artifact. Zie [building.md](building.md).
+
+## 16. De candlestick kaart
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/chart_demo.py chart.png
+```
+
+In de app, dubbelklik een rij: een kaartvenster opent met het laatste jaar candles en een volume-paneel, en de regel erboven toont datum, O/H/L/C, verandering en volume. Beweeg de muis over de kaart: een gestreepte lijn volgt hem en de regel erboven toont die dag. Scroll om in tijd te zoomen, sleep om te pannen; zoom uit om de volledige historie terug naar de notering te zien. Holle candles zijn stijgende dagen, gevulde candles dalende dagen. De index heeft geen volume, dus zijn volume-paneel blijft leeg. Klik 1M, 3M, 6M, 1Y, 5Y of Max boven de kaart om naar die periode te springen; de gekozen knop blijft ingedrukt tot je met de hand zoomt of pannt. Meerdere kaarten kunnen tegelijk open staan. De demo downloadt ASML, print de draw tijd van de volledige historie, de hover-tekst van de eerste en laatste dag en de periode die elke bereikknop toont, en bewaart een afbeelding.
+
+## 17. Aandelen vergelijken
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/compare_chart_demo.py compare.png
+```
+
+In de app, Ctrl-klik (of Shift-klik) twee of drie rijen, en druk dan "Compare selected" (hij blijft uitgeschakeld tot een aandeel anders dan de AEX is geselecteerd). Eén venster opent met de AEX (dik gestreept zwart) en je aandelen, allemaal startend op 100 op dezelfde dag; de legenda en de ticker aan het eind van elke lijn zeggen welke welke is, en de regel boven de kaart toont de waarde van elke lijn voor de dag onder de muis. Klik 1M ... Max: de lijnen starten opnieuw op 100 aan het begin van die periode. Vóór deze check is de tabel ongesorteerd (AEX eerst, dan op naam) tot je een kop klikt. De demo print, per bereik, de gemeenschappelijke startdag en de eindwaarde van elke lijn, en bewaart een afbeelding.
+
+## 18. Kies wat je followed
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/watchlist_choice_demo.py
+```
+
+In de app druk "Edit watchlist...", vink een paar instrumenten uit (of "Select none" en vink de gewenste aan) en druk OK: de tabel toont alleen die. Sluit en start de app opnieuw: dezelfde instrumenten staan er. Om opnieuw te beginnen, verwijder `settings.json` in de datafolder (zie check 7 voor waar hij staat). De demo werkt offline: hij toont aanvankelijk niets opgeslagen, drie instrumenten aangevinkt en opgeslagen, dezelfde drie hersteld door een verse `Settings`, en wat een beschadigd settings bestand doet (alles wordt opnieuw getoond en het bestand wordt bewaard als `settings.json.corrupt`).
+
+## 19. Software rendering
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/rendering_demo.py
+```
+
+In de app, vink "Software rendering (for old graphics drivers)" onder de tabel aan: "Restart the app for this to take effect." verschijnt. Sluit en start opnieuw: het vakje staat nog steeds aangevinkt, en het logfile (check 7 voor de folder) bevat "Software rendering is on". Vink het uit om terug te gaan. `python -m aexapp --software-rendering` zet het aan voor één run zonder op te slaan. De demo werkt offline: hij slaat de setting op en herstelt hem, en dan tekent hij een kaart in elke modus in zijn eigen process en print de pyqtgraph options waarmee elk eindigde (`antialias=True` voor normaal, `antialias=False` en `Qt software OpenGL=True` voor software) en schrijft `rendering-normal.png` en `rendering-software.png` in de huidige folder. Of het een slechte driver oplost kan alleen op die PC worden beoordeeld.
+
+## 20. Berichten in gewone taal
+
+```bash
+.venv/bin/python scripts/examples/errors_demo.py
+```
+
+Werkt offline. Hij triggert een niet-opgevangen fout en een startfout en print het berichtvenster dat de gebruiker zou zien (één zin plus het logfile pad), en dan de eerste regels van de log met de volledige stack trace. Met de hand: start de app met het netwerk uit voor de "Data source unavailable" banner (geen technische woorden), of maak de database onleesbaar (bijvoorbeeld `chmod 000` op `prices.db` in de datafolder, check 7) en start de app: een berichtvenster zegt dat de app niet kon starten en noemt het logfile, en de log heeft de details. Herstel de permissions daarna.
+
+## 21. Datanauwkeurigheidscontrole
+
+```bash
+.venv/bin/python scripts/examples/accuracy_demo.py
+.venv/bin/python -m aexapp.checks latest --days 3 --symbols ^AEX ASML.AS
+```
+
+De demo werkt offline op stand-in closes: hij print de `latest` tabel, en dan een `compare --stored` run waarin twee waarden matchen en één met opzet fout is (`DIFFERENT`, exit code 1). Het tweede commando toont je eigen opgeslagen closes (start de app eerst zodat er enkele zijn); `no data` betekent dat er niets is opgeslagen voor dat instrument. Voor de echte check tegen Euronext, volg de checklist in [data-verification.md](data-verification.md).
+
+## 22. Gekoppelde tijdassen
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/linked_charts_demo.py
+```
+
+In de app dubbelklik twee verschillende aandelen om twee kaarten te openen en ze naast elkaar te zetten. Zoom of sleep er één met de muis: de andere volgt (de prijs-as blijft zijn eigen). Vink "Link time axes of open charts" onder de tabel uit en verplaats één kaart: de andere blijft staan. Vink het opnieuw aan: beide springen naar de range van de kaart die je als laatste bewoog. Een vergelijkingskaart ("Compare selected") linkt op dezelfde manier. De demo heeft geen netwerk of display nodig: hij print de tijdrange van twee kaarten met linking aan, uit en opnieuw aan, en bewaart een afbeelding van elk venster.
+
+## 23. Technische indicators
+
+```bash
+.venv/bin/python scripts/examples/indicators_demo.py
+.venv/bin/python scripts/examples/indicators_demo.py ASML.AS
+```
+
+De eerste gebruikt verzonnen closes; de tweede leest de opgeslagen closes van ASML uit de database van de app (start de app eerst). Beide printen de laatste zes dagen met de close, SMA(20), EMA(50), RSI(14), de drie Bollinger lijnen en MACD met zijn signaal en histogram, en tonen dan dat te korte input `None` waarden geeft in plaats van een fout. Sanity checks: RSI is altijd tussen 0 en 100, de Bollinger midden is gelijk aan de SMA(20), en het histogram is gelijk aan MACD minus signaal. Er wordt nog niets getekend.
+
+## 24. Moving averages op de kaart
+
+```bash
+.venv/bin/python -m aexapp
+.venv/bin/python scripts/examples/overlays_demo.py ASML.AS overlays.png
+```
+
+In de app dubbelklik een aandeel om zijn kaart te openen. Vink "SMA 20" aan: een doorblauwe lijn verschijnt en een legenda noemt hem; vink "EMA 50" aan voor een gestreepte oranje. Hover over de kaart: de bovenste regel voegt `SMA 20 ...` en `EMA 50 ...` waarden toe (een streepje vóór de eerste dag die er een heeft). Druk 1M, 6M, Max of zoom met de muis: de lijnen blijven en zijn juist aan de linkerrand. Druk "Moving averages..." om een periode te wijzigen (kies 10, 20, 50, 100 of 200, of typ je eigen zoals 30): de selectievakje tekst en legenda veranderen. Cancel verandert niets. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo werkt zonder een display: hij vinkt beide averages aan, print de legenda en hover regel, en schrijft `overlays.png` van ASML's opgeslagen prijzen (of verzonnen prijzen wanneer je geen symbool geeft).
+
+## 25. RSI-paneel
+
+```
+.venv/bin/python scripts/examples/rsi_demo.py ASML.AS rsi.png
+```
+
+In de app dubbelklik een aandeel en vink "RSI 14" aan: een paneel verschijnt onder het volume met een paarse lijn tussen 0 en 100 en gestreepte geleiders op 30 (oversold) en 70 (overbought). Hover: de bovenste regel eindigt met `RSI 14 ...`. Druk 1M of zoom met de muis: het RSI-paneel zoemt mee met de prijskaart (en met andere open kaarten wanneer "Link time axes" aan staat). Wijzig het getal naast het selectievakje (2 tot 100): de selectievakje tekst en de lijn veranderen. Vink het uit: het paneel gaat weg en de datums bewegen terug onder het volume. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo werkt zonder een display en schrijft `rsi.png`.
+
+## 26. Bollinger Bands
+
+```
+.venv/bin/python scripts/examples/bollinger_demo.py ASML.AS bollinger.png
+```
+
+In de app dubbelklik een aandeel en vink "Bollinger 20, 2" aan: drie blauwgroene lijnen verschijnen over de candles (gestippeld boven en onder, doorgetrokken midden) met een licht gearceerd gebied ertussen, en de legenda noemt ze. Hover: de bovenste regel voegt `BB upper / middle / lower` toe. Druk 1M, Max of zoom: de bands blijven en het gearceerde gebied dekt de hele historie. Druk "Bands..." om de periode te wijzigen (10, 20, 50, ... of typ je eigen) en de standaardafwijkingen (0.5 tot 5): de selectievakje tekst en legenda veranderen. Cancel verandert niets. Met het RSI-paneel uit vullen de plots het venster zonder lege strip onderaan. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo schrijft `bollinger.png`.
+
+## 27. MACD-paneel
+
+```
+.venv/bin/python scripts/examples/macd_demo.py ASML.AS macd.png
+```
+
+In de app dubbelklik een aandeel. De indicator tick boxes staan op twee rijen onder de hover regel (overlays, dan RSI en MACD). Vink "MACD 12/26/9" aan: een paneel verschijnt onderaan met een histogram (groen boven nul, rood eronder), een doorblauwe MACD lijn, een gestreepte oranje signaallijn en een legenda; de datums bewegen eronder. Hover: de bovenste regel eindigt met `MACD ... Signal ... Hist ...`. Zoom of druk 1M: alle panelen bewegen samen. Vink RSI ook aan: de datums blijven onder het MACD-paneel; vink MACD uit en ze bewegen naar het RSI-paneel. Druk "MACD..." om de perioden te wijzigen (een snelle waarde boven de langzame wordt omgewisseld). Het venster blijft smal zelfs met elke indicator aan. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo schrijft `macd.png`.
+
+## 28. Opgeslagen indicatorkeuzes
+
+```
+.venv/bin/python scripts/examples/indicator_settings_demo.py
+```
+
+De demo gebruikt een tijdelijk settings bestand (nooit het jouwe) en verzonnen prijzen. Hij zet indicators aan, print de opgeslagen JSON (`overlays` en `panels`), opent een tweede kaart die met dezelfde keuze komt, toont dat een hand-geëditte slechte waarde terugvalt op zijn default, dat een beschadigd bestand de defaults geeft en bewaard wordt als `settings.json.corrupt`, en dat een bestand dat niet kan worden geschreven een simpel bericht geeft terwijl de kaart doorwerkt.
+
+In de app: open een kaart, vink "SMA 20" en "RSI 14" aan, zet de RSI periode op 9, druk "Bands..." en vink de bands aan, sluit de kaart en open een andere (of herstart de app): dezelfde indicators staan aan met dezelfde perioden. Open `settings.json` in de datafolder (zie check 7): onder `indicators` zie je `overlays` en `panels`. Om het faalbericht te zien, maak `settings.json` read-only (of zijn folder), wijzig een indicator en lees de rode regel onder de besturing; de kaart werkt nog steeds.
+
+## 29. Installatieprogramma
+
+```
+.venv/bin/python scripts/examples/installer_plan.py
+```
+
+Op elk systeem print dit wat het installatieprogramma is ingesteld om te doen. De echte checks hebben Windows nodig:
+
+1. Op GitHub open de latest run van de `build` workflow: de stappen "Build the installer" en "Try the installer (install, upgrade, uninstall)" moeten groen zijn, en het artifact `AexApp-Setup` bevat `AexApp-Setup-<versie>.exe`.
+2. Op de doel-PC (of elke Windows 10 PC) voer die setup uit. Er mag geen administrator prompt verschijnen. Nadat hij klaar is is er een `AexApp` entry in het Start menu en start de app.
+3. Start de app één keer (hij slaat data op in `%APPDATA%\AexApp`), sluit hem, voer dezelfde setup opnieuw uit: hij upgradet ter plaatse en je opgeslagen prijzen en watchlist staan er nog.
+4. Uninstall vanuit Settings, Apps. Aan het eind vraagt een vraag of je je opgeslagen prijzen wilt verwijderen; antwoord No en controleer dat `%APPDATA%\AexApp` nog bestaat; installeer opnieuw en de historie is er. Uninstall nog één keer en antwoord Ja om te zien dat de folder wordt verwijderd.
+
+Meld alles wat anders is; het installatieprogramma is nog niet op Windows uitgevoerd.
+
+## 30. Prefilled database
+
+```
+.venv/bin/python scripts/examples/seed_demo.py
+```
+
+Offline, alleen tijdelijke folders: hij toont een eerste start (geen database: de seed wordt erin gekopieerd en de historie is er), een tweede start of herinstall (de database bestaat, de seed wordt niet gebruikt en een dag die intussen is toegevoegd wordt bewaard) en een beschadigde seed (genegeerd, geen database achtergelaten). Met een echte seed print hij de echte getallen:
+
+```
+.venv/bin/python -m aexapp.seed build --out /tmp/seed/prices.db      # heeft netwerk nodig, ongeveer 20 seconden
+.venv/bin/python scripts/examples/seed_demo.py /tmp/seed/prices.db
+```
+
+Op de doel-PC (met een installer gebouwd na `python -m aexapp.seed build`): installeer met geen `%APPDATA%\AexApp` folder, start de app: de watchlist en kaarten tonen direct data, dan voegt de update balk de nieuwste dagen toe. Uninstall met behoud van je data, installeer opnieuw: er wordt niets vervangen.
+
+## Bekende gedragingen om van op de hoogte te zijn
+
+- De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij. Taak 10 (incrementiële update) moet de laatst opgeslagen dag opnieuw ophalen.
+- Yahoo slaat soms een dag over voor een symbool (bijvoorbeeld `^AEX` op 2026-12-22, gevonden door de coverage check). Dit is een datагап, geen bug in de app.
+- De index heeft volume `0`, niet leeg.
+- Yahoo is officieus, kan zonder kennisgeving kapot gaan, en kan je rate limite-n als je de checks veel keer op een rij uitvoert (`RateLimitedError`). Wacht een paar minuten en probeer opnieuw.

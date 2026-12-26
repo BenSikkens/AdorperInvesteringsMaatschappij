@@ -483,6 +483,15 @@ As a non-technical user, I want advanced indicators hidden behind a toggle, so t
 - The user's choice of which section is expanded is remembered.
 - The chart window remains usable and uncluttered with only basic indicators shown.
 
+### US-1107 Multilingual documentation (S, M)
+As a Dutch-speaking user, I want the documentation in Dutch, so that I can understand how to use and develop the app without language barriers.
+- Documentation is organised in `docs/en/` (English) and `docs/nl/` (Dutch) subfolders.
+- All current documents in `docs/` are moved to `docs/en/`.
+- Every document in `docs/en/` has a Dutch translation in `docs/nl/`.
+- The `docs/README.md` explains the language structure and how to switch languages.
+- References between documents use relative paths that work in both languages.
+- AGENTS.md and BACKLOG.md are updated to reflect the new docs structure.
+
 ---
 
 ## Out of scope
