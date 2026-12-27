@@ -295,6 +295,71 @@ def describe_rsi(values: np.ndarray | None, label: str, i: int) -> str:
     return f"  {label} -" if np.isnan(values[i]) else f"  {label} {values[i]:.1f}"
 
 
+#: Shortest and longest ATR period the chart accepts.
+ATR_MIN_PERIOD = 2
+ATR_MAX_PERIOD = 100
+
+
+@dataclass(frozen=True)
+class AtrSetting:
+    """Whether the ATR panel is shown, and its period.
+
+    :param on: Whether the panel is shown.
+    :param period: Look-back in trading days; kept within 2..100.
+    """
+
+    on: bool = False
+    period: int = indicators.ATR_PERIOD
+
+    def __post_init__(self) -> None:
+        """Keep the period in the accepted range, so a bad value can never reach the maths."""
+        object.__setattr__(
+            self, "period", min(ATR_MAX_PERIOD, max(ATR_MIN_PERIOD, int(self.period))))
+
+    @property
+    def label(self) -> str:
+        """Text of the checkbox and panel axis, for example ``"ATR 14"``."""
+        return f"ATR {self.period}"
+
+
+def atr_line(bars: Bars, period: int) -> np.ndarray:
+    """Compute the ATR over the whole history from the stored highs, lows and closes.
+
+    :param bars: The instrument's history.
+    :param period: ATR period in trading days.
+    :returns: One value per bar in euros; ``nan`` where there is none yet.
+    """
+    if not len(bars):
+        return np.array([], dtype=float)
+    return _to_array(indicators.atr(
+        bars.high.tolist(), bars.low.tolist(), bars.close.tolist(), period))
+
+
+def describe_atr(values: np.ndarray | None, label: str, i: int) -> str:
+    """Return the ATR of bar ``i`` for the hover text.
+
+    :param values: Output of :func:`atr_line`, or ``None`` while the panel is off.
+    :param label: Name shown, for example ``"ATR 14"``.
+    :param i: Bar index.
+    :returns: For example ``"  ATR 14 1.25"``, or an empty string when the panel is off.
+    """
+    if values is None or not len(values):
+        return ""
+    return f"  {label} -" if np.isnan(values[i]) else f"  {label} {values[i]:,.2f}"
+
+
+def latest_atr(values: np.ndarray | None) -> float | None:
+    """Return the last ATR value there is, for the label on the panel.
+
+    :param values: Output of :func:`atr_line`, or ``None``.
+    :returns: The newest value that is not ``nan``, or ``None`` when there is none.
+    """
+    if values is None:
+        return None
+    valid = values[~np.isnan(values)]
+    return float(valid[-1]) if len(valid) else None
+
+
 #: Accepted range of the Bollinger standard deviation multiplier.
 BOLLINGER_MIN_DEVIATIONS = 0.5
 BOLLINGER_MAX_DEVIATIONS = 5.0
@@ -456,6 +521,7 @@ class IndicatorSettings:
         RSI, MACD) is expanded; the moving averages are always in view.
     :param volume: The period of the volume average over the volume bars.
     :param crossovers: Whether Golden Cross and Death Cross are marked on the price chart.
+    :param atr: The ATR panel.
     """
 
     overlays: Overlays = Overlays()
@@ -465,6 +531,7 @@ class IndicatorSettings:
     advanced_open: bool = False
     volume: VolumeSetting = VolumeSetting()
     crossovers: bool = False
+    atr: AtrSetting = AtrSetting()
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -484,6 +551,7 @@ class IndicatorSettings:
                 "rsi": {"on": r.on, "period": r.period},
                 "macd": {"on": m.on, "fast": m.fast, "slow": m.slow, "signal": m.signal},
                 "volume": {"period": self.volume.period},
+                "atr": {"on": self.atr.on, "period": self.atr.period},
             },
         }
 
@@ -504,6 +572,7 @@ class IndicatorSettings:
         band, rsi = _section(overlays, "bollinger"), _section(panels, "rsi")
         macd = _section(panels, "macd")
         volume = _section(panels, "volume")
+        atr = _section(panels, "atr")
         return cls(
             Overlays(
                 _flag(sma, "on"), _number(sma, "period", int, indicators.SMA_PERIOD),
@@ -519,6 +588,7 @@ class IndicatorSettings:
             _flag(data if isinstance(data, dict) else {}, "advanced_open"),
             VolumeSetting(_number(volume, "period", int, indicators.VOLUME_PERIOD)),
             _flag(_section(overlays, "crossovers"), "on"),
+            AtrSetting(_flag(atr, "on"), _number(atr, "period", int, indicators.ATR_PERIOD)),
         )
 
 

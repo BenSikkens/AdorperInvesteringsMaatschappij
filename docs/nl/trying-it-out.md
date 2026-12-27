@@ -559,7 +559,7 @@ In de app, dubbelklik een aandeel:
 .venv/bin/python scripts/examples/crossover_demo.py pictures/cross
 ```
 
-Offline, verzonnen prijzen. Een priskromme daalt, stijgt en daalt weer, dus het 50-daagse gemiddelde kruist het 200-daagse omhoog en later omlaag. Hij print de datums van beide kruisingen, dan de watchlistkolom "Signal" voor vier aandelen (een Golden Cross drie handelsdagen geleden, een Death Cross gisteren, een oude die niet meer getoond wordt, en een aandeel met te weinig historie) met het begin van elke tooltip, en de hovertekst op de kruisingsdagen (`Golden Cross`, `Death Cross`). `pictures/cross-table.png` en `pictures/cross-chart.png` tonen beide (maak de map eerst aan, of laat het argument weg).
+Offline, verzonnen prijzen. Een prijskromme daalt, stijgt en daalt weer, dus het 50-daagse gemiddelde kruist het 200-daagse omhoog en later omlaag. Hij print de datums van beide kruisingen, dan de watchlistkolom "Signal" voor vier aandelen (een Golden Cross drie handelsdagen geleden, een Death Cross gisteren, een oude die niet meer getoond wordt, en een aandeel met te weinig historie) met het begin van elke tooltip, en de hovertekst op de kruisingsdagen (`Golden Cross`, `Death Cross`). `pictures/cross-table.png` en `pictures/cross-chart.png` tonen beide (maak de map eerst aan, of laat het argument weg).
 
 In de app (`python -m aexapp`), met de echte data:
 
@@ -568,6 +568,22 @@ In de app (`python -m aexapp`), met de echte data:
 3. Dubbelklik een aandeel, druk "Advanced" en vink "Golden/Death Cross" aan: een groene `▲ Golden Cross` of een oranje `▼ Death Cross` verschijnt bij elke kruising in de opgeslagen historie (gebruik Max of 5Y om meer dan het laatste jaar te zien). Zoom in: de markeringen houden hun grootte. Beweeg de muis naar de kruisingsdag: de regel boven de kaart eindigt met de naam.
 4. Klap "Advanced" weer in: de knop zegt `Advanced (Crosses on) ▸`, en de markeringen blijven. Sluit de kaart en open een andere: het vakje is nog aangevinkt.
 5. Open een aandeel met minder dan 200 dagen historie: het vakje aanvinken toont niets en geeft geen fout.
+
+## 40. ATR-volatiliteitspaneel
+
+```
+.venv/bin/python scripts/examples/atr_demo.py pictures/atr.png
+```
+
+Offline, verzonnen prijzen. Een aandeel beweegt 40 dagen ongeveer 1 euro per dag, daarna 4 euro per dag, met een gat van 6 euro op dag 50. Hij vinkt het ATR-vakje aan en print het legendalabel en de hovertekst van enkele dagen, controleert de eerste waarde met de hand (1.00), laat zien dat het gat meetelt (de true range is 8.1 waar high − low 4.0 is), zet de periode op 5, en laat de ingeklapte knop zien (`Advanced (ATR on) ▸`). `pictures/atr.png` toont de kaart met het paneel (maak eerst de map aan, of laat het argument weg).
+
+In de app (`python -m aexapp`), met de echte data:
+
+1. Dubbelklik een aandeel, druk "Advanced" en vink "ATR 14" aan: onderaan verschijnt een paneel met een bruine lijn, en de datums verhuizen eronder. De legenda in het paneel noemt de nieuwste waarde, bijvoorbeeld `ATR 14: 6.80`.
+2. Beweeg de muis over de kaart: de regel erboven eindigt met `ATR 14 ...` voor die dag. Waarden in euro zijn groter voor een duur aandeel dan voor een goedkoop.
+3. Zoom of druk 1M: het paneel beweegt mee met de prijskaart, en zijn as past op de dagen in beeld.
+4. Verander het getal naast "ATR 14" (bijvoorbeeld naar 5): de lijn volgt de schommelingen sneller en het label zegt `ATR 5`. Laat de muis op het vakje rusten: de tooltip legt het uit. Controleer dat "Indicator guide..." een ATR-sectie heeft.
+5. Klap "Advanced" in: de knop noemt het (`Advanced (ATR on) ▸`). Sluit de kaart en open een andere: het paneel en de periode zijn terug.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

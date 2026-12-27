@@ -23,6 +23,8 @@ from PySide6.QtWidgets import (
 )
 
 from aexapp.chartdata import (
+    ATR_MAX_PERIOD,
+    ATR_MIN_PERIOD,
     RANGES,
     RSI_MAX_PERIOD,
     RSI_MIN_PERIOD,
@@ -30,6 +32,7 @@ from aexapp.chartdata import (
     RSI_OVERSOLD,
     VOLUME_MAX_PERIOD,
     VOLUME_MIN_PERIOD,
+    AtrSetting,
     Bars,
     BollingerSetting,
     IndicatorSettings,
@@ -37,13 +40,16 @@ from aexapp.chartdata import (
     Overlays,
     RsiSetting,
     VolumeSetting,
+    atr_line,
     bar_crossovers,
     bollinger_lines,
+    describe_atr,
     describe_bollinger,
     describe_macd,
     describe_overlays,
     describe_rsi,
     describe_volume,
+    latest_atr,
     macd_lines,
     overlay_lines,
     rsi_line,
@@ -69,6 +75,8 @@ SMA_COLOUR = "#0072B2"
 EMA_COLOUR = "#E69F00"
 #: RSI line colour (purple, distinct from the average lines).
 RSI_COLOUR = "#7b3294"
+#: ATR line colour (brown, distinct from the RSI and the averages).
+ATR_COLOUR = "#8c510a"
 #: Bollinger Bands: bluish green; thin dotted outer lines, solid middle, light shaded area.
 BAND_COLOUR = "#009E73"
 #: Colour of the volume average line, and of the bars of volume spikes (colour-blind safe).
@@ -104,6 +112,7 @@ _BUTTON_TIPS = {
     "macd_button": "Choose how many days the fast average, the slow average and the signal "
                    "line look back.",
     "rsi_period": "How many days the RSI looks back. 14 is the usual choice.",
+    "atr_period": "How many days the ATR averages over. 14 is the usual choice.",
     "guide_button": "A short explanation, in plain words, of every indicator on this chart.",
 }
 
@@ -213,6 +222,9 @@ class ChartWindow(QWidget):
         self._band_items: list[object] = []
         #: The MACD panel choice (off until the user turns it on).
         self.macd = MacdSetting()
+        #: The ATR panel choice (off until the user turns it on).
+        self.atr = AtrSetting()
+        self._atr_values: np.ndarray | None = None
         #: Whether Golden and Death Crosses are marked on the price chart.
         self.crossovers = False
         self._crossover_marks: dict[int, object] = {}
@@ -221,7 +233,7 @@ class ChartWindow(QWidget):
         self.volume = VolumeSetting()
         self._volume_average = np.array([], dtype=float)
         self._volume_items: list[object] = []
-        #: Whether the "Advanced" controls (Bollinger Bands, RSI, MACD) are expanded.
+        #: Whether the "Advanced" controls (Bollinger Bands, RSI, MACD, ATR) are expanded.
         self.advanced_open = False
         self._macd_lines: dict[str, np.ndarray] = {}
         self._bar_index = 0
@@ -244,7 +256,7 @@ class ChartWindow(QWidget):
         self.advanced_button = QPushButton()
         self.advanced_button.setCheckable(True)
         self.advanced_button.setToolTip(
-            "Show or hide the more advanced indicators: Bollinger Bands, RSI and MACD. "
+            "Show or hide the more advanced indicators: Bollinger Bands, RSI, MACD and ATR. "
             "Ones that are switched on keep working while hidden."
         )
         self.advanced_button.toggled.connect(self.set_advanced_open)
@@ -284,6 +296,13 @@ class ChartWindow(QWidget):
             on, self.macd.fast, self.macd.slow, self.macd.signal)))
         self.macd_button = QPushButton("MACD...")
         self.macd_button.clicked.connect(self.edit_macd)
+        self.atr_check = QCheckBox()
+        self.atr_check.toggled.connect(lambda on: self.set_atr(AtrSetting(on, self.atr.period)))
+        self.atr_period = QSpinBox()
+        self.atr_period.setRange(ATR_MIN_PERIOD, ATR_MAX_PERIOD)
+        self.atr_period.setAccessibleName("ATR period in days")
+        self.atr_period.valueChanged.connect(
+            lambda value: self.set_atr(AtrSetting(self.atr.on, value)))
         # Each group stays together when a row wraps.
         indicators.addWidget(_group(self.sma_check, self.ema_check, self.overlay_button))
         self.guide_button = QPushButton("Indicator guide...")
@@ -295,11 +314,13 @@ class ChartWindow(QWidget):
         bands_row.addWidget(self.cross_check)
         panels.addWidget(_group(self.rsi_check, self.rsi_period))
         panels.addWidget(_group(self.macd_check, self.macd_button))
+        panels.addWidget(_group(self.atr_check, self.atr_period))
         self._explain_controls()
         self._sync_overlay_controls()
         self._sync_rsi_controls()
         self._sync_band_controls()
         self._sync_macd_controls()
+        self._sync_atr_controls()
         self._sync_volume_controls()
         self._sync_advanced_button()
         group = QButtonGroup(self)
@@ -323,11 +344,12 @@ class ChartWindow(QWidget):
         layout.addWidget(self.save_notice)
         if not len(self.bars):
             self.readout.setText(f"No data stored for {symbol}.")
-            self.price_plot = self.volume_plot = self.rsi_plot = self.macd_plot = None
+            self.price_plot = self.volume_plot = self.rsi_plot = None
+            self.macd_plot = self.atr_plot = None
             for widget in (self.sma_check, self.ema_check, self.overlay_button,
                            self.rsi_check, self.rsi_period, self.band_check, self.cross_check,
                            self.band_button, self.macd_check, self.macd_button,
-                           self.volume_period):
+                           self.volume_period, self.atr_check, self.atr_period):
                 widget.setEnabled(False)
             return
 
@@ -342,14 +364,18 @@ class ChartWindow(QWidget):
                                          axisItems={"bottom": pg.DateAxisItem()})
         self.macd_plot = self.glw.addPlot(row=3, col=0,
                                           axisItems={"bottom": pg.DateAxisItem()})
+        self.atr_plot = self.glw.addPlot(row=4, col=0,
+                                         axisItems={"bottom": pg.DateAxisItem()})
         self.glw.ci.layout.setRowStretchFactor(0, 4)
         self.glw.ci.layout.setRowStretchFactor(1, 1)
         self.volume_plot.setXLink(self.price_plot)
         self.rsi_plot.setXLink(self.price_plot)
         self.macd_plot.setXLink(self.price_plot)
+        self.atr_plot.setXLink(self.price_plot)
         self.price_plot.hideAxis("bottom")
         self._arrange_panels()
-        for plot in (self.price_plot, self.volume_plot, self.rsi_plot, self.macd_plot):
+        for plot in (self.price_plot, self.volume_plot, self.rsi_plot, self.macd_plot,
+                     self.atr_plot):
             plot.showGrid(x=True, y=True, alpha=0.2)
             plot.setMouseEnabled(x=True, y=False)  # pan/zoom in time; y follows the data
             plot.setClipToView(True)
@@ -373,6 +399,9 @@ class ChartWindow(QWidget):
             pos=0, angle=0, movable=False, pen=pg.mkPen("#888888", width=1)), ignoreBounds=True)
         self._macd_items: list[object] = []
         self.macd_legend = self.macd_plot.addLegend(offset=(10, 5), labelTextColor="#000000")
+        self.atr_plot.setLimits(yMin=0)
+        self._atr_items: list[object] = []
+        self.atr_legend = self.atr_plot.addLegend(offset=(10, 5), labelTextColor="#000000")
 
         self.price_plot.addItem(CandlestickItem(self.bars))
         self.legend = self.price_plot.addLegend(offset=(10, 10), labelTextColor="#000000")
@@ -411,6 +440,7 @@ class ChartWindow(QWidget):
             self.cross_check: explanation("crossover").tip,
             self.rsi_check: explanation("rsi").tip,
             self.macd_check: explanation("macd").tip,
+            self.atr_check: explanation("atr").tip,
         }
         for name, text in _BUTTON_TIPS.items():
             tips[getattr(self, name)] = text
@@ -434,7 +464,7 @@ class ChartWindow(QWidget):
         """Every indicator choice currently made in this window."""
         return IndicatorSettings(
             self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume,
-            self.crossovers)
+            self.crossovers, self.atr)
 
     def _restore_indicators(self) -> None:
         """Apply the saved indicator choice without saving it again."""
@@ -451,6 +481,7 @@ class ChartWindow(QWidget):
             self.set_bollinger(saved.bollinger)
             self.set_rsi(saved.rsi)
             self.set_macd(saved.macd)
+            self.set_atr(saved.atr)
             self.set_volume(saved.volume)
             self.set_crossovers(saved.crossovers)
             self.set_advanced_open(saved.advanced_open)
@@ -575,13 +606,14 @@ class ChartWindow(QWidget):
         The time labels belong to the bottom-most visible panel. A hidden panel keeps
         no stretch and no height, otherwise it would leave a blank strip.
         """
-        panels = [(self.rsi_plot, 2, self.rsi.on), (self.macd_plot, 3, self.macd.on)]
+        panels = [(self.rsi_plot, 2, self.rsi.on), (self.macd_plot, 3, self.macd.on),
+                  (self.atr_plot, 4, self.atr.on)]
         for plot, row, on in panels:
             plot.setVisible(on)
             self.glw.ci.layout.setRowStretchFactor(row, 2 if on else 0)
             plot.setMaximumHeight(16777215 if on else 0)
         shown = [plot for plot, _, on in panels if on] or [self.volume_plot]
-        for plot in (self.volume_plot, self.rsi_plot, self.macd_plot):
+        for plot in (self.volume_plot, self.rsi_plot, self.macd_plot, self.atr_plot):
             plot.showAxis("bottom", plot is shown[-1])
 
     def set_macd(self, setting: MacdSetting) -> None:
@@ -628,6 +660,46 @@ class ChartWindow(QWidget):
                 self.bars.x, lines[key], pen=pg.mkPen(colour, width=2, style=style),
                 name=name, connect="finite"))
 
+    def set_atr(self, setting: AtrSetting) -> None:
+        """Show or hide the ATR panel at the very bottom, and set its period.
+
+        The ATR is computed from the stored highs, lows and closes of the whole history, so it
+        is correct at any zoom level. The panel shares the time axis of the price chart and
+        its legend names the latest value.
+
+        :param setting: Whether to show the panel and the ATR period.
+        """
+        self.atr = setting
+        self._sync_atr_controls()
+        if self.atr_plot is None:
+            return
+        self._persist()
+        for item in self._atr_items:
+            self.atr_plot.removeItem(item)
+        self._atr_items = []
+        self._atr_values = atr_line(self.bars, setting.period) if setting.on else None
+        if self._atr_values is not None:
+            now = latest_atr(self._atr_values)
+            name = setting.label if now is None else f"{setting.label}: {now:,.2f}"
+            self._atr_items.append(self.atr_plot.plot(
+                self.bars.x, self._atr_values, pen=pg.mkPen(ATR_COLOUR, width=2),
+                connect="finite", name=name))
+        self.atr_plot.setLabel("left", setting.label)
+        self._arrange_panels()
+        self._fit_y()
+        self.show_bar(self._bar_index)
+
+    def _sync_atr_controls(self) -> None:
+        """Make the ATR checkbox and period box show :attr:`atr` without firing handlers."""
+        for widget in (self.atr_check, self.atr_period):
+            widget.blockSignals(True)
+        self.atr_check.setText(self.atr.label)
+        self.atr_check.setChecked(self.atr.on)
+        self.atr_period.setValue(self.atr.period)
+        for widget in (self.atr_check, self.atr_period):
+            widget.blockSignals(False)
+        self._sync_advanced_button()
+
     def edit_macd(self) -> None:
         """Open the dialog for the MACD periods and apply it."""
         dialog = MacdDialog(self.macd, self)
@@ -662,6 +734,8 @@ class ChartWindow(QWidget):
             names.append("RSI")
         if self.macd.on:
             names.append("MACD")
+        if self.atr.on:
+            names.append("ATR")
         if self.crossovers:
             names.append("Crosses")
         return names
@@ -847,11 +921,13 @@ class ChartWindow(QWidget):
             + describe_bollinger(self._band_lines, i)
             + describe_rsi(self._rsi_values, self.rsi.label, i)
             + describe_macd(self._macd_lines, i)
+            + describe_atr(self._atr_values, self.atr.label, i)
             + describe_crossover(self._crossover_marks, i))
 
     def _on_mouse_moved(self, pos: QPointF) -> None:
         """Follow the mouse over either plot with a vertical line and the bar's figures."""
-        for plot in (self.price_plot, self.volume_plot, self.rsi_plot, self.macd_plot):
+        for plot in (self.price_plot, self.volume_plot, self.rsi_plot, self.macd_plot,
+                     self.atr_plot):
             if plot.isVisible() and plot.sceneBoundingRect().contains(pos):
                 x = plot.vb.mapSceneToView(pos).x()
                 i = self.bars.nearest(x)
@@ -889,6 +965,11 @@ class ChartWindow(QWidget):
                 low, high = min(0.0, shown.min()), max(0.0, shown.max())
                 pad = (high - low) * 0.08 or 1.0
                 self.macd_plot.setYRange(low - pad, high + pad, padding=0)
+        if self._atr_values is not None:
+            shown = self._atr_values[mask]
+            shown = shown[~np.isnan(shown)]
+            if len(shown):
+                self.atr_plot.setYRange(0, shown.max() * 1.1 or 1.0, padding=0)
         top = self.bars.volume[mask].max()
         if top > 0:
             self.volume_plot.setYRange(0, top * 1.05, padding=0)

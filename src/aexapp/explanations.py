@@ -19,7 +19,7 @@ class Explanation:
     """What one indicator is, in plain words.
 
     :param key: Short identifier: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"``,
-        ``"macd"``, ``"volume"`` or ``"crossover"``.
+        ``"macd"``, ``"volume"``, ``"crossover"`` or ``"atr"``.
     :param name: The name as shown on the chart controls.
     :param tip: One or two sentences for a tooltip.
     :param shows: What the indicator shows.
@@ -131,6 +131,23 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "the cross appears. Crosses are rare, and in a price that moves sideways they can "
         "come in pairs that cancel each other. They do not predict the future.",
     ),
+    Explanation(
+        "atr", "ATR (average true range)",
+        "How many euros the price typically moves in a day, averaged over the last few days "
+        "(the number in the name). A higher line means bigger swings. It does not say whether "
+        "the price will rise or fall.",
+        "A line in a panel of its own at the bottom, in euros. Each day counts the full "
+        "distance the price covered, from the lowest to the highest price, and a jump from the "
+        "previous close counts too. The line is the average of that over the last few days.",
+        "A rising line means the price has started to swing more; a falling line, that it has "
+        "become calmer. The label names the latest value: a stock with an ATR of 2 euros "
+        "typically moves about 2 euros a day. Some investors keep a stop-loss (a price at "
+        "which they sell to limit a loss) a few times that distance below the current price, "
+        "so that an ordinary day does not trigger it.",
+        "It measures the size of the moves, not their direction. A high value after a big "
+        "drop or a big rise is normal and fades again. Compare it only with the same stock's "
+        "own past: a cheap stock moves fewer euros than an expensive one.",
+    ),
 )
 
 #: Words used in the explanations that need a plain definition: ``(term, meaning)``.
@@ -153,8 +170,8 @@ REMINDER = (
 def explanation(key: str) -> Explanation:
     """Return the explanation of one indicator.
 
-    :param key: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"``, ``"macd"``, ``"volume"``
-        or ``"crossover"``.
+    :param key: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"``, ``"macd"``, ``"volume"``,
+        ``"crossover"`` or ``"atr"``.
     :returns: Its :class:`Explanation`.
     :raises KeyError: If ``key`` is not an indicator.
     """
