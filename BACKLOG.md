@@ -513,6 +513,17 @@ As the investor and developer, I want to build different versions of the interfa
 - The script and the data folder override use `pathlib` and no shell-specific code, and work on Windows, Linux and macOS.
 - Tests cover the data folder override (set, unset, relative path) and the branch name check, and none of them uses the network.
 
+### US-1110 Two interface designs on the same data: simple and professional (S, L)
+As the investor, I want two different designs of the interface built on the same data, one simple and clean and one feature rich and professional, so that I can compare them side by side and keep the one that suits me.
+- The work is done as two variant branches, `feature/task-72-two-ui-designs/variant-1` and `.../variant-2`, both created from `main` and both reading the same data through the same data layer: neither changes `PriceRepository`, the data source or the database schema.
+- Variant 1 (simple and clean): the chart window shows the chart with only a few visible controls. Each indicator is switched on or off from one menu or panel that opens with a single click or key press and closes again, and the chosen indicators are listed in short words on the chart so you can see what is on without opening the menu.
+- Variant 1 keeps the screen uncluttered: with no indicator switched on the window shows the chart, the period choice and the menu button only, and no control row wraps or is cut off at the 1.5x font size used on Windows.
+- Variant 2 (feature rich and professional): its layout is clearly different from variant 1, with a docked workspace (for example a watchlist, chart, indicator panel and details panel that can be moved, resized or hidden) and a quick way to compare stocks and switch the AEX reference on or off, and the arrangement is remembered in settings.
+- In both variants every control has the existing plain-language tooltip, can be reached and used with the keyboard, and does not rely on colour alone.
+- Both variants work offline on stored data, give a plain-language message instead of crashing when data is missing, and pass the tests and `ruff check .`.
+- `python scripts/variants.py shots` gives pictures of both variants from the same made-up data and `python scripts/variants.py run` opens both side by side, so they can be compared. Only the chosen variant is merged; the other branch is deleted only when the user says so.
+- Depends on US-1109.
+
 ---
 
 ## E12. Custom indicators
