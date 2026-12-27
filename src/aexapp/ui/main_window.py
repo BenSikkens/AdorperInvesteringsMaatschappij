@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -28,6 +29,7 @@ from aexapp.ui.axis_link import AxisLinker
 from aexapp.ui.chart_window import ChartWindow, IndicatorStore
 from aexapp.ui.compare_window import CompareWindow
 from aexapp.ui.export_dialog import ExportDialog
+from aexapp.ui.focus_order import focus_frame_style, restore_focus, set_tab_order
 from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
 from aexapp.ui.watchlist_dialog import WatchlistDialog
@@ -164,7 +166,18 @@ class MainWindow(QWidget):
         self.table.horizontalHeader().setDefaultSectionSize(92)
         self.table.setColumnWidth(TREND_COLUMN, 110)
         self.table.setColumnWidth(SIGNAL_COLUMN, 125)
+        self.table.setStyleSheet(focus_frame_style("QTableView"))
+        # Tab must leave the table (arrows move between cells), or a keyboard user is trapped.
+        self.table.setTabKeyNavigation(False)
         self.table.doubleClicked.connect(self._open_chart)
+        # Enter opens the chart of the current row too, so the keyboard is enough. A shortcut
+        # (not "activated") so a single-click desktop setting cannot open charts by accident.
+        self._enter_shortcuts = []
+        for key in (Qt.Key_Return, Qt.Key_Enter):
+            shortcut = QShortcut(QKeySequence(key), self.table)
+            shortcut.setContext(Qt.WidgetShortcut)
+            shortcut.activated.connect(self._open_current_chart)
+            self._enter_shortcuts.append(shortcut)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
 
         layout = QVBoxLayout(self)
@@ -230,6 +243,10 @@ class MainWindow(QWidget):
         for widget in (self.rendering_box, self.rendering_note):
             widget.setVisible(rendering_choice is not None)
         self.table.selectionModel().selectionChanged.connect(self._update_compare_button)
+        set_tab_order([
+            self.table, self.compare_button, self.update_button, self.edit_button,
+            self.export_button, self.link_box, self.rendering_box,
+        ])
 
     def reload(self) -> None:
         """Re-read the stored data and show it."""
@@ -406,12 +423,22 @@ class MainWindow(QWidget):
         ]
         self._show_window(CompareWindow(series))
 
-    def _forget_window(self, window: QWidget, plot) -> None:
-        """Drop a closed chart window from the list and from the axis link."""
+    def _forget_window(self, window: QWidget, plot, came_from: QWidget | None = None) -> None:
+        """Drop a closed chart window from the list and the axis link, and take the focus back.
+
+        :param window: The window that closed.
+        :param plot: Its time plot, or ``None``.
+        :param came_from: The control of this window that had the focus when the chart
+            opened; it gets the focus again, or the table if it is gone.
+        """
         if window in self.charts:
             self.charts.remove(window)
         if plot is not None:
             self.linker.remove(plot)
+        try:
+            restore_focus(self, came_from, self.table)
+        except RuntimeError:    # the main window is closing too; nothing to focus
+            pass
 
     def _show_window(self, window: QWidget) -> None:
         """Show a chart window and keep it referenced until it is closed."""
@@ -419,11 +446,23 @@ class MainWindow(QWidget):
         plot = getattr(window, "time_plot", None)
         if plot is not None:
             self.linker.add(plot)
+        came_from = self.focusWidget()
         window.destroyed.connect(
-            lambda _=None, w=window, p=plot: self._forget_window(w, p)
+            lambda _=None, w=window, p=plot, c=came_from: self._forget_window(w, p, c)
         )
         self.charts.append(window)
         window.show()
+        window.activateWindow()
+        window.raise_()
+        target = getattr(window, "focus_target", None)
+        if target is not None:
+            target.setFocus(Qt.OtherFocusReason)
+
+    def _open_current_chart(self) -> None:
+        """Open the chart of the row that has the keyboard cursor (the Enter key)."""
+        index = self.table.currentIndex()
+        if index.isValid():
+            self._open_chart(index)
 
     def _open_chart(self, index) -> None:
         """Open the chart of the double-clicked row."""

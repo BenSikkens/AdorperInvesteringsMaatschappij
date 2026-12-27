@@ -648,6 +648,21 @@ Met een echte schermlezer (dit is het deel dat de demo niet kan; NVDA op Windows
 
 Noteer in de taak wat je hoort (en welke schermlezer en versie), want het laatste acceptatiecriterium van taak 59 vraagt erom.
 
+## 45. Tabvolgorde en zichtbare focus
+
+```
+.venv/bin/python scripts/examples/focus_order_demo.py pictures/focus.png
+```
+
+Offline, met verzonnen koersen. Het drukt de echte Tab-toets door het hoofdvenster, een grafiekvenster en een vergelijkingsvenster en toont elke bediening waarop het landt, met of de bediening er anders uitzag met de focus ("focus mark visible"). Het toont ook dat een nieuw geopende grafiek de focus op het grafiekgebied heeft, en dat na sluiten de focus terug is op de watchlisttabel. `pictures/focus.png` toont een grafiekvenster met het blauwe kader om de grafiek.
+
+In de echte app (`.venv/bin/python -m aexapp`):
+
+1. Druk herhaaldelijk op Tab in het hoofdvenster. Verwacht: de watchlist, dan "Compare selected" (zodra er rijen geselecteerd zijn), "Update now", "Edit watchlist...", "Export CSV...", dan de vakjes; Tab blijft niet in de tabel hangen (de pijltjestoetsen bewegen tussen cellen). Elke stop toont een markering en de watchlist toont een blauw kader.
+2. Selecteer een rij, druk op Enter of dubbelklik om de grafiek te openen. Verwacht: het grafiekvenster opent met de focus op de grafiek (blauw kader); Tab gaat naar "SMA 20", "EMA 50", de andere indicatorbedieningen, en eindigt op 1M, 3M, 6M, 1Y, 5Y, Max. Spatie op een bereikknop toont dat bereik.
+3. Sluit het grafiekvenster (Alt+F4, of de sluitknop van het venster). Verwacht: het hoofdvenster is weer actief en de focus staat op de bediening die de grafiek opende.
+4. Open "Compare selected" op dezelfde manier: de focus begint op "Relative strength vs AEX", dan de bereikknoppen.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.
