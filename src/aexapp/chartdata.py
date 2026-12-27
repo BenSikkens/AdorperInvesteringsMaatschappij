@@ -360,6 +360,83 @@ def latest_atr(values: np.ndarray | None) -> float | None:
     return float(valid[-1]) if len(valid) else None
 
 
+#: Accepted range of the Parabolic SAR acceleration factor (its start and its step).
+SAR_MIN_STEP = 0.01
+SAR_MAX_STEP = indicators.SAR_MAX_STEP
+
+
+@dataclass(frozen=True)
+class SarSetting:
+    """Whether the Parabolic SAR dots are drawn, and the acceleration factor.
+
+    :param on: Whether the dots are drawn.
+    :param step: Acceleration factor (its start and its increase); kept within 0.01..0.20,
+        and rounded to two decimals.
+    """
+
+    on: bool = False
+    step: float = indicators.SAR_STEP
+
+    def __post_init__(self) -> None:
+        """Keep the factor in the accepted range, so a bad value can never reach the maths."""
+        step = float(self.step)
+        if step != step:  # nan
+            step = indicators.SAR_STEP
+        object.__setattr__(self, "step", round(min(SAR_MAX_STEP, max(SAR_MIN_STEP, step)), 2))
+
+    @property
+    def label(self) -> str:
+        """Text of the checkbox, for example ``"Parabolic SAR"``."""
+        return "Parabolic SAR"
+
+
+@dataclass(frozen=True)
+class SarLine:
+    """The Parabolic SAR over the whole history, one entry per bar.
+
+    :param values: The SAR level; ``nan`` where there is none.
+    :param up: ``True`` where the SAR belongs to an uptrend (the dot is below the price).
+    :param flip: ``True`` on the day the trend reverses.
+    """
+
+    values: np.ndarray
+    up: np.ndarray
+    flip: np.ndarray
+
+
+def sar_line(bars: Bars, step: float) -> SarLine:
+    """Compute the Parabolic SAR over the whole history from the stored highs and lows.
+
+    :param bars: The instrument's history.
+    :param step: The acceleration factor.
+    :returns: The line; empty arrays when there are no bars.
+    """
+    n = len(bars)
+    result = indicators.psar(bars.high.tolist(), bars.low.tolist(), step)
+    values = _to_array(result.sar) if n else np.array([], dtype=float)
+    up = np.array([t is True for t in result.uptrend], dtype=bool)
+    flip = np.zeros(n, dtype=bool)
+    for i in range(1, n):
+        before, now = result.uptrend[i - 1], result.uptrend[i]
+        flip[i] = before is not None and now is not None and before != now
+    return SarLine(values, up, flip)
+
+
+def describe_sar(line: SarLine | None, i: int) -> str:
+    """Return the Parabolic SAR of bar ``i`` for the hover text.
+
+    :param line: Output of :func:`sar_line`, or ``None`` while the dots are off.
+    :param i: Bar index.
+    :returns: For example ``"  SAR 51.20 (uptrend)"``, ``"  SAR 55.00 (downtrend, flipped)"``,
+        or an empty string when the dots are off or there is no value for that day.
+    """
+    if line is None or not len(line.values) or np.isnan(line.values[i]):
+        return ""
+    trend = "uptrend" if line.up[i] else "downtrend"
+    flipped = ", flipped" if line.flip[i] else ""
+    return f"  SAR {line.values[i]:,.2f} ({trend}{flipped})"
+
+
 #: Accepted range of the Bollinger standard deviation multiplier.
 BOLLINGER_MIN_DEVIATIONS = 0.5
 BOLLINGER_MAX_DEVIATIONS = 5.0
@@ -522,6 +599,7 @@ class IndicatorSettings:
     :param volume: The period of the volume average over the volume bars.
     :param crossovers: Whether Golden Cross and Death Cross are marked on the price chart.
     :param atr: The ATR panel.
+    :param sar: The Parabolic SAR dots.
     """
 
     overlays: Overlays = Overlays()
@@ -532,6 +610,7 @@ class IndicatorSettings:
     volume: VolumeSetting = VolumeSetting()
     crossovers: bool = False
     atr: AtrSetting = AtrSetting()
+    sar: SarSetting = SarSetting()
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -546,6 +625,7 @@ class IndicatorSettings:
                 "ema": {"on": o.ema, "period": o.ema_period},
                 "bollinger": {"on": b.on, "period": b.period, "deviations": b.deviations},
                 "crossovers": {"on": self.crossovers},
+                "sar": {"on": self.sar.on, "step": self.sar.step},
             },
             "panels": {
                 "rsi": {"on": r.on, "period": r.period},
@@ -573,6 +653,7 @@ class IndicatorSettings:
         macd = _section(panels, "macd")
         volume = _section(panels, "volume")
         atr = _section(panels, "atr")
+        sar = _section(overlays, "sar")
         return cls(
             Overlays(
                 _flag(sma, "on"), _number(sma, "period", int, indicators.SMA_PERIOD),
@@ -589,6 +670,7 @@ class IndicatorSettings:
             VolumeSetting(_number(volume, "period", int, indicators.VOLUME_PERIOD)),
             _flag(_section(overlays, "crossovers"), "on"),
             AtrSetting(_flag(atr, "on"), _number(atr, "period", int, indicators.ATR_PERIOD)),
+            SarSetting(_flag(sar, "on"), _number(sar, "step", float, indicators.SAR_STEP)),
         )
 
 

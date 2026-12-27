@@ -13,6 +13,7 @@ from PySide6.QtGui import QPainter, QPicture
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
+    QDoubleSpinBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -30,6 +31,8 @@ from aexapp.chartdata import (
     RSI_MIN_PERIOD,
     RSI_OVERBOUGHT,
     RSI_OVERSOLD,
+    SAR_MAX_STEP,
+    SAR_MIN_STEP,
     VOLUME_MAX_PERIOD,
     VOLUME_MIN_PERIOD,
     AtrSetting,
@@ -39,6 +42,7 @@ from aexapp.chartdata import (
     MacdSetting,
     Overlays,
     RsiSetting,
+    SarSetting,
     VolumeSetting,
     atr_line,
     bar_crossovers,
@@ -48,11 +52,13 @@ from aexapp.chartdata import (
     describe_macd,
     describe_overlays,
     describe_rsi,
+    describe_sar,
     describe_volume,
     latest_atr,
     macd_lines,
     overlay_lines,
     rsi_line,
+    sar_line,
     volume_average,
     volume_spikes,
 )
@@ -85,6 +91,9 @@ SPIKE_COLOUR = "#D55E00"
 #: Colours of the Golden Cross and Death Cross marks (colour-blind safe).
 GOLDEN_COLOUR = "#007A5A"
 DEATH_COLOUR = "#C04000"
+#: Parabolic SAR dots: green below the price (uptrend), orange above it (downtrend).
+SAR_UP_COLOUR = "#007A5A"
+SAR_DOWN_COLOUR = "#C04000"
 #: MACD panel: dark blue MACD line, dashed orange signal line, grey-blue histogram.
 MACD_COLOUR = "#0072B2"
 SIGNAL_COLOUR = "#E69F00"
@@ -112,6 +121,8 @@ _BUTTON_TIPS = {
     "macd_button": "Choose how many days the fast average, the slow average and the signal "
                    "line look back.",
     "rsi_period": "How many days the RSI looks back. 14 is the usual choice.",
+    "sar_step": "How fast the Parabolic SAR dots follow the price. 0.02 is the usual choice; "
+                "a higher number follows more closely and flips more often.",
     "atr_period": "How many days the ATR averages over. 14 is the usual choice.",
     "guide_button": "A short explanation, in plain words, of every indicator on this chart.",
 }
@@ -229,6 +240,10 @@ class ChartWindow(QWidget):
         self.crossovers = False
         self._crossover_marks: dict[int, object] = {}
         self._crossover_items: list[object] = []
+        #: The Parabolic SAR dots over the candles (off until the user turns them on).
+        self.sar = SarSetting()
+        self._sar_line = None
+        self._sar_items: list[object] = []
         #: The period of the volume average over the volume bars.
         self.volume = VolumeSetting()
         self._volume_average = np.array([], dtype=float)
@@ -289,6 +304,15 @@ class ChartWindow(QWidget):
             on, self.bollinger.period, self.bollinger.deviations)))
         self.cross_check = QCheckBox("Golden/Death Cross")
         self.cross_check.toggled.connect(self.set_crossovers)
+        self.sar_check = QCheckBox()
+        self.sar_check.toggled.connect(lambda on: self.set_sar(SarSetting(on, self.sar.step)))
+        self.sar_step = QDoubleSpinBox()
+        self.sar_step.setDecimals(2)
+        self.sar_step.setSingleStep(0.01)
+        self.sar_step.setRange(SAR_MIN_STEP, SAR_MAX_STEP)
+        self.sar_step.setAccessibleName("Parabolic SAR acceleration factor")
+        self.sar_step.valueChanged.connect(
+            lambda value: self.set_sar(SarSetting(self.sar.on, value)))
         self.band_button = QPushButton("Bands...")
         self.band_button.clicked.connect(self.edit_bollinger)
         self.macd_check = QCheckBox()
@@ -312,6 +336,7 @@ class ChartWindow(QWidget):
         indicators.addWidget(self.guide_button)
         bands_row.addWidget(_group(self.band_check, self.band_button))
         bands_row.addWidget(self.cross_check)
+        bands_row.addWidget(_group(self.sar_check, self.sar_step))
         panels.addWidget(_group(self.rsi_check, self.rsi_period))
         panels.addWidget(_group(self.macd_check, self.macd_button))
         panels.addWidget(_group(self.atr_check, self.atr_period))
@@ -321,6 +346,7 @@ class ChartWindow(QWidget):
         self._sync_band_controls()
         self._sync_macd_controls()
         self._sync_atr_controls()
+        self._sync_sar_controls()
         self._sync_volume_controls()
         self._sync_advanced_button()
         group = QButtonGroup(self)
@@ -349,7 +375,8 @@ class ChartWindow(QWidget):
             for widget in (self.sma_check, self.ema_check, self.overlay_button,
                            self.rsi_check, self.rsi_period, self.band_check, self.cross_check,
                            self.band_button, self.macd_check, self.macd_button,
-                           self.volume_period, self.atr_check, self.atr_period):
+                           self.volume_period, self.atr_check, self.atr_period,
+                           self.sar_check, self.sar_step):
                 widget.setEnabled(False)
             return
 
@@ -438,6 +465,7 @@ class ChartWindow(QWidget):
             self.band_check: explanation("bollinger").tip,
             self.volume_period: explanation("volume").tip,
             self.cross_check: explanation("crossover").tip,
+            self.sar_check: explanation("sar").tip,
             self.rsi_check: explanation("rsi").tip,
             self.macd_check: explanation("macd").tip,
             self.atr_check: explanation("atr").tip,
@@ -464,7 +492,7 @@ class ChartWindow(QWidget):
         """Every indicator choice currently made in this window."""
         return IndicatorSettings(
             self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume,
-            self.crossovers, self.atr)
+            self.crossovers, self.atr, self.sar)
 
     def _restore_indicators(self) -> None:
         """Apply the saved indicator choice without saving it again."""
@@ -482,6 +510,7 @@ class ChartWindow(QWidget):
             self.set_rsi(saved.rsi)
             self.set_macd(saved.macd)
             self.set_atr(saved.atr)
+            self.set_sar(saved.sar)
             self.set_volume(saved.volume)
             self.set_crossovers(saved.crossovers)
             self.set_advanced_open(saved.advanced_open)
@@ -738,6 +767,8 @@ class ChartWindow(QWidget):
             names.append("ATR")
         if self.crossovers:
             names.append("Crosses")
+        if self.sar.on:
+            names.append("SAR")
         return names
 
     def _sync_advanced_button(self) -> None:
@@ -803,6 +834,53 @@ class ChartWindow(QWidget):
             self.price_plot.addItem(label, ignoreBounds=True)
             self._crossover_items.append(label)
         self.show_bar(self._bar_index)
+
+    def set_sar(self, setting: SarSetting) -> None:
+        """Draw or remove the Parabolic SAR dots on the price chart.
+
+        The SAR is computed from the stored highs and lows of the whole history, so it is
+        right at any zoom level. A dot below the candle means an uptrend, a dot above it a
+        downtrend, so the position carries the meaning and not only the colour. On the day the
+        trend reverses the dot is a larger diamond with a dark outline.
+
+        :param setting: Whether to draw the dots, and the acceleration factor.
+        """
+        self.sar = setting
+        self._sync_sar_controls()
+        if self.price_plot is None:
+            return
+        self._persist()
+        for item in self._sar_items:
+            self.price_plot.removeItem(item)
+        self._sar_items = []
+        self._sar_line = sar_line(self.bars, setting.step) if setting.on else None
+        line = self._sar_line
+        if line is not None:
+            have = ~np.isnan(line.values)
+            for mask, symbol, size in ((have & ~line.flip, "o", 6), (have & line.flip, "d", 13)):
+                if not mask.any():
+                    continue
+                brushes = [pg.mkBrush(SAR_UP_COLOUR if up else SAR_DOWN_COLOUR)
+                           for up in line.up[mask]]
+                pen = pg.mkPen("#000000", width=1.5) if symbol == "d" else pg.mkPen(None)
+                dots = pg.ScatterPlotItem(
+                    self.bars.x[mask], line.values[mask], symbol=symbol, size=size,
+                    pen=pen, brush=brushes)
+                self.price_plot.addItem(dots)
+                self._sar_items.append(dots)
+        self._fit_y()
+        self.show_bar(self._bar_index)
+
+    def _sync_sar_controls(self) -> None:
+        """Make the SAR checkbox and factor box show :attr:`sar` without firing handlers."""
+        for widget in (self.sar_check, self.sar_step):
+            widget.blockSignals(True)
+        self.sar_check.setText(self.sar.label)
+        self.sar_check.setChecked(self.sar.on)
+        self.sar_step.setValue(self.sar.step)
+        for widget in (self.sar_check, self.sar_step):
+            widget.blockSignals(False)
+        self._sync_advanced_button()
 
     def set_volume(self, setting: VolumeSetting) -> None:
         """Draw the volume bars with their moving average and mark the spikes.
@@ -922,7 +1000,8 @@ class ChartWindow(QWidget):
             + describe_rsi(self._rsi_values, self.rsi.label, i)
             + describe_macd(self._macd_lines, i)
             + describe_atr(self._atr_values, self.atr.label, i)
-            + describe_crossover(self._crossover_marks, i))
+            + describe_crossover(self._crossover_marks, i)
+            + describe_sar(self._sar_line, i))
 
     def _on_mouse_moved(self, pos: QPointF) -> None:
         """Follow the mouse over either plot with a vertical line and the bar's figures."""
@@ -952,6 +1031,11 @@ class ChartWindow(QWidget):
                 low, high = min(low, shown.min()), max(high, shown.max())
         for values in self._band_lines.values():
             shown = values[mask]
+            shown = shown[~np.isnan(shown)]
+            if len(shown):
+                low, high = min(low, shown.min()), max(high, shown.max())
+        if self._sar_line is not None:
+            shown = self._sar_line.values[mask]
             shown = shown[~np.isnan(shown)]
             if len(shown):
                 low, high = min(low, shown.min()), max(high, shown.max())

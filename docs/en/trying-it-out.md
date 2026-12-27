@@ -585,6 +585,22 @@ In the app (`python -m aexapp`), with the real data:
 4. Change the number next to "ATR 14" (for example to 5): the line follows the swings faster and the label says `ATR 5`. Rest the mouse on the box: the tooltip explains the checkbox. Check that "Indicator guide..." has an ATR section.
 5. Fold "Advanced": the button names it (`Advanced (ATR on) ▸`). Close the chart and open another: the panel and the period are back.
 
+## 41. Parabolic SAR
+
+```
+.venv/bin/python scripts/examples/sar_demo.py pictures/sar.png
+```
+
+Offline, made-up prices. A stock rises for 40 days, falls for 40 and rises again. It ticks "Parabolic SAR", prints how many dots sit below the price (80) and above it (40), the days the trend flipped (42 and 82) with their hover text, checks one dot by hand (99.58), and shows that a factor of 0.10 puts the dots closer to the price than 0.02. `pictures/sar.png` shows the chart (create the folder first, or leave the argument out).
+
+In the app (`python -m aexapp`), with the real data:
+
+1. Double-click a stock, press "Advanced" and tick "Parabolic SAR": green dots appear below the candles while the price rises and orange dots above them while it falls. A larger diamond marks each day the dots jump to the other side. Use 6M or 1Y to see several flips.
+2. Move the mouse over the chart: the line above ends with `SAR 98.11 (uptrend)`, and on a flip day `(downtrend, flipped)`.
+3. Change the number next to "Parabolic SAR" (for example to 0.10): the dots follow the price more closely and flip more often. The box does not go above 0.20.
+4. Rest the mouse on the tick box: the tooltip says what the dots mean. "Indicator guide..." has a Parabolic SAR section.
+5. Fold "Advanced": the button says `Advanced (SAR on) ▸`. Close the chart and open another: the dots and the factor are back.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

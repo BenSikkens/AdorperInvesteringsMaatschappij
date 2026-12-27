@@ -20,6 +20,11 @@ Conventions, the same as in most charting programs:
 - **Bollinger Bands**: SMA plus and minus ``k`` population standard deviations.
 - **MACD**: EMA(fast) minus EMA(slow); the signal line is an EMA of the MACD line,
   started with its first ``signal`` values; the histogram is MACD minus signal.
+- **Parabolic SAR**: Wilder's stop-and-reverse. The SAR moves towards the extreme price of
+  the trend by an acceleration factor that starts at ``step`` and grows by ``step`` with every
+  new extreme, up to ``max_step``; it never enters the last two days' price range. When the
+  price crosses it the trend flips and the SAR restarts at the old extreme. The first trend
+  is up when the second day's midpoint is not below the first one's.
 - **ATR**: Wilder's smoothing of the true range (the largest of high minus low and the
   distance from the previous close to the high and to the low); the first day's true range
   is high minus low, and the first ATR is the mean of the first ``period`` true ranges.
@@ -42,6 +47,8 @@ BOLLINGER_PERIOD = 20
 BOLLINGER_DEVIATIONS = 2.0
 MACD_FAST, MACD_SLOW, MACD_SIGNAL = 12, 26, 9
 ATR_PERIOD = 14
+SAR_STEP = 0.02
+SAR_MAX_STEP = 0.20
 VOLUME_PERIOD = 20
 
 Series = list["float | None"]
@@ -73,6 +80,20 @@ class Macd:
     macd: Series
     signal: Series
     histogram: Series
+
+
+@dataclass(frozen=True)
+class ParabolicSar:
+    """The Parabolic SAR of every day, with the trend it belongs to.
+
+    :param sar: The stop level of each day (below the price in an uptrend, above it in a
+        downtrend); ``None`` where it cannot be computed.
+    :param uptrend: ``True`` in an uptrend, ``False`` in a downtrend, ``None`` where there is
+        no SAR.
+    """
+
+    sar: Series
+    uptrend: list[bool | None]
 
 
 def closes_of(rows: Iterable[PriceRow]) -> tuple[list[date], Series]:
@@ -220,6 +241,66 @@ def atr(
             average = (average * (period - 1) + true_range) / period
         out[i] = average
     return out
+
+
+def psar(
+    highs: Sequence[float | None],
+    lows: Sequence[float | None],
+    step: float = SAR_STEP,
+    max_step: float = SAR_MAX_STEP,
+) -> ParabolicSar:
+    """Parabolic SAR (stop and reverse), from highs and lows only.
+
+    :param highs: Highest prices, oldest first.
+    :param lows: Lowest prices, same length.
+    :param step: Acceleration factor at the start and its increase per new extreme (above 0).
+    :param max_step: The largest acceleration factor (at least ``step``).
+    :returns: A :class:`ParabolicSar` as long as the input. A missing high or low splits the
+        data: each stretch of complete days starts again, and the days with a gap are ``None``.
+    :raises ValueError: If ``step`` is not above 0, ``max_step`` is below ``step``, or the two
+        lists differ in length.
+    """
+    if step <= 0 or max_step < step:
+        raise ValueError(f"need 0 < step <= max_step, not {step} and {max_step}")
+    if len(highs) != len(lows):
+        raise ValueError("highs and lows must have the same length")
+    high, low = _clean(highs), _clean(lows)
+    sar: Series = [None] * len(high)
+    trend: list[bool | None] = [None] * len(high)
+    start = 0
+    while start < len(high):
+        if high[start] is None or low[start] is None:
+            start += 1
+            continue
+        end = start
+        while end < len(high) and high[end] is not None and low[end] is not None:
+            end += 1
+        _psar_run(high, low, start, end, step, max_step, sar, trend)
+        start = end
+    return ParabolicSar(sar, trend)
+
+
+def _psar_run(high, low, start, end, step, max_step, sar, trend) -> None:
+    """Fill ``sar`` and ``trend`` for the complete days ``start`` up to ``end``."""
+    if end - start < 2:
+        return
+    first, second = start, start + 1
+    up = (high[second] + low[second]) >= (high[first] + low[first])
+    value = low[first] if up else high[first]
+    extreme = high[first] if up else low[first]
+    factor = step
+    sar[first], trend[first] = value, up
+    for i in range(second, end):
+        value = value + factor * (extreme - value)
+        edge = [low[j] if up else high[j] for j in (i - 1, i - 2) if j >= start]
+        value = min(value, *edge) if up else max(value, *edge)
+        if (up and low[i] < value) or (not up and high[i] > value):
+            value, up, factor = extreme, not up, step
+            extreme = high[i] if up else low[i]
+        elif (up and high[i] > extreme) or (not up and low[i] < extreme):
+            extreme = high[i] if up else low[i]
+            factor = min(factor + step, max_step)
+        sar[i], trend[i] = value, up
 
 
 def bollinger(

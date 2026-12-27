@@ -19,7 +19,7 @@ class Explanation:
     """What one indicator is, in plain words.
 
     :param key: Short identifier: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"``,
-        ``"macd"``, ``"volume"``, ``"crossover"`` or ``"atr"``.
+        ``"macd"``, ``"volume"``, ``"crossover"``, ``"atr"`` or ``"sar"``.
     :param name: The name as shown on the chart controls.
     :param tip: One or two sentences for a tooltip.
     :param shows: What the indicator shows.
@@ -148,6 +148,24 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "drop or a big rise is normal and fades again. Compare it only with the same stock's "
         "own past: a cheap stock moves fewer euros than an expensive one.",
     ),
+    Explanation(
+        "sar", "Parabolic SAR",
+        "Dots that follow the price. Dots below the candles mean the price has been rising; "
+        "dots above them mean it has been falling. A larger diamond marks the day the dots "
+        "jump to the other side.",
+        "A row of dots on the price chart, one a day. In a rising price the dots sit below "
+        "the candles and creep upwards; in a falling price they sit above and creep down. "
+        "They speed up the longer the trend lasts. When the price touches a dot, the dots "
+        "jump to the other side of the price and a larger diamond marks that day.",
+        "Dots below the price: the trend is up. Dots above: the trend is down. Some "
+        "investors use the dot as a level to sell at (a trailing stop-loss), because it "
+        "rises with the price but never falls back. The hover line gives the dot's price and "
+        "adds the word flipped on the day of a jump. The number next to it sets how fast the "
+        "dots follow the price: a higher number follows more closely and jumps more often.",
+        "In a price that moves sideways the dots jump back and forth all the time and mean "
+        "little. It follows the price, so it is late at turning points. It does not predict "
+        "the future.",
+    ),
 )
 
 #: Words used in the explanations that need a plain definition: ``(term, meaning)``.
@@ -171,7 +189,7 @@ def explanation(key: str) -> Explanation:
     """Return the explanation of one indicator.
 
     :param key: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"``, ``"macd"``, ``"volume"``,
-        ``"crossover"`` or ``"atr"``.
+        ``"crossover"``, ``"atr"`` or ``"sar"``.
     :returns: Its :class:`Explanation`.
     :raises KeyError: If ``key`` is not an indicator.
     """
