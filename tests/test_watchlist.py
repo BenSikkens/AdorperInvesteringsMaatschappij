@@ -113,14 +113,14 @@ def entries():
 def test_model_columns_and_text(qapp):
     """The model shows name, symbol, last close, change, trend, the 52-week range and date."""
     model = WatchlistModel(entries())
-    assert [model.headerData(i, Qt.Horizontal) for i in range(12)] == [
+    assert [model.headerData(i, Qt.Horizontal) for i in range(13)] == [
         "Name", "Symbol", "Last close", "Change", "Trend",
-        "52w high", "52w low", "Drawdown", "vs AEX 1M", "vs AEX 3M", "vs AEX 1Y", "Date"]
-    row = [model.index(0, c).data() for c in range(12)]
-    assert row == ["Beta", "B.AS", "20.00", "▼ -2.00%", "", "-", "-", "-", "-", "-", "-",
+        "52w high", "52w low", "Drawdown", "vs AEX 1M", "vs AEX 3M", "vs AEX 1Y", "Signal", "Date"]
+    row = [model.index(0, c).data() for c in range(13)]
+    assert row == ["Beta", "B.AS", "20.00", "▼ -2.00%", "", "-", "-", "-", "-", "-", "-", "",
                    "2026-12-22"]
     assert model.index(2, 2).data() == "-"
-    assert model.index(2, 11).data() == "no data"
+    assert model.index(2, 12).data() == "no data"
 
 
 @pytest.mark.parametrize("column, order, expected", [
@@ -128,7 +128,7 @@ def test_model_columns_and_text(qapp):
     (2, Qt.DescendingOrder, ["B.AS", "A.AS", "N.AS"]),
     (3, Qt.DescendingOrder, ["A.AS", "B.AS", "N.AS"]),
     (0, Qt.AscendingOrder, ["A.AS", "B.AS", "N.AS"]),  # case-insensitive names
-    (11, Qt.AscendingOrder, ["A.AS", "B.AS", "N.AS"]),
+    (12, Qt.AscendingOrder, ["A.AS", "B.AS", "N.AS"]),
 ])
 def test_sorting_is_numeric_and_empty_cells_stay_last(qapp, column, order, expected):
     """Sorting uses raw values and keeps empty cells at the bottom both ways."""

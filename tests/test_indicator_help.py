@@ -45,7 +45,8 @@ def sentences(text):
 
 def test_every_indicator_is_explained_in_all_four_ways():
     """Each indicator has a name, a tip, what it shows, how to read it and a caution."""
-    assert [e.key for e in EXPLANATIONS] == ["sma", "ema", "bollinger", "rsi", "macd", "volume"]
+    assert [e.key for e in EXPLANATIONS] == [
+        "sma", "ema", "bollinger", "rsi", "macd", "volume", "crossover"]
     for item in EXPLANATIONS:
         for text in (item.name, item.tip, item.shows, item.reading, item.caution):
             assert text.strip()

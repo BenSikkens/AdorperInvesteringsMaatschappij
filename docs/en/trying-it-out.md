@@ -553,6 +553,22 @@ In the app, double-click a stock:
 4. Rest the mouse on the box: a tooltip explains the average and the spikes in plain words. The "Indicator guide..." has a section "Volume average".
 5. Open the AEX: it has no volume, so there is no line and the box is greyed out.
 
+## 39. Golden Cross and Death Cross
+
+```
+.venv/bin/python scripts/examples/crossover_demo.py pictures/cross
+```
+
+Offline, made-up prices. A price curve falls, rises and falls again, so the 50-day average crosses the 200-day average up and later down. It prints the dates of both crossings, then the watchlist column "Signal" for four stocks (a Golden Cross three trading days ago, a Death Cross yesterday, an old one that is no longer shown, and a stock with too little history) with the start of each tooltip, and the hover text on the crossing days (`Golden Cross`, `Death Cross`). `pictures/cross-table.png` and `pictures/cross-chart.png` show both (create the folder first, or leave the argument out).
+
+In the app (`python -m aexapp`), with the real data:
+
+1. The table has a "Signal" column before "Date". A stock where the 50-day average crossed the 200-day average in the last 10 trading days shows `▲ Golden Cross` or `▼ Death Cross`; most rows are empty, because crossings are rare. Hover over the header: it says what the column means.
+2. Hover over a filled cell: the tooltip names the day and how many trading days ago it was, and says it does not predict the future. Click the header to bring those rows to the top.
+3. Double-click a stock, press "Advanced" and tick "Golden/Death Cross": a green `▲ Golden Cross` or an orange `▼ Death Cross` appears at each crossing in the stored history (use Max or 5Y to see more than the last year). Zoom in: the marks keep their size. Move the mouse to the crossing day: the line above the chart ends with the name.
+4. Fold "Advanced" again: the button says `Advanced (Crosses on) ▸`, and the marks stay. Close the chart and open another: the box is still ticked.
+5. Open a stock with less than 200 days of history: ticking the box shows nothing and gives no error.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

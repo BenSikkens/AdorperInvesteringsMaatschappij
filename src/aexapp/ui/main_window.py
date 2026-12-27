@@ -32,6 +32,7 @@ from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
 from aexapp.ui.watchlist_dialog import WatchlistDialog
 from aexapp.ui.watchlist_model import (
+    SIGNAL_COLUMN,
     SORT_ROLE,
     TREND_COLUMN,
     SparklineDelegate,
@@ -123,7 +124,7 @@ class MainWindow(QWidget):
         """Build the widgets (nothing is loaded yet)."""
         super().__init__(parent)
         self.setWindowTitle("AEX")
-        self.resize(1100, 640)
+        self.resize(1300, 640)
         self._load_entries = load_entries
         self._update_task = update_task
         self._load_prices = load_prices
@@ -158,7 +159,10 @@ class MainWindow(QWidget):
         self.table.setEditTriggers(QTableView.NoEditTriggers)
         self.table.verticalHeader().hide()
         self.table.setItemDelegateForColumn(TREND_COLUMN, SparklineDelegate(self.table))
-        self.table.setColumnWidth(TREND_COLUMN, 120)
+        # 13 columns: a narrower default keeps the name column from being squeezed out.
+        self.table.horizontalHeader().setDefaultSectionSize(92)
+        self.table.setColumnWidth(TREND_COLUMN, 110)
+        self.table.setColumnWidth(SIGNAL_COLUMN, 125)
         self.table.doubleClicked.connect(self._open_chart)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
 

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from aexapp.chartdata import REFERENCE_SYMBOL
+from aexapp.crossover import Crossover, find_crossovers, recent_crossover
 from aexapp.pricecontext import price_context
 from aexapp.relative import PERIODS, RelativePerformance, relative_performance
 from aexapp.repository import Instrument, PriceRepository
@@ -19,7 +20,8 @@ from aexapp.repository import Instrument, PriceRepository
 LOOKBACK_DAYS = 90
 
 #: How many calendar days of closes to load: enough for the 252 trading days of the
-#: 52-week range (about 365 calendar days) with room for holidays.
+#: 52-week range (about 365 calendar days) with room for holidays, and for the 200 closes
+#: the Golden/Death Cross needs plus the recent days.
 LOAD_DAYS = 400
 
 
@@ -41,6 +43,9 @@ class WatchlistEntry:
     :param relative: How the stock did against the AEX over each period of
         :data:`aexapp.relative.PERIODS`; a period is missing when there is not enough
         history, and the AEX itself has none.
+    :param crossover: The Golden or Death Cross of the last few trading days
+        (:data:`aexapp.crossover.RECENT_DAYS`), or ``None``.
+    :param crossover_age: How many trading days before ``as_of`` that crossing was.
     """
 
     symbol: str
@@ -53,6 +58,8 @@ class WatchlistEntry:
     low_52w: float | None = None
     drawdown_pct: float | None = None
     relative: dict[str, RelativePerformance] = field(default_factory=dict)
+    crossover: Crossover | None = None
+    crossover_age: int = 0
 
 
 def build_watchlist(
@@ -119,8 +126,11 @@ def _entry(
             found = relative_performance(closes, reference, label)
             if found is not None:
                 relative[label] = found
+    priced = [r for r in rows if r.close is not None]
+    cross = recent_crossover(
+        find_crossovers([r.date for r in priced], [r.close for r in priced]), len(priced))
     return WatchlistEntry(
         item.symbol, item.name, last.close, change, last.date, trend,
         *((context.high, context.low, context.drawdown_pct) if context else (None, None, None)),
-        relative,
+        relative, cross, 0 if cross is None else len(priced) - 1 - cross.index,
     )

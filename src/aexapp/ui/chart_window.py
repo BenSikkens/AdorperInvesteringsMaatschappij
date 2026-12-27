@@ -37,6 +37,7 @@ from aexapp.chartdata import (
     Overlays,
     RsiSetting,
     VolumeSetting,
+    bar_crossovers,
     bollinger_lines,
     describe_bollinger,
     describe_macd,
@@ -49,6 +50,7 @@ from aexapp.chartdata import (
     volume_average,
     volume_spikes,
 )
+from aexapp.crossover import GOLDEN, describe_crossover
 from aexapp.explanations import explanation
 from aexapp.repository import PriceRow
 from aexapp.ui.flow_layout import FlowLayout
@@ -72,6 +74,9 @@ BAND_COLOUR = "#009E73"
 #: Colour of the volume average line, and of the bars of volume spikes (colour-blind safe).
 VOLUME_AVG_COLOUR = "#111111"
 SPIKE_COLOUR = "#D55E00"
+#: Colours of the Golden Cross and Death Cross marks (colour-blind safe).
+GOLDEN_COLOUR = "#007A5A"
+DEATH_COLOUR = "#C04000"
 #: MACD panel: dark blue MACD line, dashed orange signal line, grey-blue histogram.
 MACD_COLOUR = "#0072B2"
 SIGNAL_COLOUR = "#E69F00"
@@ -208,6 +213,10 @@ class ChartWindow(QWidget):
         self._band_items: list[object] = []
         #: The MACD panel choice (off until the user turns it on).
         self.macd = MacdSetting()
+        #: Whether Golden and Death Crosses are marked on the price chart.
+        self.crossovers = False
+        self._crossover_marks: dict[int, object] = {}
+        self._crossover_items: list[object] = []
         #: The period of the volume average over the volume bars.
         self.volume = VolumeSetting()
         self._volume_average = np.array([], dtype=float)
@@ -266,6 +275,8 @@ class ChartWindow(QWidget):
         self.band_check = QCheckBox()
         self.band_check.toggled.connect(lambda on: self.set_bollinger(BollingerSetting(
             on, self.bollinger.period, self.bollinger.deviations)))
+        self.cross_check = QCheckBox("Golden/Death Cross")
+        self.cross_check.toggled.connect(self.set_crossovers)
         self.band_button = QPushButton("Bands...")
         self.band_button.clicked.connect(self.edit_bollinger)
         self.macd_check = QCheckBox()
@@ -281,6 +292,7 @@ class ChartWindow(QWidget):
         indicators.addWidget(self.advanced_button)
         indicators.addWidget(self.guide_button)
         bands_row.addWidget(_group(self.band_check, self.band_button))
+        bands_row.addWidget(self.cross_check)
         panels.addWidget(_group(self.rsi_check, self.rsi_period))
         panels.addWidget(_group(self.macd_check, self.macd_button))
         self._explain_controls()
@@ -313,7 +325,7 @@ class ChartWindow(QWidget):
             self.readout.setText(f"No data stored for {symbol}.")
             self.price_plot = self.volume_plot = self.rsi_plot = self.macd_plot = None
             for widget in (self.sma_check, self.ema_check, self.overlay_button,
-                           self.rsi_check, self.rsi_period, self.band_check,
+                           self.rsi_check, self.rsi_period, self.band_check, self.cross_check,
                            self.band_button, self.macd_check, self.macd_button,
                            self.volume_period):
                 widget.setEnabled(False)
@@ -396,6 +408,7 @@ class ChartWindow(QWidget):
             self.ema_check: explanation("ema").tip,
             self.band_check: explanation("bollinger").tip,
             self.volume_period: explanation("volume").tip,
+            self.cross_check: explanation("crossover").tip,
             self.rsi_check: explanation("rsi").tip,
             self.macd_check: explanation("macd").tip,
         }
@@ -420,7 +433,8 @@ class ChartWindow(QWidget):
     def indicator_settings(self) -> IndicatorSettings:
         """Every indicator choice currently made in this window."""
         return IndicatorSettings(
-            self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume)
+            self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume,
+            self.crossovers)
 
     def _restore_indicators(self) -> None:
         """Apply the saved indicator choice without saving it again."""
@@ -438,6 +452,7 @@ class ChartWindow(QWidget):
             self.set_rsi(saved.rsi)
             self.set_macd(saved.macd)
             self.set_volume(saved.volume)
+            self.set_crossovers(saved.crossovers)
             self.set_advanced_open(saved.advanced_open)
         finally:
             self._restoring = False
@@ -647,6 +662,8 @@ class ChartWindow(QWidget):
             names.append("RSI")
         if self.macd.on:
             names.append("MACD")
+        if self.crossovers:
+            names.append("Crosses")
         return names
 
     def _sync_advanced_button(self) -> None:
@@ -677,6 +694,41 @@ class ChartWindow(QWidget):
     def _update_legend(self) -> None:
         """Show the legend only when some line has a name in it."""
         self.legend.setVisible(bool(self._overlay_lines) or bool(self._band_items))
+
+    def set_crossovers(self, on: bool) -> None:
+        """Mark or unmark the Golden and Death Crosses on the price chart.
+
+        A Golden Cross is the day the 50-day average moves above the 200-day average, a
+        Death Cross the day it moves below. They are found over the whole stored history,
+        so they are right at any zoom level. Each mark is a triangle with its name: a
+        green triangle below the candle for a Golden Cross, an orange one above it for a
+        Death Cross, so the meaning is in the shape and the words, not only the colour.
+
+        :param on: Whether to show the marks.
+        """
+        self.crossovers = bool(on)
+        self.cross_check.blockSignals(True)
+        self.cross_check.setChecked(self.crossovers)
+        self.cross_check.blockSignals(False)
+        self._sync_advanced_button()
+        if self.price_plot is None:
+            return
+        self._persist()
+        for item in self._crossover_items:
+            self.price_plot.removeItem(item)
+        self._crossover_items = []
+        self._crossover_marks = bar_crossovers(self.bars) if self.crossovers else {}
+        bars = self.bars
+        for i, found in self._crossover_marks.items():
+            golden = found.kind == GOLDEN
+            colour = GOLDEN_COLOUR if golden else DEATH_COLOUR
+            label = pg.TextItem(
+                ("▲ " if golden else "▼ ") + found.name, color=colour,
+                anchor=(0.5, 0.0) if golden else (0.5, 1.0))
+            label.setPos(bars.x[i], bars.low[i] if golden else bars.high[i])
+            self.price_plot.addItem(label, ignoreBounds=True)
+            self._crossover_items.append(label)
+        self.show_bar(self._bar_index)
 
     def set_volume(self, setting: VolumeSetting) -> None:
         """Draw the volume bars with their moving average and mark the spikes.
@@ -794,7 +846,8 @@ class ChartWindow(QWidget):
             + describe_overlays(self._overlay_lines, i)
             + describe_bollinger(self._band_lines, i)
             + describe_rsi(self._rsi_values, self.rsi.label, i)
-            + describe_macd(self._macd_lines, i))
+            + describe_macd(self._macd_lines, i)
+            + describe_crossover(self._crossover_marks, i))
 
     def _on_mouse_moved(self, pos: QPointF) -> None:
         """Follow the mouse over either plot with a vertical line and the bar's figures."""

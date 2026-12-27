@@ -553,6 +553,22 @@ In de app, dubbelklik een aandeel:
 4. Laat de muis op het vak rusten: een tooltip legt het gemiddelde en de pieken in gewone woorden uit. De "Indicator guide..." heeft een onderdeel "Volume average".
 5. Open de AEX: die heeft geen volume, dus er is geen lijn en het vak is grijs.
 
+## 39. Golden Cross en Death Cross
+
+```
+.venv/bin/python scripts/examples/crossover_demo.py pictures/cross
+```
+
+Offline, verzonnen prijzen. Een priskromme daalt, stijgt en daalt weer, dus het 50-daagse gemiddelde kruist het 200-daagse omhoog en later omlaag. Hij print de datums van beide kruisingen, dan de watchlistkolom "Signal" voor vier aandelen (een Golden Cross drie handelsdagen geleden, een Death Cross gisteren, een oude die niet meer getoond wordt, en een aandeel met te weinig historie) met het begin van elke tooltip, en de hovertekst op de kruisingsdagen (`Golden Cross`, `Death Cross`). `pictures/cross-table.png` en `pictures/cross-chart.png` tonen beide (maak de map eerst aan, of laat het argument weg).
+
+In de app (`python -m aexapp`), met de echte data:
+
+1. De tabel heeft een kolom "Signal" vóór "Date". Een aandeel waarbij het 50-daagse gemiddelde het 200-daagse in de laatste 10 handelsdagen kruiste toont `▲ Golden Cross` of `▼ Death Cross`; de meeste rijen zijn leeg, want kruisingen zijn zeldzaam. Hover over de kop: die zegt wat de kolom betekent.
+2. Hover over een gevulde cel: de tooltip noemt de dag en hoeveel handelsdagen geleden het was, en zegt dat het de toekomst niet voorspelt. Klik de kop om die rijen bovenaan te zetten.
+3. Dubbelklik een aandeel, druk "Advanced" en vink "Golden/Death Cross" aan: een groene `▲ Golden Cross` of een oranje `▼ Death Cross` verschijnt bij elke kruising in de opgeslagen historie (gebruik Max of 5Y om meer dan het laatste jaar te zien). Zoom in: de markeringen houden hun grootte. Beweeg de muis naar de kruisingsdag: de regel boven de kaart eindigt met de naam.
+4. Klap "Advanced" weer in: de knop zegt `Advanced (Crosses on) ▸`, en de markeringen blijven. Sluit de kaart en open een andere: het vakje is nog aangevinkt.
+5. Open een aandeel met minder dan 200 dagen historie: het vakje aanvinken toont niets en geeft geen fout.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

@@ -19,7 +19,7 @@ class Explanation:
     """What one indicator is, in plain words.
 
     :param key: Short identifier: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"``,
-        ``"macd"`` or ``"volume"``.
+        ``"macd"``, ``"volume"`` or ``"crossover"``.
     :param name: The name as shown on the chart controls.
     :param tip: One or two sentences for a tooltip.
     :param shows: What the indicator shows.
@@ -115,6 +115,22 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "A busy day does not say whether the price will go up or down. Spikes often come with "
         "news, or when large investors trade on a set date. Indices have no volume.",
     ),
+    Explanation(
+        "crossover", "Golden Cross and Death Cross",
+        "Marks the days a faster average of the closing price moves above (Golden Cross) or "
+        "below (Death Cross) a slower one. Slow signals that the trend of the past months "
+        "may be turning.",
+        "Two averages of the closing price: a faster one over roughly the last ten weeks and "
+        "a slower one over roughly the last forty. A Golden Cross is the day the faster one "
+        "moves above the slower one, a Death Cross the day it moves below it.",
+        "A green triangle with the words Golden Cross marks a day the trend of the past "
+        "months turned from down to up. An orange triangle with Death Cross marks a turn "
+        "from up to down. The hover line names the day. On the watchlist, a recent one is "
+        "shown in the Signal column.",
+        "The averages look backwards, so the price has often moved a long way by the time "
+        "the cross appears. Crosses are rare, and in a price that moves sideways they can "
+        "come in pairs that cancel each other. They do not predict the future.",
+    ),
 )
 
 #: Words used in the explanations that need a plain definition: ``(term, meaning)``.
@@ -137,7 +153,8 @@ REMINDER = (
 def explanation(key: str) -> Explanation:
     """Return the explanation of one indicator.
 
-    :param key: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"``, ``"macd"`` or ``"volume"``.
+    :param key: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"``, ``"macd"``, ``"volume"``
+        or ``"crossover"``.
     :returns: Its :class:`Explanation`.
     :raises KeyError: If ``key`` is not an indicator.
     """
