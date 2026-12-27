@@ -13,7 +13,7 @@ from datetime import UTC, date, datetime
 
 import numpy as np
 
-from aexapp import indicators
+from aexapp import crossover, indicators
 from aexapp.repository import PriceRow
 
 
@@ -343,6 +343,18 @@ def bollinger_lines(bars: Bars, setting: BollingerSetting) -> dict[str, np.ndarr
             "lower": _to_array(bands.lower)}
 
 
+def bar_crossovers(bars: Bars) -> dict[int, crossover.Crossover]:
+    """Find the Golden and Death Crosses over the whole history, by bar index.
+
+    :param bars: The instrument's history.
+    :returns: The crossings keyed by the index of their bar; empty with less than 200 bars.
+    """
+    if not len(bars):
+        return {}
+    found = crossover.find_crossovers(bars.dates, bars.close.tolist())
+    return {item.index: item for item in found}
+
+
 def describe_bollinger(lines: dict[str, np.ndarray], i: int) -> str:
     """Return the band values of bar ``i`` for the hover text.
 
@@ -443,6 +455,7 @@ class IndicatorSettings:
     :param advanced_open: Whether the "Advanced" section of the controls (Bollinger Bands,
         RSI, MACD) is expanded; the moving averages are always in view.
     :param volume: The period of the volume average over the volume bars.
+    :param crossovers: Whether Golden Cross and Death Cross are marked on the price chart.
     """
 
     overlays: Overlays = Overlays()
@@ -451,6 +464,7 @@ class IndicatorSettings:
     macd: MacdSetting = MacdSetting()
     advanced_open: bool = False
     volume: VolumeSetting = VolumeSetting()
+    crossovers: bool = False
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -464,6 +478,7 @@ class IndicatorSettings:
                 "sma": {"on": o.sma, "period": o.sma_period},
                 "ema": {"on": o.ema, "period": o.ema_period},
                 "bollinger": {"on": b.on, "period": b.period, "deviations": b.deviations},
+                "crossovers": {"on": self.crossovers},
             },
             "panels": {
                 "rsi": {"on": r.on, "period": r.period},
@@ -503,6 +518,7 @@ class IndicatorSettings:
                 _number(macd, "signal", int, indicators.MACD_SIGNAL)),
             _flag(data if isinstance(data, dict) else {}, "advanced_open"),
             VolumeSetting(_number(volume, "period", int, indicators.VOLUME_PERIOD)),
+            _flag(_section(overlays, "crossovers"), "on"),
         )
 
 

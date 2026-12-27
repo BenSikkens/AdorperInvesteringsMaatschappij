@@ -13,19 +13,22 @@ from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QStyle, QStyledItemDelegate
 
 from aexapp import rendering
+from aexapp.crossover import GOLDEN, explain_crossover
 from aexapp.relative import describe_relative
 from aexapp.watchlist import WatchlistEntry
 
 COLUMNS = (
     "Name", "Symbol", "Last close", "Change", "Trend", "52w high", "52w low", "Drawdown",
-    "vs AEX 1M", "vs AEX 3M", "vs AEX 1Y", "Date",
+    "vs AEX 1M", "vs AEX 3M", "vs AEX 1Y", "Signal", "Date",
 )
 (_NAME, _SYMBOL, _CLOSE, _CHANGE, _TREND, _HIGH, _LOW, _DRAWDOWN,
- _REL_1M, _REL_3M, _REL_1Y, _DATE) = range(12)
+ _REL_1M, _REL_3M, _REL_1Y, _SIGNAL, _DATE) = range(13)
 #: The "vs AEX" columns with the period each one shows.
 _RELATIVE_COLUMNS = {_REL_1M: "1M", _REL_3M: "3M", _REL_1Y: "1Y"}
 #: Index of the sparkline column.
 TREND_COLUMN = _TREND
+#: Index of the Golden/Death Cross column.
+SIGNAL_COLUMN = _SIGNAL
 
 #: Role that returns the raw value used for sorting.
 SORT_ROLE = Qt.UserRole
@@ -62,6 +65,9 @@ HEADER_TIPS = {
              "over the last 3 months, in percent.",
     _REL_1Y: "How much better (up arrow) or worse (down arrow) the stock did than the AEX "
              "over the last year, in percent.",
+    _SIGNAL: "Shows a Golden Cross (up arrow) or Death Cross (down arrow) when one happened "
+             "in the last 10 trading days: the faster average of the closing price moved "
+             "above or below the slower one. Empty means none lately.",
 }
 
 
@@ -190,6 +196,8 @@ class WatchlistModel(QAbstractTableModel):
             label = _RELATIVE_COLUMNS[col]
             found = entry.relative.get(label)
             return None if found is None else describe_relative(entry.name, label, found)
+        if role == Qt.ToolTipRole and col == _SIGNAL and entry.crossover is not None:
+            return explain_crossover(entry.name, entry.crossover, entry.crossover_age)
         if role == Qt.ToolTipRole and col == _DRAWDOWN and entry.drawdown_pct is not None:
             return (
                 f"{format_drawdown(entry.drawdown_pct)} from the 52-week high of "
@@ -226,6 +234,10 @@ class WatchlistModel(QAbstractTableModel):
         if col in _RELATIVE_COLUMNS:
             found = entry.relative.get(_RELATIVE_COLUMNS[col])
             return "-" if found is None else format_change(found.pct)
+        if col == _SIGNAL:
+            if entry.crossover is None:
+                return ""
+            return ("▲ " if entry.crossover.kind == GOLDEN else "▼ ") + entry.crossover.name
         return "no data" if entry.as_of is None else entry.as_of.isoformat()
 
     @staticmethod
@@ -236,6 +248,7 @@ class WatchlistModel(QAbstractTableModel):
             _period_change(entry.trend), entry.high_52w, entry.low_52w, entry.drawdown_pct,
             *(None if (found := entry.relative.get(label)) is None else found.pct
               for label in _RELATIVE_COLUMNS.values()),
+            None if entry.crossover is None else (1 if entry.crossover.kind == GOLDEN else -1),
             entry.as_of,
         )
         return values[col]
