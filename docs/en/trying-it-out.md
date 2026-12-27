@@ -648,6 +648,21 @@ With a real screen reader (this is the part the demo cannot do; NVDA on Windows,
 
 Note what you hear (and which screen reader and version) in the task, because the last acceptance criterion of task 59 asks for it.
 
+## 45. Tab order and visible focus
+
+```
+.venv/bin/python scripts/examples/focus_order_demo.py pictures/focus.png
+```
+
+Offline, with made-up prices. It presses the real Tab key through the main window, a chart window and a comparison window and prints every control it lands on, with whether the control looked different with the focus ("focus mark visible"). It also prints that a newly opened chart has the focus on its chart area, and that after closing it the focus is back on the watchlist table. `pictures/focus.png` shows a chart window with the blue frame around the chart.
+
+In the real app (`.venv/bin/python -m aexapp`):
+
+1. Press Tab repeatedly in the main window. Expected: the watchlist, then "Compare selected" (once rows are selected), "Update now", "Edit watchlist...", "Export CSV...", then the check boxes; Tab does not get stuck in the table (the arrow keys move between cells). Every stop shows a mark, and the watchlist shows a blue frame.
+2. Select a row, press Enter or double-click it to open the chart. Expected: the chart window opens with the focus on the chart (blue frame); Tab goes to "SMA 20", "EMA 50", the other indicator controls, and ends on 1M, 3M, 6M, 1Y, 5Y, Max. Space on a range button shows that range.
+3. Close the chart window (Alt+F4, or the window's close button). Expected: the main window is active again and the focus is on the control that opened the chart.
+4. Open "Compare selected" the same way: the focus starts on "Relative strength vs AEX", then the range buttons.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

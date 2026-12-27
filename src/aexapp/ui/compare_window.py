@@ -5,7 +5,6 @@ from __future__ import annotations
 import pyqtgraph as pg
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtWidgets import (
-    QButtonGroup,
     QCheckBox,
     QHBoxLayout,
     QLabel,
@@ -17,13 +16,12 @@ from PySide6.QtWidgets import (
 from aexapp.chartdata import RANGES, REFERENCE_SYMBOL, Bars, RebasedSeries, range_start, rebase
 from aexapp.relative import relative_strength_lines
 from aexapp.repository import PriceRow
+from aexapp.ui.focus_order import RANGE_BUTTON_STYLE, mark_only, set_tab_order
 
 #: Line colours that stay apart for most kinds of colour blindness (Okabe-Ito).
 PALETTE = ("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#6A3D9A")
 
-_STYLE_CHECKED = (
-    "QPushButton:checked {font-weight:bold; border:2px solid #333333; background:#dde6f3;}"
-)
+_STYLE_CHECKED = RANGE_BUTTON_STYLE
 
 
 class CompareWindow(QWidget):
@@ -71,21 +69,22 @@ class CompareWindow(QWidget):
         top = QHBoxLayout()
         top.addWidget(self.rs_check)
         top.addWidget(self.readout, 1)
-        self._group = QButtonGroup(self)
         for label in RANGES:
             button = QPushButton(label)
             button.setCheckable(True)
             button.setFixedWidth(48)
             button.setStyleSheet(_STYLE_CHECKED)
             button.clicked.connect(lambda _=False, key=label: self.select_range(key))
-            self._group.addButton(button)
             top.addWidget(button)
             self.range_buttons[label] = button
         layout = QVBoxLayout(self)
         layout.addLayout(top)
+        set_tab_order([self.rs_check, *self.range_buttons.values()])
 
         self.glw = pg.GraphicsLayoutWidget()
         self.glw.setBackground("#ffffff")
+        # The comparison has no chart keys yet, so Tab must not stop on an unmarked chart.
+        self.glw.setFocusPolicy(Qt.NoFocus)
         layout.addWidget(self.glw)
         self.plot = self.glw.addPlot(row=0, col=0, axisItems={"bottom": pg.DateAxisItem()})
         self.rs_plot = self.glw.addPlot(row=1, col=0, axisItems={"bottom": pg.DateAxisItem()})
@@ -119,6 +118,11 @@ class CompareWindow(QWidget):
         self.select_range("1Y")
 
     @property
+    def focus_target(self) -> QWidget:
+        """The control that gets the focus when the window opens."""
+        return self.rs_check
+
+    @property
     def time_plot(self):
         """The plot whose time axis can be linked."""
         return self.plot
@@ -129,7 +133,7 @@ class CompareWindow(QWidget):
         :param label: A key of :data:`aexapp.chartdata.RANGES`, such as ``"1Y"``.
         """
         self._range = label
-        self.range_buttons[label].setChecked(True)
+        mark_only(self.range_buttons.values(), self.range_buttons[label])
         last = max((b.dates[-1] for b in self._bars.values()), default=None)
         start = range_start(last, label) if last else None
         self.lines = rebase(self._bars, start)
@@ -240,7 +244,5 @@ class CompareWindow(QWidget):
 
     def _on_x_range_changed(self) -> None:
         """Clear the range buttons when the user zooms or pans by hand."""
-        if not self._setting_range and self._group.checkedButton() is not None:
-            self._group.setExclusive(False)
-            self._group.checkedButton().setChecked(False)
-            self._group.setExclusive(True)
+        if not self._setting_range:
+            mark_only(self.range_buttons.values(), None)

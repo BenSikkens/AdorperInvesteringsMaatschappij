@@ -6,6 +6,8 @@ import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeyEvent
 
+from aexapp.ui.focus_order import focus_frame_style
+
 #: Key to view action; see :data:`aexapp.chartdata.VIEW_ACTIONS`.
 KEY_ACTIONS = {
     Qt.Key_Left: "pan_back",
@@ -18,8 +20,7 @@ KEY_ACTIONS = {
 }
 
 #: Drawn only while the chart has the keyboard focus, so you can see where the keys act.
-FOCUS_STYLE = "QGraphicsView {border: 2px solid transparent;} " \
-              "QGraphicsView:focus {border: 2px solid #1a56b0;}"
+FOCUS_STYLE = focus_frame_style("QGraphicsView")
 
 
 class ChartView(pg.GraphicsLayoutWidget):

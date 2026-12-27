@@ -11,7 +11,6 @@ import pyqtgraph as pg
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QAccessible, QAccessibleEvent, QKeySequence, QPainter, QPicture, QShortcut
 from PySide6.QtWidgets import (
-    QButtonGroup,
     QCheckBox,
     QDoubleSpinBox,
     QHBoxLayout,
@@ -72,6 +71,7 @@ from aexapp.explanations import explanation
 from aexapp.repository import PriceRow
 from aexapp.ui.chart_view import ChartView
 from aexapp.ui.flow_layout import FlowLayout
+from aexapp.ui.focus_order import RANGE_BUTTON_STYLE, mark_only, set_tab_order
 from aexapp.ui.focus_tips import FocusTips
 from aexapp.ui.indicator_dialog import BollingerDialog, MacdDialog, OverlayDialog
 from aexapp.ui.indicator_guide import IndicatorGuide
@@ -362,21 +362,14 @@ class ChartWindow(QWidget):
         self._sync_sar_controls()
         self._sync_volume_controls()
         self._sync_advanced_button()
-        group = QButtonGroup(self)
-        group.setExclusive(True)
         for label in RANGES:
             button = QPushButton(label)
             button.setCheckable(True)
             button.setFixedWidth(48)
-            button.setStyleSheet(
-                "QPushButton:checked {font-weight:bold; border:2px solid #333333;"
-                " background:#dde6f3;}"
-            )
+            button.setStyleSheet(RANGE_BUTTON_STYLE)
             button.clicked.connect(lambda _=False, key=label: self.select_range(key))
-            group.addButton(button)
             top.addWidget(button)
             self.range_buttons[label] = button
-        self._group = group
         layout.addLayout(top)
         layout.addLayout(indicators)
         layout.addWidget(self.advanced_box)
@@ -391,6 +384,7 @@ class ChartWindow(QWidget):
                            self.volume_period, self.atr_check, self.atr_period,
                            self.sar_check, self.sar_step):
                 widget.setEnabled(False)
+            self._arrange_tab_order()
             return
 
         self.glw = ChartView()
@@ -471,6 +465,7 @@ class ChartWindow(QWidget):
         self.show_bar(len(self.bars) - 1)
         self._restore_indicators()
         self.select_range("1Y")
+        self._arrange_tab_order()
 
     def _explain_controls(self) -> None:
         """Give every indicator control a plain-language tooltip, also on keyboard focus.
@@ -496,6 +491,26 @@ class ChartWindow(QWidget):
             widget.setToolTip(text)
             widget.setAccessibleDescription(text)
             self._tips.watch(widget)
+
+    def _arrange_tab_order(self) -> None:
+        """Make Tab visit the chart first, then the indicator controls, then the range buttons.
+
+        Controls that are folded away or disabled are skipped by Qt while they are.
+        """
+        set_tab_order([
+            getattr(self, "glw", None),
+            self.sma_check, self.ema_check, self.overlay_button, self.volume_period,
+            self.advanced_button, self.guide_button, self.keys_button,
+            self.band_check, self.band_button, self.cross_check, self.sar_check, self.sar_step,
+            self.rsi_check, self.rsi_period, self.macd_check, self.macd_button,
+            self.atr_check, self.atr_period,
+            *self.range_buttons.values(),
+        ])
+
+    @property
+    def focus_target(self) -> QWidget:
+        """The control that gets the focus when the window opens: the chart, if there is one."""
+        return getattr(self, "glw", None) or next(iter(self.range_buttons.values()))
 
     def keys_help(self) -> str:
         """Return the help text listing the chart keys.
@@ -1031,7 +1046,7 @@ class ChartWindow(QWidget):
         """
         if not len(self.bars):
             return
-        self.range_buttons[label].setChecked(True)
+        mark_only(self.range_buttons.values(), self.range_buttons[label])
         self._setting_range = True
         try:
             self.show_range(*self.bars.x_range(label))
@@ -1041,10 +1056,8 @@ class ChartWindow(QWidget):
     def _on_x_range_changed(self) -> None:
         """Clear the range buttons when the user zooms or pans by hand."""
         self._fit_y()
-        if not self._setting_range and self._group.checkedButton() is not None:
-            self._group.setExclusive(False)
-            self._group.checkedButton().setChecked(False)
-            self._group.setExclusive(True)
+        if not self._setting_range:
+            mark_only(self.range_buttons.values(), None)
 
     def show_range(self, start: float, end: float) -> None:
         """Show a time window (timestamps); the full history stays zoomable.
