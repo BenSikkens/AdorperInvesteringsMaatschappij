@@ -585,6 +585,22 @@ In de app (`python -m aexapp`), met de echte data:
 4. Verander het getal naast "ATR 14" (bijvoorbeeld naar 5): de lijn volgt de schommelingen sneller en het label zegt `ATR 5`. Laat de muis op het vakje rusten: de tooltip legt het uit. Controleer dat "Indicator guide..." een ATR-sectie heeft.
 5. Klap "Advanced" in: de knop noemt het (`Advanced (ATR on) ▸`). Sluit de kaart en open een andere: het paneel en de periode zijn terug.
 
+## 41. Parabolic SAR
+
+```
+.venv/bin/python scripts/examples/sar_demo.py pictures/sar.png
+```
+
+Offline, verzonnen prijzen. Een aandeel stijgt 40 dagen, daalt 40 en stijgt weer. Hij vinkt "Parabolic SAR" aan, print hoeveel stippen onder de prijs (80) en erboven (40) staan, de dagen waarop de trend omsloeg (42 en 82) met hun hovertekst, controleert één stip met de hand (99.58), en laat zien dat een factor van 0.10 de stippen dichter bij de prijs zet dan 0.02. `pictures/sar.png` toont de kaart (maak eerst de map aan, of laat het argument weg).
+
+In de app (`python -m aexapp`), met de echte data:
+
+1. Dubbelklik een aandeel, druk "Advanced" en vink "Parabolic SAR" aan: groene stippen verschijnen onder de kaarsen terwijl de prijs stijgt en oranje stippen erboven terwijl hij daalt. Een grotere ruit markeert elke dag dat de stippen naar de andere kant springen. Gebruik 6M of 1Y om meerdere omslagen te zien.
+2. Beweeg de muis over de kaart: de regel erboven eindigt met `SAR 98.11 (uptrend)`, en op een omslagdag met `(downtrend, flipped)`.
+3. Verander het getal naast "Parabolic SAR" (bijvoorbeeld naar 0.10): de stippen volgen de prijs dichter en slaan vaker om. Het vak gaat niet boven 0.20.
+4. Laat de muis op het vakje rusten: de tooltip zegt wat de stippen betekenen. "Indicator guide..." heeft een Parabolic SAR-sectie.
+5. Klap "Advanced" in: de knop zegt `Advanced (SAR on) ▸`. Sluit de kaart en open een andere: de stippen en de factor zijn terug.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.
