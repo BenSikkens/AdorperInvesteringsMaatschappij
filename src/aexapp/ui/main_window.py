@@ -150,6 +150,7 @@ class MainWindow(QWidget):
         self.proxy.setSourceModel(self.model)
         self.proxy.setSortRole(SORT_ROLE)
         self.table = QTableView()
+        self.table.setAccessibleName("Watchlist")
         self.table.setModel(self.proxy)
         # No column sorted at first: the index comes first, then the stocks by name.
         self.table.horizontalHeader().setSortIndicator(-1, Qt.AscendingOrder)

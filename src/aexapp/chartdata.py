@@ -53,6 +53,7 @@ CHART_KEYS: tuple[tuple[str, str], ...] = (
     ("Left / Right arrow", "move the chart back or forward in time"),
     ("+ / -", "zoom in or out"),
     ("Home / End", "jump to the oldest or the newest day"),
+    ("Shift + Left / Right", "select the previous or the next day; its figures are read out"),
     ("F1", "show this list of keys"),
 )
 
@@ -101,6 +102,50 @@ def keyboard_view(left: float, right: float, first: float, last: float,
         left = high - width
     left = min(max(left, low), high - width)
     return left, left + width
+
+
+def keep_in_view(left: float, right: float, first: float, last: float,
+                 x: float) -> tuple[float, float]:
+    """Return the time window moved just far enough to show position ``x``.
+
+    A window that already shows ``x`` is returned unchanged. Otherwise it keeps its width
+    and moves so that ``x`` sits a tenth of the width inside the edge it passed, never
+    leaving the stored history (see :func:`keyboard_view`).
+
+    :param left: Left edge now (timestamp).
+    :param right: Right edge now (timestamp).
+    :param first: Timestamp of the oldest bar.
+    :param last: Timestamp of the newest bar.
+    :param x: The timestamp that must be visible.
+    :returns: The new ``(left, right)``.
+    """
+    if left <= x <= right:
+        return left, right
+    width = right - left
+    left = x - width * 0.1 if x < left else x + width * 0.1 - width
+    low, high = first - 86400.0, last + 86400.0
+    left = min(max(left, low), max(low, high - width))
+    return left, left + width
+
+
+def chart_summary(name: str, bars: Bars) -> str:
+    """Describe a chart in one sentence, for a screen reader.
+
+    :param name: Display name of the instrument.
+    :param bars: Its prices.
+    :returns: For example ``"ASML chart, last close 712.50 on 2026-12-24, up 1.20% on the
+        day, 5,000 days of history"``, or a sentence saying there is no data.
+    """
+    if not len(bars):
+        return f"{name} chart, no data stored"
+    text = f"{name} chart, last close {bars.close[-1]:,.2f} on {bars.dates[-1].isoformat()}"
+    if len(bars) > 1 and bars.close[-2]:
+        change = (bars.close[-1] / bars.close[-2] - 1) * 100
+        if round(change, 2) == 0:
+            text += ", unchanged on the day"
+        else:
+            text += f", {'up' if change > 0 else 'down'} {abs(change):.2f}% on the day"
+    return text + f", {len(bars):,} days of history"
 
 
 #: The reference instrument that every comparison includes.

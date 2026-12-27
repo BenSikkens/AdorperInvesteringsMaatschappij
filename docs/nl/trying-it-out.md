@@ -631,6 +631,23 @@ In de echte app (`.venv/bin/python -m aexapp`, dubbelklik op een aandeel):
 3. Tab naar een bereikknop (bijvoorbeeld "6M") en druk op Spatie: de grafiek toont dat bereik. Tab naar "SMA 20" en druk op Spatie: het gemiddelde verschijnt. Klik in het vak "Volume average" en druk op de pijl omhoog: het getal verandert en de grafiek beweegt niet.
 4. Houd Ctrl ingedrukt en druk op Links: de grafiek beweegt niet.
 
+## 44. Tekst voor schermlezers
+
+```
+.venv/bin/python scripts/examples/screen_reader_demo.py pictures/screen-reader.png
+```
+
+Offline, met verzonnen koersen. Het vraagt de toegankelijkheidsinterface van Qt, dezelfde die NVDA en Orca gebruiken, wat die zou voorlezen: de trendcel van drie watchlistrijen (ook één zonder data), de samenvatting van een grafiek, de cijfers van de gekozen dag na Shift+Links en Shift+Rechts, hetzelfde met het voortschrijdend gemiddelde en de RSI aan, en dat de grafiek meescrolt als je ver teruggaat. `pictures/screen-reader.png` toont de grafiek.
+
+Met een echte schermlezer (dit is het deel dat de demo niet kan; NVDA op Windows, Orca op Linux, gestart vóór de app):
+
+1. Open de watchlist en ga met de pijltjestoetsen naar de cel "Trend" van een rij. Verwacht: hij leest de bedrijfsnaam, "trend", de pijl, het aantal slotkoersen en het percentage, geen stilte.
+2. Open een grafiek. Druk op Tab tot de focus bij de grafiek komt. Verwacht: hij leest de samenvatting ("ASML chart, last close ..., up ... on the day, ... days of history").
+3. Druk een paar keer op Shift+Links. Verwacht: elke aanslag leest de datum, de koersen, de verandering, het volume en de waarden van de indicatoren die aanstaan.
+4. Druk op F1. Verwacht: de toetsenlijst wordt voorgelezen, inclusief Shift+Links en Shift+Rechts.
+
+Noteer in de taak wat je hoort (en welke schermlezer en versie), want het laatste acceptatiecriterium van taak 59 vraagt erom.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

@@ -631,6 +631,23 @@ In the real app (`.venv/bin/python -m aexapp`, double-click a stock):
 3. Tab to a range button (for example "6M") and press Space: the chart shows that range. Tab to "SMA 20" and press Space: the average appears. Click into the "Volume average" box and press the Up arrow: the number changes and the chart does not move.
 4. Hold Ctrl and press Left: the chart does not move.
 
+## 44. Screen reader text
+
+```
+.venv/bin/python scripts/examples/screen_reader_demo.py pictures/screen-reader.png
+```
+
+Offline, with made-up prices. It asks Qt's accessibility interface, the one NVDA and Orca use, what it would read: the trend cell of three watchlist rows (including one without data), the summary of a chart, the figures of the selected day after Shift+Left and Shift+Right, and the same with the moving average and the RSI on, and that the chart scrolls along when you step far back. `pictures/screen-reader.png` shows the chart.
+
+With a real screen reader (this is the part the demo cannot do; NVDA on Windows, Orca on Linux, started before the app):
+
+1. Open the watchlist and move to the "Trend" cell of a row with the arrow keys. Expected: it reads the company name, "trend", the arrow, the number of closes and the percentage, not silence.
+2. Open a chart. Press Tab until the focus reaches the chart. Expected: it reads the summary ("ASML chart, last close ..., up ... on the day, ... days of history").
+3. Press Shift+Left a few times. Expected: each press reads the date, the prices, the change, the volume and the values of the indicators that are on.
+4. Press F1. Expected: the key list is read, including Shift+Left and Shift+Right.
+
+Note what you hear (and which screen reader and version) in the task, because the last acceptance criterion of task 59 asks for it.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.
