@@ -20,6 +20,9 @@ Conventions, the same as in most charting programs:
 - **Bollinger Bands**: SMA plus and minus ``k`` population standard deviations.
 - **MACD**: EMA(fast) minus EMA(slow); the signal line is an EMA of the MACD line,
   started with its first ``signal`` values; the histogram is MACD minus signal.
+- **ATR**: Wilder's smoothing of the true range (the largest of high minus low and the
+  distance from the previous close to the high and to the low); the first day's true range
+  is high minus low, and the first ATR is the mean of the first ``period`` true ranges.
 """
 
 from __future__ import annotations
@@ -38,6 +41,7 @@ RSI_PERIOD = 14
 BOLLINGER_PERIOD = 20
 BOLLINGER_DEVIATIONS = 2.0
 MACD_FAST, MACD_SLOW, MACD_SIGNAL = 12, 26, 9
+ATR_PERIOD = 14
 VOLUME_PERIOD = 20
 
 Series = list["float | None"]
@@ -166,6 +170,55 @@ def rsi(values: Sequence[float | None], period: int = RSI_PERIOD) -> Series:
             gain = (gain * (period - 1) + up) / period
             loss = (loss * (period - 1) + down) / period
         out[i] = _rsi_value(gain, loss)
+    return out
+
+
+def atr(
+    highs: Sequence[float | None],
+    lows: Sequence[float | None],
+    closes: Sequence[float | None],
+    period: int = ATR_PERIOD,
+) -> Series:
+    """Average True Range with Wilder's smoothing, in the unit of the price.
+
+    The true range of a day is the largest of: high minus low, the distance from the
+    previous close to the high, and from the previous close to the low, so a gap between two
+    days counts. The first ATR needs ``period`` days.
+
+    :param highs: Highest prices, oldest first.
+    :param lows: Lowest prices, same length.
+    :param closes: Closing prices, same length.
+    :param period: Smoothing period (at least 1).
+    :returns: One value per day; ``None`` while there is not enough data, and after a missing
+        value until ``period`` complete days exist again.
+    :raises ValueError: If ``period`` is below 1 or the three lists differ in length.
+    """
+    _check(period)
+    if not len(highs) == len(lows) == len(closes):
+        raise ValueError("highs, lows and closes must have the same length")
+    high, low, close = _clean(highs), _clean(lows), _clean(closes)
+    out: Series = [None] * len(close)
+    average = None
+    ranges: list[float] = []  # true ranges since the last gap
+    for i in range(len(close)):
+        if high[i] is None or low[i] is None or close[i] is None:
+            average, ranges = None, []
+            continue
+        if i == 0 or close[i - 1] is None:
+            true_range = high[i] - low[i]
+            if i > 0:  # the previous close is missing: start again from this day
+                average, ranges = None, []
+        else:
+            true_range = max(high[i] - low[i], abs(high[i] - close[i - 1]),
+                             abs(low[i] - close[i - 1]))
+        if average is None:
+            ranges.append(true_range)
+            if len(ranges) < period:
+                continue
+            average = math.fsum(ranges) / period
+        else:
+            average = (average * (period - 1) + true_range) / period
+        out[i] = average
     return out
 
 

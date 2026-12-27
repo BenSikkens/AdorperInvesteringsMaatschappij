@@ -569,6 +569,22 @@ In the app (`python -m aexapp`), with the real data:
 4. Fold "Advanced" again: the button says `Advanced (Crosses on) ▸`, and the marks stay. Close the chart and open another: the box is still ticked.
 5. Open a stock with less than 200 days of history: ticking the box shows nothing and gives no error.
 
+## 40. ATR volatility panel
+
+```
+.venv/bin/python scripts/examples/atr_demo.py pictures/atr.png
+```
+
+Offline, made-up prices. A stock moves about 1 euro a day for 40 days, then 4 euros a day, with a gap of 6 euros on day 50. It ticks the ATR box and prints the legend label and the hover text of some days, checks the first value by hand (1.00), shows that the gap counts (the true range is 8.1 where high − low is 4.0), changes the period to 5, and shows the folded button (`Advanced (ATR on) ▸`). `pictures/atr.png` shows the chart with the panel (create the folder first, or leave the argument out).
+
+In the app (`python -m aexapp`), with the real data:
+
+1. Double-click a stock, press "Advanced" and tick "ATR 14": a panel appears at the bottom with a brown line, and the dates move under it. The legend in the panel names the latest value, for example `ATR 14: 6.80`.
+2. Move the mouse over the chart: the line above ends with `ATR 14 ...` for that day. Values in euros are larger for an expensive stock than for a cheap one.
+3. Zoom or press 1M: the panel moves with the price chart, and its axis fits the days in view.
+4. Change the number next to "ATR 14" (for example to 5): the line follows the swings faster and the label says `ATR 5`. Rest the mouse on the box: the tooltip explains the checkbox. Check that "Indicator guide..." has an ATR section.
+5. Fold "Advanced": the button names it (`Advanced (ATR on) ▸`). Close the chart and open another: the panel and the period are back.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.
