@@ -601,6 +601,21 @@ In the app (`python -m aexapp`), with the real data:
 4. Rest the mouse on the tick box: the tooltip says what the dots mean. "Indicator guide..." has a Parabolic SAR section.
 5. Fold "Advanced": the button says `Advanced (SAR on) ▸`. Close the chart and open another: the dots and the factor are back.
 
+## 42. Comparing interface variants
+
+```
+.venv/bin/python scripts/examples/variants_demo.py pictures/variants
+```
+
+Offline. It clones the repository into a temporary folder and plays everything out there. It prints the data folder with and without `AEXAPP_DATA_DIR`, which branch names are accepted and refused, the two demo variant branches, a probe started in each variant's worktree (each sees its own data folder and the code of its own worktree), that your real settings file is untouched, the four pictures `shots` makes, and that `clean` removes the worktrees and data but not the branches. `pictures/variants` then holds the watchlist and chart of both variants (the second has a bigger font, so you can see which columns it clips).
+
+With two real variant branches:
+
+1. `.venv/bin/python scripts/variants.py shots feature/task-<n>-<slug>/variant-1 feature/task-<n>-<slug>/variant-2` writes four pictures to `<repository>-variants/shots/` (next to the repository). Open them side by side.
+2. `.venv/bin/python scripts/variants.py run feature/task-<n>-<slug>/variant-1 feature/task-<n>-<slug>/variant-2` opens two AEX windows. Change a setting in one (tick "Software rendering") and open the other: it is unchanged, and so is your normal app.
+3. `.venv/bin/python scripts/variants.py clean` removes the worktrees and the copied data. `git branch` still lists both branches.
+4. A branch that does not exist, or a name like `a b`, gives a plain message and exit code 1; nothing is created.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

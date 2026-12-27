@@ -7,6 +7,9 @@ import sys
 from pathlib import Path
 
 APP_DIR_NAME = "AexApp"
+#: Environment variable that replaces the per-user data folder (used to run several
+#: variants of the interface side by side, each with its own copy of the data).
+DATA_DIR_ENV = "AEXAPP_DATA_DIR"
 DB_FILE_NAME = "prices.db"
 LOG_FILE_NAME = "aexapp.log"
 SETTINGS_FILE_NAME = "settings.json"
@@ -22,10 +25,17 @@ def app_data_dir() -> Path:
     - macOS: ``~/Library/Application Support/AexApp``
     - Linux and others: ``$XDG_DATA_HOME/AexApp``, usually ``~/.local/share/AexApp``
 
+    If the environment variable ``AEXAPP_DATA_DIR`` is set (and not empty), that folder is
+    used instead, whatever the system. A relative path is taken relative to the current
+    working directory and ``~`` is expanded. Without the variable nothing changes.
+
     The directory is not created here.
 
     :returns: Absolute path of the folder.
     """
+    override = os.environ.get(DATA_DIR_ENV, "").strip()
+    if override:
+        return Path(override).expanduser().absolute()
     if sys.platform == "win32":
         base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
     elif sys.platform == "darwin":

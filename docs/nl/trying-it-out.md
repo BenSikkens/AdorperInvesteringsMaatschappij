@@ -601,6 +601,21 @@ In de app (`python -m aexapp`), met de echte data:
 4. Laat de muis op het vakje rusten: de tooltip zegt wat de stippen betekenen. "Indicator guide..." heeft een Parabolic SAR-sectie.
 5. Klap "Advanced" in: de knop zegt `Advanced (SAR on) ▸`. Sluit de kaart en open een andere: de stippen en de factor zijn terug.
 
+## 42. Interfacevarianten vergelijken
+
+```
+.venv/bin/python scripts/examples/variants_demo.py pictures/variants
+```
+
+Offline. Hij kloont de repository naar een tijdelijke map en speelt daar alles af. Hij print de datamap met en zonder `AEXAPP_DATA_DIR`, welke branchnamen worden geaccepteerd en geweigerd, de twee demo-variantbranches, een probe die in de worktree van elke variant wordt gestart (elk ziet zijn eigen datamap en de code van zijn eigen worktree), dat je echte instellingenbestand onaangeroerd is, de vier afbeeldingen die `shots` maakt, en dat `clean` de worktrees en data verwijdert maar niet de branches. `pictures/variants` bevat dan de watchlist en kaart van beide varianten (de tweede heeft een groter lettertype, zodat je ziet welke kolommen hij afknipt).
+
+Met twee echte variantbranches:
+
+1. `.venv/bin/python scripts/variants.py shots feature/task-<n>-<slug>/variant-1 feature/task-<n>-<slug>/variant-2` schrijft vier afbeeldingen naar `<repository>-variants/shots/` (naast de repository). Open ze naast elkaar.
+2. `.venv/bin/python scripts/variants.py run feature/task-<n>-<slug>/variant-1 feature/task-<n>-<slug>/variant-2` opent twee AEX-vensters. Verander een instelling in het ene (vink "Software rendering" aan) en open het andere: dat is ongewijzigd, en je gewone app ook.
+3. `.venv/bin/python scripts/variants.py clean` verwijdert de worktrees en de gekopieerde data. `git branch` toont nog steeds beide branches.
+4. Een branch die niet bestaat, of een naam als `a b`, geeft een duidelijke melding en afsluitcode 1; er wordt niets aangemaakt.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.
