@@ -616,6 +616,21 @@ Met twee echte variantbranches:
 3. `.venv/bin/python scripts/variants.py clean` verwijdert de worktrees en de gekopieerde data. `git branch` toont nog steeds beide branches.
 4. Een branch die niet bestaat, of een naam als `a b`, geeft een duidelijke melding en afsluitcode 1; er wordt niets aangemaakt.
 
+## 43. Toetsenbordbediening van de grafiek
+
+```
+.venv/bin/python scripts/examples/keyboard_demo.py pictures/keyboard.png
+```
+
+Offline, met verzonnen koersen. Het stuurt echte toetsaanslagen (Links, Rechts, plus, min, Home, End) naar een grafiek en toont na elke aanslag het tijdvenster (eerste dag, laatste dag, aantal dagen), dat daarna geen bereikknop gemarkeerd blijft, dat Ctrl+Links niet door de grafiek wordt overgenomen, dat de grafiek en alle zes de bereikknoppen met Tab te bereiken zijn, en de helptekst van F1. `pictures/keyboard.png` toont de grafiek na inzoomen en terugschuiven.
+
+In de echte app (`.venv/bin/python -m aexapp`, dubbelklik op een aandeel):
+
+1. Druk op Tab tot de grafiek een blauw kader heeft (of klik erop). Links en Rechts verplaatsen de grafiek; de datums op de as schuiven mee. `+` en `-` zoomen in en uit rond het midden. Home toont de oudste dagen, End de nieuwste. Geen enkele bereikknop blijft gemarkeerd.
+2. Druk op F1, of Tab naar "Keyboard keys..." en druk op Spatie: een venster toont de toetsen. Sluit het met Enter of Esc.
+3. Tab naar een bereikknop (bijvoorbeeld "6M") en druk op Spatie: de grafiek toont dat bereik. Tab naar "SMA 20" en druk op Spatie: het gemiddelde verschijnt. Klik in het vak "Volume average" en druk op de pijl omhoog: het getal verandert en de grafiek beweegt niet.
+4. Houd Ctrl ingedrukt en druk op Links: de grafiek beweegt niet.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

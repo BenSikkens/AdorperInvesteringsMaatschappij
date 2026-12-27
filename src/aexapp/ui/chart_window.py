@@ -9,13 +9,14 @@ from dataclasses import dataclass
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QPainter, QPicture
+from PySide6.QtGui import QKeySequence, QPainter, QPicture, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
     QDoubleSpinBox,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QSizePolicy,
     QSpinBox,
@@ -26,6 +27,7 @@ from PySide6.QtWidgets import (
 from aexapp.chartdata import (
     ATR_MAX_PERIOD,
     ATR_MIN_PERIOD,
+    CHART_KEYS,
     RANGES,
     RSI_MAX_PERIOD,
     RSI_MIN_PERIOD,
@@ -54,6 +56,7 @@ from aexapp.chartdata import (
     describe_rsi,
     describe_sar,
     describe_volume,
+    keyboard_view,
     latest_atr,
     macd_lines,
     overlay_lines,
@@ -65,6 +68,7 @@ from aexapp.chartdata import (
 from aexapp.crossover import GOLDEN, describe_crossover
 from aexapp.explanations import explanation
 from aexapp.repository import PriceRow
+from aexapp.ui.chart_view import ChartView
 from aexapp.ui.flow_layout import FlowLayout
 from aexapp.ui.focus_tips import FocusTips
 from aexapp.ui.indicator_dialog import BollingerDialog, MacdDialog, OverlayDialog
@@ -124,6 +128,7 @@ _BUTTON_TIPS = {
     "sar_step": "How fast the Parabolic SAR dots follow the price. 0.02 is the usual choice; "
                 "a higher number follows more closely and flips more often.",
     "atr_period": "How many days the ATR averages over. 14 is the usual choice.",
+    "keys_button": "The keys that zoom and move the chart without a mouse. F1 shows them too.",
     "guide_button": "A short explanation, in plain words, of every indicator on this chart.",
 }
 
@@ -334,6 +339,11 @@ class ChartWindow(QWidget):
         indicators.addWidget(_group(self.volume_label, self.volume_period))
         indicators.addWidget(self.advanced_button)
         indicators.addWidget(self.guide_button)
+        self.keys_button = QPushButton("Keyboard keys...")
+        self.keys_button.clicked.connect(self.show_keys)
+        indicators.addWidget(self.keys_button)
+        self._keys_shortcut = QShortcut(QKeySequence("F1"), self)
+        self._keys_shortcut.activated.connect(self.show_keys)
         bands_row.addWidget(_group(self.band_check, self.band_button))
         bands_row.addWidget(self.cross_check)
         bands_row.addWidget(_group(self.sar_check, self.sar_step))
@@ -380,7 +390,12 @@ class ChartWindow(QWidget):
                 widget.setEnabled(False)
             return
 
-        self.glw = pg.GraphicsLayoutWidget()
+        self.glw = ChartView()
+        self.glw.setAccessibleName("Price chart")
+        self.glw.setAccessibleDescription(
+            "Left and right arrows move the chart in time, plus and minus zoom, "
+            "Home and End jump to the oldest and newest day. F1 lists the keys.")
+        self.glw.view_action.connect(self.apply_view_action)
         self.glw.setBackground("#ffffff")
         layout.addWidget(self.glw)
         self.price_plot = self.glw.addPlot(row=0, col=0,
@@ -476,6 +491,32 @@ class ChartWindow(QWidget):
             widget.setToolTip(text)
             widget.setAccessibleDescription(text)
             self._tips.watch(widget)
+
+    def keys_help(self) -> str:
+        """Return the help text listing the chart keys.
+
+        :returns: One line per key, from :data:`aexapp.chartdata.CHART_KEYS`.
+        """
+        lines = [f"{keys}: {what}" for keys, what in CHART_KEYS]
+        return ("Click the chart or press Tab until it has a blue frame, then use:\n\n"
+                + "\n".join(lines)
+                + "\n\nThe range buttons (1M ... Max) and all indicator controls can be reached "
+                  "with Tab and used with Space or Enter.")
+
+    def show_keys(self) -> None:
+        """Open a window that lists the keys of the chart."""
+        QMessageBox.information(self, "Keyboard keys", self.keys_help())
+
+    def apply_view_action(self, action: str) -> None:
+        """Zoom or move the time window as one key press asks.
+
+        :param action: One of :data:`aexapp.chartdata.VIEW_ACTIONS`.
+        """
+        if not len(self.bars):
+            return
+        left, right = self.price_plot.viewRange()[0]
+        self.show_range(*keyboard_view(left, right, float(self.bars.x[0]),
+                                       float(self.bars.x[-1]), action))
 
     def show_guide(self) -> None:
         """Open the indicator guide: every indicator explained in plain words."""
