@@ -21,7 +21,7 @@ Dependencies are pinned in `requirements.txt` (runtime) and `requirements-dev.tx
 - Never work directly on `main`. Create a feature branch before starting any task and do all commits there.
 - Name branches after the backlog task: `feature/task-<n>-<short-slug>` (for example `feature/task-7-data-source-interface`).
 - A task that asks for more than one version of something (for example several versions of the UI to compare) gets one branch per version, named `feature/task-<n>-<short-slug>/variant-<m>` (for example `feature/task-71-ui-variants/variant-1`). Each starts from `main`. Such a task has no plain `feature/task-<n>-<short-slug>` branch, because git cannot hold both a branch and a branch "folder" of the same name. Merge only the version the user chooses, and delete the others only when the user says so.
-- Merge to `main` only when the user asks, with a normal merge, then delete the merged branch. Push to `origin` only when the user asks.
+- Merge to `main` only when the user asks, with a normal merge, then delete the merged branch. Push to `origin` only when the user asks. The routine is in the `merge-and-push` skill (`.claude/skills/merge-and-push/`).
 
 ## Finishing a task
 
