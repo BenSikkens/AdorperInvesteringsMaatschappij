@@ -616,6 +616,21 @@ With two real variant branches:
 3. `.venv/bin/python scripts/variants.py clean` removes the worktrees and the copied data. `git branch` still lists both branches.
 4. A branch that does not exist, or a name like `a b`, gives a plain message and exit code 1; nothing is created.
 
+## 43. Keyboard control of the chart
+
+```
+.venv/bin/python scripts/examples/keyboard_demo.py pictures/keyboard.png
+```
+
+Offline, with made-up prices. It sends real key presses (Left, Right, plus, minus, Home, End) to a chart and prints the time window after each one (first day, last day, number of days), that no range button stays marked afterwards, that Ctrl+Left is not taken by the chart, that the chart and all six range buttons can be reached with Tab, and the help text of F1. `pictures/keyboard.png` shows the chart after zooming in and moving back.
+
+In the real app (`.venv/bin/python -m aexapp`, double-click a stock):
+
+1. Press Tab until the chart has a blue frame (or click it). Left and Right move the chart; the dates on the axis move with it. `+` and `-` zoom in and out around the middle. Home shows the oldest days, End the newest. None of the range buttons stays marked.
+2. Press F1, or Tab to "Keyboard keys..." and press Space: a window lists the keys. Close it with Enter or Esc.
+3. Tab to a range button (for example "6M") and press Space: the chart shows that range. Tab to "SMA 20" and press Space: the average appears. Click into the "Volume average" box and press the Up arrow: the number changes and the chart does not move.
+4. Hold Ctrl and press Left: the chart does not move.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

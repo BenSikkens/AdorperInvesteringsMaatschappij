@@ -13,6 +13,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [indicator_help_demo.py](indicator_help_demo.py) | The plain-language explanations: the tooltip of every indicator control, Tab showing the tip while a mouse click does not, the accessible description, and the indicator guide; optional pictures of the guide and the chart (made-up prices, offline) | 58 |
 | [advanced_indicators_demo.py](advanced_indicators_demo.py) | The chart controls folded: only SMA, EMA and "Advanced" in view, opening it, folding with RSI and MACD still on (the button names them), and the choice remembered by the next chart; optional pictures of both states (made-up prices, temporary settings file, offline) | 62 |
 | [price_context_demo.py](price_context_demo.py) | The 52-week high, low and drawdown columns: a stock at its high, one far below it, an old peak that no longer counts, a short history and a single day; the formula checked by hand and a new day changing the values; optional picture (made-up prices, offline) | 49 |
+| [keyboard_demo.py](keyboard_demo.py) | Zooming and moving the chart with the keyboard: real key presses (Left, Right, plus, minus, Home, End) and the time window after each, the range buttons cleared, Ctrl combinations left alone, Tab reaching the chart and all range buttons, and the F1 help text; optional picture (made-up prices, offline) | 57 |
 | [variants_demo.py](variants_demo.py) | Comparing interface variants: the `AEXAPP_DATA_DIR` data folder override, the branch name check, two variant branches in a temporary clone, worktrees with their own data copy and code, `shots` pictures of both and `clean` leaving the branches; optional pictures folder (offline, never touches your branches or data) | 71 |
 | [sar_demo.py](sar_demo.py) | The Parabolic SAR dots: dots below the price in an uptrend and above it in a downtrend, the flip days with their hover text, one dot checked by hand, a higher acceleration factor putting the dots closer, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 44 |
 | [atr_demo.py](atr_demo.py) | The ATR panel: legend label and hover text, the first value checked by hand, a gap counting in the true range, a new period, the folded "Advanced" button naming it; optional picture (made-up prices, offline) | 45 |
@@ -67,6 +68,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/crossover_demo.py
 .venv/bin/python scripts/examples/atr_demo.py
 .venv/bin/python scripts/examples/sar_demo.py
+.venv/bin/python scripts/examples/keyboard_demo.py
 .venv/bin/python scripts/examples/variants_demo.py
 .venv/bin/python scripts/examples/advanced_indicators_demo.py
 .venv/bin/python scripts/examples/indicator_help_demo.py

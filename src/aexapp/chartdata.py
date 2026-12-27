@@ -47,6 +47,62 @@ def range_start(last: date, label: str) -> date | None:
     return date(year, month + 1, day)
 
 
+#: What the keys do when the chart has the keyboard focus: ``(keys, what it does)``. The chart
+#: window shows this list as its help text, so the list and the behaviour stay together.
+CHART_KEYS: tuple[tuple[str, str], ...] = (
+    ("Left / Right arrow", "move the chart back or forward in time"),
+    ("+ / -", "zoom in or out"),
+    ("Home / End", "jump to the oldest or the newest day"),
+    ("F1", "show this list of keys"),
+)
+
+#: The actions of the keyboard view: the names :func:`keyboard_view` understands.
+VIEW_ACTIONS = ("zoom_in", "zoom_out", "pan_back", "pan_forward", "to_start", "to_end")
+
+#: The smallest window the keys will zoom to, in days, and how far one key press moves it.
+MIN_VIEW_DAYS = 5
+ZOOM_STEP = 1.5
+PAN_STEP = 0.2
+
+
+def keyboard_view(left: float, right: float, first: float, last: float,
+                  action: str) -> tuple[float, float]:
+    """Return the time window after one key press on the chart.
+
+    Zooming keeps the middle of the window where it is, panning moves by a fifth of the
+    window, and the result never leaves the stored history (``first`` to ``last``, with a day
+    of padding) or gets narrower than :data:`MIN_VIEW_DAYS`.
+
+    :param left: Left edge now (timestamp).
+    :param right: Right edge now (timestamp).
+    :param first: Timestamp of the oldest bar.
+    :param last: Timestamp of the newest bar.
+    :param action: One of :data:`VIEW_ACTIONS`.
+    :returns: The new ``(left, right)``.
+    :raises ValueError: If ``action`` is not one of :data:`VIEW_ACTIONS`.
+    """
+    if action not in VIEW_ACTIONS:
+        raise ValueError(f"unknown view action: {action!r}")
+    low, high = first - 86400.0, last + 86400.0
+    width = right - left
+    most = high - low
+    if action in ("zoom_in", "zoom_out"):
+        factor = 1 / ZOOM_STEP if action == "zoom_in" else ZOOM_STEP
+        width = min(most, max(MIN_VIEW_DAYS * 86400.0, width * factor))
+        middle = (left + right) / 2
+        left = middle - width / 2
+    elif action == "pan_back":
+        left -= width * PAN_STEP
+    elif action == "pan_forward":
+        left += width * PAN_STEP
+    elif action == "to_start":
+        left = low
+    else:
+        left = high - width
+    left = min(max(left, low), high - width)
+    return left, left + width
+
+
 #: The reference instrument that every comparison includes.
 REFERENCE_SYMBOL = "^AEX"
 
