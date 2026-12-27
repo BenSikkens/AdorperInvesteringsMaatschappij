@@ -192,6 +192,8 @@ class WatchlistModel(QAbstractTableModel):
             return entry.trend
         if role == Qt.ToolTipRole and col == _TREND:
             return trend_tooltip(entry.trend)
+        if role in (Qt.AccessibleTextRole, Qt.AccessibleDescriptionRole) and col == _TREND:
+            return f"{entry.name}, trend. {trend_tooltip(entry.trend)}"
         if role == Qt.ToolTipRole and col in _RELATIVE_COLUMNS:
             label = _RELATIVE_COLUMNS[col]
             found = entry.relative.get(label)

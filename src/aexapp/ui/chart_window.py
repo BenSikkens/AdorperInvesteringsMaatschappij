@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QKeySequence, QPainter, QPicture, QShortcut
+from PySide6.QtGui import QAccessible, QAccessibleEvent, QKeySequence, QPainter, QPicture, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -49,6 +49,7 @@ from aexapp.chartdata import (
     atr_line,
     bar_crossovers,
     bollinger_lines,
+    chart_summary,
     describe_atr,
     describe_bollinger,
     describe_macd,
@@ -56,6 +57,7 @@ from aexapp.chartdata import (
     describe_rsi,
     describe_sar,
     describe_volume,
+    keep_in_view,
     keyboard_view,
     latest_atr,
     macd_lines,
@@ -219,6 +221,7 @@ class ChartWindow(QWidget):
         self.resize(1000, 640)
         self.bars = Bars.from_rows(rows)
         self.readout = QLabel()
+        self.readout.setAccessibleName("Selected day")
         self.readout.setTextInteractionFlags(Qt.TextSelectableByMouse)
         # A long hover line (many indicators) must not force the window wider.
         self.readout.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
@@ -391,11 +394,13 @@ class ChartWindow(QWidget):
             return
 
         self.glw = ChartView()
-        self.glw.setAccessibleName("Price chart")
+        self.glw.setAccessibleName(chart_summary(name, self.bars))
         self.glw.setAccessibleDescription(
             "Left and right arrows move the chart in time, plus and minus zoom, "
-            "Home and End jump to the oldest and newest day. F1 lists the keys.")
+            "Home and End jump to the oldest and newest day. Shift with left or right arrow "
+            "selects another day and reads out its figures. F1 lists the keys.")
         self.glw.view_action.connect(self.apply_view_action)
+        self.glw.day_step.connect(self.step_day)
         self.glw.setBackground("#ffffff")
         layout.addWidget(self.glw)
         self.price_plot = self.glw.addPlot(row=0, col=0,
@@ -517,6 +522,27 @@ class ChartWindow(QWidget):
         left, right = self.price_plot.viewRange()[0]
         self.show_range(*keyboard_view(left, right, float(self.bars.x[0]),
                                        float(self.bars.x[-1]), action))
+
+    def step_day(self, step: int) -> None:
+        """Select the previous or the next day, show it and make it visible.
+
+        The figures of the day (prices, volume and every indicator that is on) go into the
+        read-out line, which a screen reader announces. The time window moves when the day
+        would be off screen.
+
+        :param step: ``-1`` for the previous day, ``+1`` for the next one.
+        """
+        if not len(self.bars):
+            return
+        i = min(max(self._bar_index + step, 0), len(self.bars) - 1)
+        x = float(self.bars.x[i])
+        left, right = self.price_plot.viewRange()[0]
+        window = keep_in_view(left, right, float(self.bars.x[0]), float(self.bars.x[-1]), x)
+        if window != (left, right):
+            self.show_range(*window)
+        self._vline.setPos(x)
+        self._vline.show()
+        self.show_bar(i)
 
     def show_guide(self) -> None:
         """Open the indicator guide: every indicator explained in plain words."""
@@ -1034,7 +1060,7 @@ class ChartWindow(QWidget):
         :param i: Bar index.
         """
         self._bar_index = i
-        self.readout.setText(
+        text = (
             self.bars.describe(i) + describe_volume(self.bars, self._volume_average, i)
             + describe_overlays(self._overlay_lines, i)
             + describe_bollinger(self._band_lines, i)
@@ -1043,6 +1069,18 @@ class ChartWindow(QWidget):
             + describe_atr(self._atr_values, self.atr.label, i)
             + describe_crossover(self._crossover_marks, i)
             + describe_sar(self._sar_line, i))
+        self.readout.setText(text)
+        self._announce(text)
+
+    def _announce(self, text: str) -> None:
+        """Give the read-out line to assistive technology as its name and say it changed.
+
+        :param text: The figures of the selected day.
+        """
+        self.readout.setAccessibleName(f"Selected day: {text}")
+        if QAccessible.isActive():
+            QAccessible.updateAccessibility(
+                QAccessibleEvent(self.readout, QAccessible.Event.NameChanged))
 
     def _on_mouse_moved(self, pos: QPointF) -> None:
         """Follow the mouse over either plot with a vertical line and the bar's figures."""

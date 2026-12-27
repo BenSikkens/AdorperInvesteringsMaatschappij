@@ -173,7 +173,7 @@ def test_chart_and_buttons_take_the_tab_focus(qapp):
 def test_chart_has_an_accessible_name_and_lists_keys(qapp):
     """A screen reader hears the chart's name and the keys when it gets the focus."""
     window = ChartWindow("A.AS", "A", make_rows())
-    assert window.glw.accessibleName() == "Price chart"
+    assert window.glw.accessibleName().startswith("A chart, last close")
     assert "arrows" in window.glw.accessibleDescription()
     text = window.keys_help()
     for keys, what in CHART_KEYS:
