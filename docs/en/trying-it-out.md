@@ -687,7 +687,7 @@ In the app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 9 indicators and 6 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
+Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 10 indicators and 6 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
 
 In the app:
 
@@ -697,6 +697,22 @@ In the app:
 4. Close the chart and open another one, or restart the app: it is Dutch from the start. Switch back to English in the guide to undo it.
 5. Check that the Dutch text has no word you do not understand without help: "overgekocht", "oververkocht", "trend", "slotkoers" and "handelsdag" are explained at the end of the guide.
 6. Close the app, change `"language": "nl"` in `settings.json` to `"klingon"` (the file is in the data folder, check 7) and start it again: no error, everything is English.
+
+## 48. Opening gaps
+
+```
+.venv/bin/python scripts/examples/gaps_demo.py pictures/gaps.png
+```
+
+Offline, made-up prices. A stock of 60 days has a gap up of 3.0% on day 20, a gap down of 4.0% on day 40 and a day that opens exactly on the previous high (no gap). It finds the gaps from the stored bars alone (days 20 and 40), ticks "Opening gaps" (two box items), prints the hover text of the gap days (`Gap up 3.0% (open 103.93, previous high 100.90)`, `Gap down 4.0% (open 105.47, previous low 109.86)`) and of a day without a gap, checks one size by hand (3.00%), and shows the saved choice and the folded button (`Advanced (Gaps on) ▸`). `pictures/gaps.png` shows the chart (create the folder first, or leave the argument out).
+
+In the app (`python -m aexapp`), with the real data:
+
+1. Double-click a stock, press "Advanced" and tick "Opening gaps". Use 3M or 6M. A green box over a strip above a candle is a day that opened above the previous day's high; an orange box below a candle is a day that opened below the previous low.
+2. Move the mouse over the day after a box: the line above the chart ends with `Gap up 2.1% (open ..., previous high ...)` or `Gap down ...`. On a day without a box there is no such text.
+3. Compare one gap with the candles: the open of the day is at the far edge of the box, and the previous high (or low) at the near edge. The percentage is the box's height as a part of that previous high (or low).
+4. Untick the box: the boxes disappear. Rest the mouse on it: the tooltip says what a gap is. "Indicator guide..." has an "Opening gaps" section.
+5. Fold "Advanced": the button says `Advanced (Gaps on) ▸`. Close the chart and open another: the boxes are back. Switch off the network first if you like: nothing changes, the gaps come from the stored prices.
 
 ## Known behaviours to be aware of
 

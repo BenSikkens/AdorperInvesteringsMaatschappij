@@ -160,6 +160,22 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "own past: a cheap stock moves fewer euros than an expensive one.",
     ),
     Explanation(
+        "gaps", "Opening gaps",
+        "Marks the days that opened above the highest price of the day before, or below its "
+        "lowest price. Nothing was traded in the strip between the two days.",
+        "A shaded box on the price chart over the empty strip between the candle of the "
+        "day before and the candle of the day itself. A green box above the earlier candle is a "
+        "gap up: the price opened higher than it ever traded the day before. An orange box "
+        "below it is a gap down.",
+        "The hover line names the gap and gives its size as a percentage of yesterday's "
+        "highest price (gap up) or lowest price (gap down), with the opening price. A big "
+        "gap usually comes with news that arrived overnight, such as company results. Many "
+        "small gaps are normal and mean little.",
+        "A gap says that something changed between two days, not what happens next. Prices "
+        "often drift back into the gap, but not always. The data are daily, so the chart "
+        "cannot show what happened during the day.",
+    ),
+    Explanation(
         "sar", "Parabolic SAR",
         "Dots that follow the price. Dots below the candles mean the price has been rising; "
         "dots above them mean it has been falling. A larger diamond marks the day the dots "

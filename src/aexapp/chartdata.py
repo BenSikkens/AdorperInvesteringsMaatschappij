@@ -14,6 +14,7 @@ from datetime import UTC, date, datetime
 import numpy as np
 
 from aexapp import crossover, indicators
+from aexapp.gaps import Gap, find_gaps
 from aexapp.repository import PriceRow
 
 
@@ -598,6 +599,16 @@ def bar_crossovers(bars: Bars) -> dict[int, crossover.Crossover]:
     return {item.index: item for item in found}
 
 
+def bar_gaps(bars: Bars) -> dict[int, Gap]:
+    """Find the opening gaps over the whole history, by bar index.
+
+    :param bars: The instrument's history.
+    :returns: The gaps keyed by the index of the day that opened with them.
+    """
+    found = find_gaps(bars.dates, bars.open.tolist(), bars.high.tolist(), bars.low.tolist())
+    return {item.index: item for item in found}
+
+
 def describe_bollinger(lines: dict[str, np.ndarray], i: int) -> str:
     """Return the band values of bar ``i`` for the hover text.
 
@@ -701,6 +712,7 @@ class IndicatorSettings:
     :param crossovers: Whether Golden Cross and Death Cross are marked on the price chart.
     :param atr: The ATR panel.
     :param sar: The Parabolic SAR dots.
+    :param gaps: Whether opening gaps are marked on the price chart.
     """
 
     overlays: Overlays = Overlays()
@@ -712,6 +724,7 @@ class IndicatorSettings:
     crossovers: bool = False
     atr: AtrSetting = AtrSetting()
     sar: SarSetting = SarSetting()
+    gaps: bool = False
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -727,6 +740,7 @@ class IndicatorSettings:
                 "bollinger": {"on": b.on, "period": b.period, "deviations": b.deviations},
                 "crossovers": {"on": self.crossovers},
                 "sar": {"on": self.sar.on, "step": self.sar.step},
+                "gaps": {"on": self.gaps},
             },
             "panels": {
                 "rsi": {"on": r.on, "period": r.period},
@@ -772,6 +786,7 @@ class IndicatorSettings:
             _flag(_section(overlays, "crossovers"), "on"),
             AtrSetting(_flag(atr, "on"), _number(atr, "period", int, indicators.ATR_PERIOD)),
             SarSetting(_flag(sar, "on"), _number(sar, "step", float, indicators.SAR_STEP)),
+            _flag(_section(overlays, "gaps"), "on"),
         )
 
 

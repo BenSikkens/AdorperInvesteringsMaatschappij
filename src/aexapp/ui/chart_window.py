@@ -47,6 +47,7 @@ from aexapp.chartdata import (
     VolumeSetting,
     atr_line,
     bar_crossovers,
+    bar_gaps,
     bollinger_lines,
     chart_summary,
     describe_atr,
@@ -68,6 +69,7 @@ from aexapp.chartdata import (
 )
 from aexapp.crossover import GOLDEN, describe_crossover
 from aexapp.explanations import normalise_language, texts
+from aexapp.gaps import UP, describe_gap
 from aexapp.repository import PriceRow
 from aexapp.ui.chart_view import ChartView
 from aexapp.ui.flow_layout import FlowLayout
@@ -100,6 +102,9 @@ DEATH_COLOUR = "#C04000"
 #: Parabolic SAR dots: green below the price (uptrend), orange above it (downtrend).
 SAR_UP_COLOUR = "#007A5A"
 SAR_DOWN_COLOUR = "#C04000"
+#: Opening gaps: a green box above the previous candle (gap up), an orange one below it (down).
+GAP_UP_COLOUR = "#007A5A"
+GAP_DOWN_COLOUR = "#C04000"
 #: MACD panel: dark blue MACD line, dashed orange signal line, grey-blue histogram.
 MACD_COLOUR = "#0072B2"
 SIGNAL_COLOUR = "#E69F00"
@@ -249,6 +254,10 @@ class ChartWindow(QWidget):
         self.sar = SarSetting()
         self._sar_line = None
         self._sar_items: list[object] = []
+        #: Whether opening gaps are marked on the price chart.
+        self.gaps = False
+        self._gap_marks: dict[int, object] = {}
+        self._gap_items: list[object] = []
         #: The period of the volume average over the volume bars.
         self.volume = VolumeSetting()
         self._volume_average = np.array([], dtype=float)
@@ -308,6 +317,8 @@ class ChartWindow(QWidget):
             on, self.bollinger.period, self.bollinger.deviations)))
         self.cross_check = QCheckBox("Golden/Death Cross")
         self.cross_check.toggled.connect(self.set_crossovers)
+        self.gap_check = QCheckBox("Opening gaps")
+        self.gap_check.toggled.connect(self.set_gaps)
         self.sar_check = QCheckBox()
         self.sar_check.toggled.connect(lambda on: self.set_sar(SarSetting(on, self.sar.step)))
         self.sar_step = QDoubleSpinBox()
@@ -345,6 +356,7 @@ class ChartWindow(QWidget):
         self._keys_shortcut.activated.connect(self.show_keys)
         bands_row.addWidget(_group(self.band_check, self.band_button))
         bands_row.addWidget(self.cross_check)
+        bands_row.addWidget(self.gap_check)
         bands_row.addWidget(_group(self.sar_check, self.sar_step))
         panels.addWidget(_group(self.rsi_check, self.rsi_period))
         panels.addWidget(_group(self.macd_check, self.macd_button))
@@ -384,7 +396,7 @@ class ChartWindow(QWidget):
             self.macd_plot = self.atr_plot = None
             for widget in (self.sma_check, self.ema_check, self.overlay_button,
                            self.rsi_check, self.rsi_period, self.band_check, self.cross_check,
-                           self.band_button, self.macd_check, self.macd_button,
+                           self.gap_check, self.band_button, self.macd_check, self.macd_button,
                            self.volume_period, self.atr_check, self.atr_period,
                            self.sar_check, self.sar_step):
                 widget.setEnabled(False)
@@ -491,7 +503,7 @@ class ChartWindow(QWidget):
         self._tips = FocusTips(self)
         self._tipped = [
             self.sma_check, self.ema_check, self.band_check, self.volume_period,
-            self.cross_check, self.sar_check, self.rsi_check, self.macd_check,
+            self.cross_check, self.gap_check, self.sar_check, self.rsi_check, self.macd_check,
             self.atr_check, *(getattr(self, name) for name in texts().control_tips),
         ]
         for widget in self._tipped:
@@ -504,8 +516,8 @@ class ChartWindow(QWidget):
         tips = {
             self.sma_check: "sma", self.ema_check: "ema", self.band_check: "bollinger",
             self.volume_period: "volume", self.cross_check: "crossover",
-            self.sar_check: "sar", self.rsi_check: "rsi", self.macd_check: "macd",
-            self.atr_check: "atr",
+            self.gap_check: "gaps", self.sar_check: "sar", self.rsi_check: "rsi",
+            self.macd_check: "macd", self.atr_check: "atr",
         }
         by_key = {item.key: item for item in words.explanations}
         for widget, key in tips.items():
@@ -557,7 +569,8 @@ class ChartWindow(QWidget):
         return [
             self.sma_check, self.ema_check, self.overlay_button, self.volume_period,
             *fold, self.guide_button, self.keys_button,
-            self.band_check, self.band_button, self.cross_check, self.sar_check, self.sar_step,
+            self.band_check, self.band_button, self.cross_check, self.gap_check, self.sar_check,
+            self.sar_step,
             self.rsi_check, self.rsi_period, self.macd_check, self.macd_button,
             self.atr_check, self.atr_period,
         ]
@@ -629,7 +642,7 @@ class ChartWindow(QWidget):
         """Every indicator choice currently made in this window."""
         return IndicatorSettings(
             self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume,
-            self.crossovers, self.atr, self.sar)
+            self.crossovers, self.atr, self.sar, self.gaps)
 
     def _restore_indicators(self) -> None:
         """Apply the saved indicator choice without saving it again."""
@@ -650,6 +663,7 @@ class ChartWindow(QWidget):
             self.set_sar(saved.sar)
             self.set_volume(saved.volume)
             self.set_crossovers(saved.crossovers)
+            self.set_gaps(saved.gaps)
             self.set_advanced_open(saved.advanced_open)
         finally:
             self._restoring = False
@@ -906,6 +920,8 @@ class ChartWindow(QWidget):
             names.append("Crosses")
         if self.sar.on:
             names.append("SAR")
+        if self.gaps:
+            names.append("Gaps")
         return names
 
     def _sync_advanced_button(self) -> None:
@@ -970,6 +986,46 @@ class ChartWindow(QWidget):
             label.setPos(bars.x[i], bars.low[i] if golden else bars.high[i])
             self.price_plot.addItem(label, ignoreBounds=True)
             self._crossover_items.append(label)
+        self.show_bar(self._bar_index)
+
+    def set_gaps(self, on: bool) -> None:
+        """Mark or unmark the opening gaps on the price chart.
+
+        A gap up is a day that opens above the previous day's high, a gap down a day that
+        opens below the previous day's low. They are found over the whole stored history, so
+        they are right at any zoom level. Each gap is a shaded box over the empty strip
+        between the two days: green above the previous candle for a gap up, orange below it
+        for a gap down, so the position carries the meaning as well as the colour. The size
+        in percent is in the hover line.
+
+        :param on: Whether to show the gaps.
+        """
+        self.gaps = bool(on)
+        self.gap_check.blockSignals(True)
+        self.gap_check.setChecked(self.gaps)
+        self.gap_check.blockSignals(False)
+        self._sync_advanced_button()
+        if self.price_plot is None:
+            return
+        self._persist()
+        for item in self._gap_items:
+            self.price_plot.removeItem(item)
+        self._gap_items = []
+        self._gap_marks = bar_gaps(self.bars) if self.gaps else {}
+        bars = self.bars
+        for kind, colour in ((UP, GAP_UP_COLOUR), (None, GAP_DOWN_COLOUR)):
+            found = [g for g in self._gap_marks.values() if (g.kind == UP) == (kind == UP)]
+            if not found:
+                continue
+            shade = pg.mkColor(colour)
+            shade.setAlpha(90)
+            boxes = pg.BarGraphItem(
+                x0=[bars.x[g.index - 1] for g in found], x1=[bars.x[g.index] for g in found],
+                y0=[min(g.edge, g.open) for g in found],
+                y1=[max(g.edge, g.open) for g in found],
+                brush=pg.mkBrush(shade), pen=pg.mkPen(colour, width=1))
+            self.price_plot.addItem(boxes, ignoreBounds=True)
+            self._gap_items.append(boxes)
         self.show_bar(self._bar_index)
 
     def set_sar(self, setting: SarSetting) -> None:
@@ -1136,6 +1192,7 @@ class ChartWindow(QWidget):
             + describe_macd(self._macd_lines, i)
             + describe_atr(self._atr_values, self.atr.label, i)
             + describe_crossover(self._crossover_marks, i)
+            + describe_gap(self._gap_marks, i)
             + describe_sar(self._sar_line, i))
         self.readout.setText(text)
         self._announce(text)
