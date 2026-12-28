@@ -72,6 +72,7 @@ def _build_window(repo: PriceRepository, settings: Settings):
     from aexapp.chartdata import IndicatorSettings
     from aexapp.ui.chart_panels import ChartPanelsMainWindow, LayoutChoice
     from aexapp.ui.chart_window import IndicatorStore
+    from aexapp.ui.indicator_guide import LanguageChoice
     from aexapp.ui.main_window import (
         ExportChoice,
         RenderingChoice,
@@ -107,6 +108,8 @@ def _build_window(repo: PriceRepository, settings: Settings):
         ),
         layout_choice=LayoutChoice(load=lambda: settings.chart_layout,
                                    save=settings.set_chart_layout),
+        language_choice=LanguageChoice(load=lambda: settings.language,
+                                       save=settings.set_language),
     )
 
 

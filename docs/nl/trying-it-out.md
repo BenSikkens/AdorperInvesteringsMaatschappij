@@ -681,6 +681,23 @@ In de app:
 4. Druk Ctrl+3: de focus gaat naar "SMA 20" (het paneel wordt eerst getoond als het verborgen was). Druk Ctrl+2: terug naar de grafiek. Tab gaat van de grafiek naar de bereikknoppen en dan langs de bediening van het paneel.
 5. "Compare selected" opent nog steeds het gewone vergelijkingsvenster. Zoom één grafiek: de tijdassen van alle open grafieken volgen als "Link time axes" aan staat.
 
+## 47. Nederlandse indicatorgids en tooltips
+
+```
+.venv/bin/python scripts/examples/language_demo.py pictures
+```
+
+Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 9 indicators en 6 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
+
+In de app:
+
+1. Open een kaart en druk op "Indicator guide...": de gids is Engels, met bovenaan een vak "Language".
+2. Kies "Nederlands": de titel wordt "Indicatorgids", de hele tekst en de knop Close worden meteen Nederlands ("Indicatoren in gewone woorden", "Wat hij laat zien.", "Hoe je hem leest.", "Houd in gedachten.", "Woorden die hierboven staan"). Sluit de gids en houd de muis boven "RSI 14", "SMA 20" of "Indicator guide...": de tooltips zijn ook Nederlands.
+3. Gebruik alleen het toetsenbord: Tab naar het taalvak van de gids, druk op pijl omlaag of omhoog om de taal te wisselen, scrol de tekst met de pijltjes of Page Down, en sluit met Esc.
+4. Sluit de kaart en open een andere, of start de app opnieuw: hij is vanaf het begin Nederlands. Schakel in de gids terug naar English om het ongedaan te maken.
+5. Controleer dat de Nederlandse tekst geen woord heeft dat je zonder hulp niet begrijpt: "overgekocht", "oververkocht", "trend", "slotkoers" en "handelsdag" worden aan het eind van de gids uitgelegd.
+6. Sluit de app, verander `"language": "nl"` in `settings.json` in `"klingon"` (het bestand staat in de datafolder, check 7) en start hem opnieuw: geen fout, alles is Engels.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

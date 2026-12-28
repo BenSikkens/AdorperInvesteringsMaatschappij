@@ -67,14 +67,14 @@ from aexapp.chartdata import (
     volume_spikes,
 )
 from aexapp.crossover import GOLDEN, describe_crossover
-from aexapp.explanations import explanation
+from aexapp.explanations import normalise_language, texts
 from aexapp.repository import PriceRow
 from aexapp.ui.chart_view import ChartView
 from aexapp.ui.flow_layout import FlowLayout
 from aexapp.ui.focus_order import RANGE_BUTTON_STYLE, mark_only, set_tab_order
 from aexapp.ui.focus_tips import FocusTips
 from aexapp.ui.indicator_dialog import BollingerDialog, MacdDialog, OverlayDialog
-from aexapp.ui.indicator_guide import IndicatorGuide
+from aexapp.ui.indicator_guide import IndicatorGuide, LanguageChoice
 
 log = logging.getLogger(__name__)
 
@@ -118,21 +118,6 @@ class IndicatorStore:
     load: Callable[[], IndicatorSettings]
     save: Callable[[IndicatorSettings], bool]
 
-
-#: Tooltips of the controls that are not indicators themselves.
-_BUTTON_TIPS = {
-    "overlay_button": "Choose which moving averages to show and how many days each one "
-                      "looks back.",
-    "band_button": "Choose how many days the bands look back and how wide they are.",
-    "macd_button": "Choose how many days the fast average, the slow average and the signal "
-                   "line look back.",
-    "rsi_period": "How many days the RSI looks back. 14 is the usual choice.",
-    "sar_step": "How fast the Parabolic SAR dots follow the price. 0.02 is the usual choice; "
-                "a higher number follows more closely and flips more often.",
-    "atr_period": "How many days the ATR averages over. 14 is the usual choice.",
-    "keys_button": "The keys that zoom and move the chart without a mouse. F1 shows them too.",
-    "guide_button": "A short explanation, in plain words, of every indicator on this chart.",
-}
 
 #: Shown under the controls when the indicator choice could not be saved.
 SAVE_FAILED = ("Your indicator choices could not be saved, so they will be forgotten when "
@@ -209,6 +194,8 @@ class ChartWindow(QWidget):
     :param rows: Stored daily prices of this instrument.
     :param indicator_store: Restores the saved indicator choice when the window opens and
         saves every change; ``None`` keeps the choice for this window only.
+    :param language_choice: Where the language of the tooltips and the indicator guide is kept;
+        ``None`` uses English and keeps a change for this window only.
     :param docked_controls: Keep the indicator controls out of the window, in
         :attr:`controls_panel` (one column, nothing folded), for a host that docks them
         beside the chart.
@@ -217,10 +204,14 @@ class ChartWindow(QWidget):
 
     def __init__(self, symbol: str, name: str, rows: list[PriceRow],
                  indicator_store: IndicatorStore | None = None,
-                 parent: QWidget | None = None, docked_controls: bool = False) -> None:
+                 parent: QWidget | None = None, docked_controls: bool = False,
+                 language_choice: LanguageChoice | None = None) -> None:
         """Build the plots and connect the hover."""
         super().__init__(parent)
         self._docked = docked_controls
+        self._language_choice = language_choice
+        #: The language of the tooltips and the guide (``"en"`` or ``"nl"``).
+        self.language = self._load_language()
         #: The indicator controls as a widget of their own (``None`` unless docked).
         self.controls_panel: QWidget | None = QWidget() if docked_controls else None
         self.setWindowTitle(f"{name} ({symbol})")
@@ -480,30 +471,70 @@ class ChartWindow(QWidget):
         self.select_range("1Y")
         self._arrange_tab_order()
 
+    def _load_language(self) -> str:
+        """Read the saved language; a missing choice or a failing store gives English."""
+        if self._language_choice is None:
+            return normalise_language(None)
+        try:
+            return normalise_language(self._language_choice.load())
+        except Exception:  # noqa: BLE001 - a bad store must never stop the chart opening
+            log.exception("Could not read the language setting; using English.")
+            return normalise_language(None)
+
     def _explain_controls(self) -> None:
         """Give every indicator control a plain-language tooltip, also on keyboard focus.
 
         The text is also the accessible description, so a screen reader reads it when the
-        control gets focus. The explanations live in :mod:`aexapp.explanations`.
+        control gets focus. The explanations live in :mod:`aexapp.explanations`, in the
+        language of :attr:`language`.
         """
         self._tips = FocusTips(self)
-        tips = {
-            self.sma_check: explanation("sma").tip,
-            self.ema_check: explanation("ema").tip,
-            self.band_check: explanation("bollinger").tip,
-            self.volume_period: explanation("volume").tip,
-            self.cross_check: explanation("crossover").tip,
-            self.sar_check: explanation("sar").tip,
-            self.rsi_check: explanation("rsi").tip,
-            self.macd_check: explanation("macd").tip,
-            self.atr_check: explanation("atr").tip,
-        }
-        for name, text in _BUTTON_TIPS.items():
-            tips[getattr(self, name)] = text
-        for widget, text in tips.items():
-            widget.setToolTip(text)
-            widget.setAccessibleDescription(text)
+        self._tipped = [
+            self.sma_check, self.ema_check, self.band_check, self.volume_period,
+            self.cross_check, self.sar_check, self.rsi_check, self.macd_check,
+            self.atr_check, *(getattr(self, name) for name in texts().control_tips),
+        ]
+        for widget in self._tipped:
             self._tips.watch(widget)
+        self._apply_tips()
+
+    def _apply_tips(self) -> None:
+        """Set the tooltip and accessible description of every explained control."""
+        words = texts(self.language)
+        tips = {
+            self.sma_check: "sma", self.ema_check: "ema", self.band_check: "bollinger",
+            self.volume_period: "volume", self.cross_check: "crossover",
+            self.sar_check: "sar", self.rsi_check: "rsi", self.macd_check: "macd",
+            self.atr_check: "atr",
+        }
+        by_key = {item.key: item for item in words.explanations}
+        for widget, key in tips.items():
+            self._tip(widget, by_key[key].tip)
+        for name, text in words.control_tips.items():
+            self._tip(getattr(self, name), text)
+
+    @staticmethod
+    def _tip(widget: QWidget, text: str) -> None:
+        """Give one control its tooltip and the same text as accessible description.
+
+        :param widget: The control.
+        :param text: The explanation.
+        """
+        widget.setToolTip(text)
+        widget.setAccessibleDescription(text)
+
+    def set_language(self, language: str) -> None:
+        """Change the language of the tooltips and the guide, and remember it.
+
+        :param language: ``"en"`` or ``"nl"``; anything else counts as English.
+        """
+        self.language = normalise_language(language)
+        self._apply_tips()
+        if self._language_choice is not None:
+            try:
+                self._language_choice.save(self.language)
+            except Exception:  # noqa: BLE001 - losing the choice must not break the chart
+                log.exception("Could not save the language setting.")
 
     def _arrange_tab_order(self) -> None:
         """Make Tab visit the chart first, then the indicator controls, then the range buttons.
@@ -585,7 +616,7 @@ class ChartWindow(QWidget):
 
     def show_guide(self) -> None:
         """Open the indicator guide: every indicator explained in plain words."""
-        self._guide = IndicatorGuide(self)
+        self._guide = IndicatorGuide(self, self.language, self.set_language)
         self._guide.exec()
 
     @property

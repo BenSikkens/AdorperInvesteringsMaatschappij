@@ -681,6 +681,23 @@ In the app:
 4. Press Ctrl+3: the focus goes to "SMA 20" (the panel is shown first if it was hidden). Press Ctrl+2: it goes back to the chart. Tab goes from the chart to the range buttons and then through the controls of the panel.
 5. "Compare selected" still opens the plain comparison window. Zoom one chart: the time axes of all open charts follow when "Link time axes" is on.
 
+## 47. Dutch indicator guide and tooltips
+
+```
+.venv/bin/python scripts/examples/language_demo.py pictures
+```
+
+Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 9 indicators and 6 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
+
+In the app:
+
+1. Open a chart and press "Indicator guide...": the guide is English, with a "Language" box at the top.
+2. Pick "Nederlands": the title becomes "Indicatorgids", the whole text and the Close button turn Dutch at once ("Indicatoren in gewone woorden", "Wat hij laat zien.", "Hoe je hem leest.", "Houd in gedachten.", "Woorden die hierboven staan"). Close the guide and rest the mouse on "RSI 14", "SMA 20" or "Indicator guide...": the tooltips are Dutch too.
+3. Use only the keyboard: Tab to the guide's language box, press the Down or Up key to change the language, scroll the text with the arrow keys or Page Down, and close with Esc.
+4. Close the chart and open another one, or restart the app: it is Dutch from the start. Switch back to English in the guide to undo it.
+5. Check that the Dutch text has no word you do not understand without help: "overgekocht", "oververkocht", "trend", "slotkoers" and "handelsdag" are explained at the end of the guide.
+6. Close the app, change `"language": "nl"` in `settings.json` to `"klingon"` (the file is in the data folder, check 7) and start it again: no error, everything is English.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

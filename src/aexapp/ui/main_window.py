@@ -30,6 +30,7 @@ from aexapp.ui.chart_window import ChartWindow, IndicatorStore
 from aexapp.ui.compare_window import CompareWindow
 from aexapp.ui.export_dialog import ExportDialog
 from aexapp.ui.focus_order import focus_frame_style, restore_focus, set_tab_order
+from aexapp.ui.indicator_guide import LanguageChoice
 from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
 from aexapp.ui.watchlist_dialog import WatchlistDialog
@@ -107,6 +108,8 @@ class MainWindow(QWidget):
         banner warns that the prices may be out of date.
     :param today: Returns the current date (replaceable in tests).
     :param parent: Optional Qt parent.
+    :param language_choice: Keeps the language of the indicator guide and the chart tooltips;
+        ``None`` uses English.
     """
 
     def __init__(
@@ -122,6 +125,7 @@ class MainWindow(QWidget):
         stale_after_days: Callable[[], int] = lambda: DEFAULT_STALE_AFTER_DAYS,
         today: Callable[[], date] = date.today,
         parent: QWidget | None = None,
+        language_choice: LanguageChoice | None = None,
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
         super().__init__(parent)
@@ -133,6 +137,7 @@ class MainWindow(QWidget):
         self._choice = watchlist_choice
         self._rendering = rendering_choice
         self._indicator_store = indicator_store
+        self._language_choice = language_choice
         self._export = export_choice
         self._show_welcome = show_welcome
         self._stale_after_days = stale_after_days
@@ -480,4 +485,5 @@ class MainWindow(QWidget):
         :param rows: Its stored prices.
         :returns: The window, not yet shown.
         """
-        return ChartWindow(symbol, name, rows, self._indicator_store)
+        return ChartWindow(symbol, name, rows, self._indicator_store,
+                           language_choice=self._language_choice)
