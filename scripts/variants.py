@@ -369,7 +369,7 @@ def _shoot_here(out: Path, name: str) -> int:
                        if window.proxy.index(r, 1).data() == "ASML.AS")
             window._open_chart(window.proxy.index(row, 0))
             chart = window.charts[-1]
-            chart.resize(1000, 650)
+            chart.resize(max(chart.width(), 1000), max(chart.height(), 650))
             qt.processEvents()
             chart.grab().save(str(out / f"{name}-chart.png"))
             chart.close()

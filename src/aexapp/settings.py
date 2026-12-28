@@ -29,12 +29,14 @@ DEFAULTS: dict[str, Any] = {
     "software_rendering": False,
     "indicators": None,
     "stale_after_days": DEFAULT_STALE_AFTER_DAYS,
+    "chart_layout": None,
 }
 
 WATCHLIST = "watchlist"
 SOFTWARE_RENDERING = "software_rendering"
 INDICATORS = "indicators"
 STALE_AFTER_DAYS = "stale_after_days"
+CHART_LAYOUT = "chart_layout"
 
 
 class Settings:
@@ -140,6 +142,27 @@ class Settings:
         :returns: ``True`` if the file was saved, ``False`` if saving failed.
         """
         return self.set(INDICATORS, data)
+
+    @property
+    def chart_layout(self) -> str | None:
+        """The saved arrangement of the panels of a chart window (text), or ``None``.
+
+        The text is made by :func:`aexapp.workspace.encode_layout`; a value that is not text
+        is ignored.
+        """
+        value = self.get(CHART_LAYOUT)
+        if value is None or isinstance(value, str):
+            return value
+        log.warning("Ignoring invalid chart_layout setting: %r", value)
+        return None
+
+    def set_chart_layout(self, layout: str) -> bool:
+        """Store the arrangement of the panels of a chart window.
+
+        :param layout: Text from :func:`aexapp.workspace.encode_layout`.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed.
+        """
+        return self.set(CHART_LAYOUT, str(layout))
 
     @property
     def stale_after_days(self) -> int:
