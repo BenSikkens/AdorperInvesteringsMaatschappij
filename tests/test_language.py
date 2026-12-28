@@ -249,8 +249,8 @@ def tip_controls(window):
     """
     return {window.sma_check: "sma", window.ema_check: "ema", window.band_check: "bollinger",
             window.volume_period: "volume", window.cross_check: "crossover",
-            window.sar_check: "sar", window.rsi_check: "rsi", window.macd_check: "macd",
-            window.atr_check: "atr"}
+            window.gap_check: "gaps", window.sar_check: "sar", window.rsi_check: "rsi",
+            window.macd_check: "macd", window.atr_check: "atr"}
 
 
 def test_a_chart_without_a_choice_uses_english(qapp):

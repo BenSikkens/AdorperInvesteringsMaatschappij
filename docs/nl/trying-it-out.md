@@ -687,7 +687,7 @@ In de app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 9 indicators en 6 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
+Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 10 indicators en 6 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
 
 In de app:
 
@@ -697,6 +697,22 @@ In de app:
 4. Sluit de kaart en open een andere, of start de app opnieuw: hij is vanaf het begin Nederlands. Schakel in de gids terug naar English om het ongedaan te maken.
 5. Controleer dat de Nederlandse tekst geen woord heeft dat je zonder hulp niet begrijpt: "overgekocht", "oververkocht", "trend", "slotkoers" en "handelsdag" worden aan het eind van de gids uitgelegd.
 6. Sluit de app, verander `"language": "nl"` in `settings.json` in `"klingon"` (het bestand staat in de datafolder, check 7) en start hem opnieuw: geen fout, alles is Engels.
+
+## 48. Opening gaps
+
+```
+.venv/bin/python scripts/examples/gaps_demo.py pictures/gaps.png
+```
+
+Offline, verzonnen prijzen. Een aandeel van 60 dagen heeft een gap omhoog van 3.0% op dag 20, een gap omlaag van 4.0% op dag 40 en een dag die precies op de vorige hoogste koers opent (geen gap). Hij vindt de gaps alleen uit de opgeslagen balken (dag 20 en 40), vinkt "Opening gaps" aan (twee vlakitems), print de hovertekst van de gapdagen (`Gap up 3.0% (open 103.93, previous high 100.90)`, `Gap down 4.0% (open 105.47, previous low 109.86)`) en van een dag zonder gap, controleert één grootte met de hand (3.00%), en toont de opgeslagen keuze en de ingeklapte knop (`Advanced (Gaps on) ▸`). `pictures/gaps.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+
+In de app (`python -m aexapp`), met de echte data:
+
+1. Dubbelklik een aandeel, druk "Advanced" en vink "Opening gaps" aan. Gebruik 3M of 6M. Een groen vlak over een strook boven een kaars is een dag die opende boven de hoogste koers van de dag ervoor; een oranje vlak onder een kaars is een dag die opende onder de laagste koers van de dag ervoor.
+2. Beweeg de muis over de dag na een vlak: de regel boven de grafiek eindigt met `Gap up 2.1% (open ..., previous high ...)` of `Gap down ...`. Op een dag zonder vlak staat zo'n tekst er niet.
+3. Vergelijk één gap met de kaarsen: de opening van de dag ligt aan de verre rand van het vlak en de vorige hoogste (of laagste) koers aan de nabije rand. Het percentage is de hoogte van het vlak als deel van die vorige hoogste (of laagste) koers.
+4. Haal het vinkje weg: de vlakken verdwijnen. Laat de muis op het vakje rusten: de tooltip zegt wat een gap is. "Indicator guide..." heeft een sectie "Opening gaps".
+5. Klap "Advanced" in: de knop zegt `Advanced (Gaps on) ▸`. Sluit de kaart en open een andere: de vlakken zijn terug. Zet gerust eerst het netwerk uit: er verandert niets, de gaps komen uit de opgeslagen prijzen.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

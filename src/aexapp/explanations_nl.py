@@ -142,6 +142,22 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "dan een duur aandeel.",
     ),
     Explanation(
+        "gaps", "Opening gaps",
+        "Markeert de dagen die openden boven de hoogste koers van de dag ervoor, of onder "
+        "de laagste koers. In de strook tussen de twee dagen is niets verhandeld.",
+        "Een gekleurd vlak op de koersgrafiek over de lege strook tussen de kaars van "
+        "gisteren en die van vandaag. Een groen vlak boven de kaars van gisteren is een "
+        "gap omhoog: de koers opende hoger dan hij de dag ervoor ooit stond. Een oranje "
+        "vlak eronder is een gap omlaag.",
+        "De regel boven de grafiek noemt de gap en geeft de grootte als percentage van de "
+        "hoogste koers van gisteren (gap omhoog) of de laagste koers (gap omlaag), met de "
+        "openingskoers. Een grote gap komt meestal door nieuws dat 's nachts kwam, zoals "
+        "bedrijfscijfers. Veel kleine gaps zijn normaal en betekenen weinig.",
+        "Een gap zegt dat er tussen twee dagen iets veranderd is, niet wat er daarna "
+        "gebeurt. De koers keert vaak terug in de gap, maar niet altijd. De gegevens zijn "
+        "per dag, dus de grafiek kan niet laten zien wat er overdag gebeurde.",
+    ),
+    Explanation(
         "sar", "Parabolic SAR",
         "Stippen die de koers volgen. Stippen onder de kaarsen betekenen dat de koers "
         "steeg; stippen erboven dat hij daalde. Een grotere ruit markeert de dag dat de "
