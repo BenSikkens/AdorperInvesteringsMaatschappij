@@ -492,6 +492,8 @@ The range uses closing prices, so it can differ a little from a site that shows 
 
 ## 35. Advanced indicators folded away
 
+Note: the real app opens charts with the controls in the "Indicators" panel (check 46), where nothing is folded, so every "press Advanced" in these checks means: use the control in the panel. The fold described here is what a chart without panels shows (the example below).
+
 ```
 .venv/bin/python scripts/examples/advanced_indicators_demo.py pictures
 ```
@@ -659,9 +661,25 @@ Offline, with made-up prices. It presses the real Tab key through the main windo
 In the real app (`.venv/bin/python -m aexapp`):
 
 1. Press Tab repeatedly in the main window. Expected: the watchlist, then "Compare selected" (once rows are selected), "Update now", "Edit watchlist...", "Export CSV...", then the check boxes; Tab does not get stuck in the table (the arrow keys move between cells). Every stop shows a mark, and the watchlist shows a blue frame.
-2. Select a row, press Enter or double-click it to open the chart. Expected: the chart window opens with the focus on the chart (blue frame); Tab goes to "SMA 20", "EMA 50", the other indicator controls, and ends on 1M, 3M, 6M, 1Y, 5Y, Max. Space on a range button shows that range.
+2. Select a row, press Enter or double-click it to open the chart. Expected: the chart window opens with the focus on the chart (blue frame); Tab goes through 1M, 3M, 6M, 1Y, 5Y, Max and then "SMA 20", "EMA 50" and the other indicator controls of the panel. Space on a range button shows that range.
 3. Close the chart window (Alt+F4, or the window's close button). Expected: the main window is active again and the focus is on the control that opened the chart.
 4. Open "Compare selected" the same way: the focus starts on "Relative strength vs AEX", then the range buttons.
+
+## 46. Chart windows with panels
+
+```
+.venv/bin/python scripts/examples/chart_panels_demo.py pictures
+```
+
+Offline, made-up prices, a temporary database and settings file. It builds the window the app opens and prints that a chart is a window of its own and the panels it has, the details of the stock, the RSI switched on from the indicators panel, a second chart as another window with its own details and a different position, the arrangement after hiding the indicators panel and moving the details panel to the bottom, the same arrangement in a chart of a new window from the same settings file, and the reset. `pictures/chart.png` and `pictures/rearranged.png` show it (create the folder first, or leave the argument out).
+
+In the app:
+
+1. Double-click a row, or press Enter on it: the chart opens in a window of its own. On the right are an "Indicators" panel (every indicator control, one per line) and a "Details" panel (last close, day change, 52-week range and how the stock did against the AEX).
+2. Tick "RSI 14" in the panel: the RSI appears under the chart. Open a second stock: it is another window, a little to the side of the first, with its own controls and its own details.
+3. Drag the "Details" title bar to the bottom of the window, hide "Indicators" with its close button (View, Indicators brings it back) and drag the edge between a panel and the chart to resize it. Close the chart and open another: it has the same arrangement, also after restarting the app. View, Reset layout puts the panels back.
+4. Press Ctrl+3: the focus goes to "SMA 20" (the panel is shown first if it was hidden). Press Ctrl+2: it goes back to the chart. Tab goes from the chart to the range buttons and then through the controls of the panel.
+5. "Compare selected" still opens the plain comparison window. Zoom one chart: the time axes of all open charts follow when "Link time axes" is on.
 
 ## Known behaviours to be aware of
 

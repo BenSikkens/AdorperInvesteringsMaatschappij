@@ -12,6 +12,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [overlays_demo.py](overlays_demo.py) | SMA and EMA drawn over the candlestick chart: legend, hover values, range changes, a new period; saves a picture (made-up or stored prices, offline) | 39 |
 | [indicator_help_demo.py](indicator_help_demo.py) | The plain-language explanations: the tooltip of every indicator control, Tab showing the tip while a mouse click does not, the accessible description, and the indicator guide; optional pictures of the guide and the chart (made-up prices, offline) | 58 |
 | [advanced_indicators_demo.py](advanced_indicators_demo.py) | The chart controls folded: only SMA, EMA and "Advanced" in view, opening it, folding with RSI and MACD still on (the button names them), and the choice remembered by the next chart; optional pictures of both states (made-up prices, temporary settings file, offline) | 62 |
+| [chart_panels_demo.py](chart_panels_demo.py) | Charts with attached panels: a chart as a window of its own with the indicator controls and the details of the stock beside it, the RSI switched on from the panel, a second chart as another window with its own details, hiding and moving panels, the arrangement coming back in a new window from the settings file, and the reset; optional pictures (made-up prices, temporary database and settings, offline) | 72 |
 | [price_context_demo.py](price_context_demo.py) | The 52-week high, low and drawdown columns: a stock at its high, one far below it, an old peak that no longer counts, a short history and a single day; the formula checked by hand and a new day changing the values; optional picture (made-up prices, offline) | 49 |
 | [focus_order_demo.py](focus_order_demo.py) | The Tab order and the visible focus: the real Tab key pressed through the main window, a chart and a comparison with every stop and whether it shows a focus mark, the focus on a newly opened chart and back on the table after closing it; optional picture (made-up prices, offline) | 60 |
 | [screen_reader_demo.py](screen_reader_demo.py) | What a screen reader is given: the trend cell text of watchlist rows, the chart summary, the figures of the selected day with Shift+Left and Shift+Right (also with the average and the RSI on), and the chart scrolling along; asked through Qt's accessibility interface; optional picture (made-up prices, offline) | 59 |
@@ -71,6 +72,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/atr_demo.py
 .venv/bin/python scripts/examples/sar_demo.py
 .venv/bin/python scripts/examples/focus_order_demo.py
+.venv/bin/python scripts/examples/chart_panels_demo.py
 .venv/bin/python scripts/examples/screen_reader_demo.py
 .venv/bin/python scripts/examples/keyboard_demo.py
 .venv/bin/python scripts/examples/variants_demo.py

@@ -209,14 +209,20 @@ class ChartWindow(QWidget):
     :param rows: Stored daily prices of this instrument.
     :param indicator_store: Restores the saved indicator choice when the window opens and
         saves every change; ``None`` keeps the choice for this window only.
+    :param docked_controls: Keep the indicator controls out of the window, in
+        :attr:`controls_panel` (one column, nothing folded), for a host that docks them
+        beside the chart.
     :param parent: Optional Qt parent.
     """
 
     def __init__(self, symbol: str, name: str, rows: list[PriceRow],
                  indicator_store: IndicatorStore | None = None,
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, docked_controls: bool = False) -> None:
         """Build the plots and connect the hover."""
         super().__init__(parent)
+        self._docked = docked_controls
+        #: The indicator controls as a widget of their own (``None`` unless docked).
+        self.controls_panel: QWidget | None = QWidget() if docked_controls else None
         self.setWindowTitle(f"{name} ({symbol})")
         self.resize(1000, 640)
         self.bars = Bars.from_rows(rows)
@@ -273,9 +279,8 @@ class ChartWindow(QWidget):
         # advanced rows (bands over the price chart, panels below it) can be folded away.
         # Rows wrap when the window is narrow, so a wide font (as on Windows) can never
         # force the window wider.
-        indicators = FlowLayout()
-        bands_row = FlowLayout()
-        panels = FlowLayout()
+        row_type = QVBoxLayout if docked_controls else FlowLayout
+        indicators, bands_row, panels = row_type(), row_type(), row_type()
         self.advanced_button = QPushButton()
         self.advanced_button.setCheckable(True)
         self.advanced_button.setToolTip(
@@ -371,8 +376,16 @@ class ChartWindow(QWidget):
             top.addWidget(button)
             self.range_buttons[label] = button
         layout.addLayout(top)
-        layout.addLayout(indicators)
-        layout.addWidget(self.advanced_box)
+        if docked_controls:
+            column = QVBoxLayout(self.controls_panel)
+            column.setContentsMargins(4, 4, 4, 4)
+            column.addLayout(indicators)
+            column.addWidget(self.advanced_box)
+            column.addStretch(1)
+            self.advanced_button.hide()
+        else:
+            layout.addLayout(indicators)
+            layout.addWidget(self.advanced_box)
         layout.addWidget(self.save_notice)
         if not len(self.bars):
             self.readout.setText(f"No data stored for {symbol}.")
@@ -497,15 +510,26 @@ class ChartWindow(QWidget):
 
         Controls that are folded away or disabled are skipped by Qt while they are.
         """
-        set_tab_order([
-            getattr(self, "glw", None),
+        if self._docked:
+            set_tab_order([getattr(self, "glw", None), *self.range_buttons.values()])
+            return
+        set_tab_order([getattr(self, "glw", None), *self.control_chain(),
+                       *self.range_buttons.values()])
+
+    def control_chain(self) -> list[QWidget]:
+        """Return the indicator controls in the order Tab visits them.
+
+        :returns: Moving averages, volume average, the buttons, then the advanced controls
+            (the "Advanced" button is left out of a docked panel, where nothing is folded).
+        """
+        fold = [] if self._docked else [self.advanced_button]
+        return [
             self.sma_check, self.ema_check, self.overlay_button, self.volume_period,
-            self.advanced_button, self.guide_button, self.keys_button,
+            *fold, self.guide_button, self.keys_button,
             self.band_check, self.band_button, self.cross_check, self.sar_check, self.sar_step,
             self.rsi_check, self.rsi_period, self.macd_check, self.macd_button,
             self.atr_check, self.atr_period,
-            *self.range_buttons.values(),
-        ])
+        ]
 
     @property
     def focus_target(self) -> QWidget:
@@ -868,7 +892,7 @@ class ChartWindow(QWidget):
         self.advanced_button.setText(
             f"Advanced{note} {'▾' if self.advanced_open else '▸'}"
         )
-        self.advanced_box.setVisible(self.advanced_open)
+        self.advanced_box.setVisible(self.advanced_open or self._docked)
 
     def _sync_band_controls(self) -> None:
         """Make the Bollinger checkbox show :attr:`bollinger` without firing handlers."""

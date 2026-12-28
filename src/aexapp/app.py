@@ -70,10 +70,10 @@ def _build_window(repo: PriceRepository, settings: Settings):
     :returns: The (not yet shown) main window.
     """
     from aexapp.chartdata import IndicatorSettings
+    from aexapp.ui.chart_panels import ChartPanelsMainWindow, LayoutChoice
     from aexapp.ui.chart_window import IndicatorStore
     from aexapp.ui.main_window import (
         ExportChoice,
-        MainWindow,
         RenderingChoice,
         WatchlistChoice,
     )
@@ -81,7 +81,7 @@ def _build_window(repo: PriceRepository, settings: Settings):
     instruments = load_instruments()
     repo.upsert_instruments(instruments)
     source = YahooDataSource()
-    return MainWindow(
+    return ChartPanelsMainWindow(
         load_entries=lambda: build_watchlist(repo, settings.watchlist),
         update_task=lambda progress, cancel: refresh(
             source, repo, instruments, progress=progress, cancel=cancel
@@ -105,6 +105,8 @@ def _build_window(repo: PriceRepository, settings: Settings):
             load=lambda: IndicatorSettings.from_dict(settings.indicators),
             save=lambda chosen: settings.set_indicators(chosen.to_dict()),
         ),
+        layout_choice=LayoutChoice(load=lambda: settings.chart_layout,
+                                   save=settings.set_chart_layout),
     )
 
 

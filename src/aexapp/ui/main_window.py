@@ -470,5 +470,14 @@ class MainWindow(QWidget):
             return
         symbol = self.proxy.index(index.row(), 1).data()
         name = self.proxy.index(index.row(), 0).data()
-        self._show_window(ChartWindow(
-            symbol, name, self._load_prices(symbol), self._indicator_store))
+        self._show_window(self._make_chart(symbol, name, self._load_prices(symbol)))
+
+    def _make_chart(self, symbol: str, name: str, rows: list[PriceRow]) -> QWidget:
+        """Build the chart window of one instrument (a layout may change how).
+
+        :param symbol: Ticker.
+        :param name: Display name.
+        :param rows: Its stored prices.
+        :returns: The window, not yet shown.
+        """
+        return ChartWindow(symbol, name, rows, self._indicator_store)

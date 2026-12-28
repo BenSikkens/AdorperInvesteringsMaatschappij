@@ -492,6 +492,8 @@ Het bereik gebruikt slotkoersen, dus het kan een beetje afwijken van een site di
 
 ## 35. Geavanceerde indicators weggevouwen
 
+Let op: de echte app opent grafieken met de bediening in het paneel "Indicators" (check 46), waar niets is ingeklapt, dus elke "druk op Advanced" in deze checks betekent: gebruik de bediening in het paneel. De vouw die hier staat is wat een grafiek zonder panelen toont (het voorbeeld hieronder).
+
 ```
 .venv/bin/python scripts/examples/advanced_indicators_demo.py pictures
 ```
@@ -659,9 +661,25 @@ Offline, met verzonnen koersen. Het drukt de echte Tab-toets door het hoofdvenst
 In de echte app (`.venv/bin/python -m aexapp`):
 
 1. Druk herhaaldelijk op Tab in het hoofdvenster. Verwacht: de watchlist, dan "Compare selected" (zodra er rijen geselecteerd zijn), "Update now", "Edit watchlist...", "Export CSV...", dan de vakjes; Tab blijft niet in de tabel hangen (de pijltjestoetsen bewegen tussen cellen). Elke stop toont een markering en de watchlist toont een blauw kader.
-2. Selecteer een rij, druk op Enter of dubbelklik om de grafiek te openen. Verwacht: het grafiekvenster opent met de focus op de grafiek (blauw kader); Tab gaat naar "SMA 20", "EMA 50", de andere indicatorbedieningen, en eindigt op 1M, 3M, 6M, 1Y, 5Y, Max. Spatie op een bereikknop toont dat bereik.
+2. Selecteer een rij, druk op Enter of dubbelklik om de grafiek te openen. Verwacht: het grafiekvenster opent met de focus op de grafiek (blauw kader); Tab gaat langs 1M, 3M, 6M, 1Y, 5Y, Max en daarna naar "SMA 20", "EMA 50" en de andere indicatorbedieningen van het paneel. Spatie op een bereikknop toont dat bereik.
 3. Sluit het grafiekvenster (Alt+F4, of de sluitknop van het venster). Verwacht: het hoofdvenster is weer actief en de focus staat op de bediening die de grafiek opende.
 4. Open "Compare selected" op dezelfde manier: de focus begint op "Relative strength vs AEX", dan de bereikknoppen.
+
+## 46. Grafiekvensters met panelen
+
+```
+.venv/bin/python scripts/examples/chart_panels_demo.py pictures
+```
+
+Offline, verzonnen prijzen, een tijdelijke database en instellingenbestand. Hij bouwt het venster dat de app opent en print dat een grafiek een eigen venster is en welke panelen hij heeft, de details van het aandeel, de RSI aangezet vanuit het indicatorpaneel, een tweede grafiek als ander venster met eigen details en een andere positie, de indeling na het verbergen van het indicatorpaneel en het verplaatsen van het detailspaneel naar onderen, dezelfde indeling in een grafiek van een nieuw venster uit hetzelfde instellingenbestand, en de reset. `pictures/chart.png` en `pictures/rearranged.png` tonen het (maak de folder eerst aan, of laat het argument weg).
+
+In de app:
+
+1. Dubbelklik een rij, of druk Enter erop: de grafiek opent in een eigen venster. Rechts staan een paneel "Indicators" (elke indicatorbediening, één per regel) en een paneel "Details" (laatste slotkoers, dagverandering, 52-wekenbereik en hoe het aandeel het deed tegen de AEX).
+2. Vink "RSI 14" aan in het paneel: de RSI verschijnt onder de grafiek. Open een tweede aandeel: dat is een ander venster, een beetje opzij van het eerste, met zijn eigen bediening en zijn eigen details.
+3. Sleep de titelbalk van "Details" naar de onderkant van het venster, verberg "Indicators" met zijn sluitknop (View, Indicators haalt hem terug) en sleep de rand tussen een paneel en de grafiek om het te vergroten of verkleinen. Sluit de grafiek en open een andere: die heeft dezelfde indeling, ook na een herstart van de app. View, Reset layout zet de panelen terug.
+4. Druk Ctrl+3: de focus gaat naar "SMA 20" (het paneel wordt eerst getoond als het verborgen was). Druk Ctrl+2: terug naar de grafiek. Tab gaat van de grafiek naar de bereikknoppen en dan langs de bediening van het paneel.
+5. "Compare selected" opent nog steeds het gewone vergelijkingsvenster. Zoom één grafiek: de tijdassen van alle open grafieken volgen als "Link time axes" aan staat.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 
