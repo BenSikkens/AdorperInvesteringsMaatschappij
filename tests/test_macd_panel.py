@@ -25,6 +25,11 @@ from aexapp.ui.axis_link import AxisLinker  # noqa: E402
 from aexapp.ui.chart_window import ChartWindow  # noqa: E402
 from aexapp.ui.indicator_dialog import MacdDialog  # noqa: E402
 
+#: The most blank space allowed under the bottom plot: its date axis, which is taller with the
+#: macOS font (33 pixels there, under 30 on Linux). A panel that was hidden but still reserved
+#: its share would leave a gap of over 100 pixels.
+MAX_GAP = 50
+
 
 @pytest.fixture(scope="module")
 def qapp():
@@ -207,7 +212,7 @@ def test_hidden_panels_reserve_no_space(qapp):
     window.set_rsi(RsiSetting(False))
     for _ in range(3):
         qapp.processEvents()
-    assert window.glw.height() - window.volume_plot.sceneBoundingRect().bottom() < 30
+    assert window.glw.height() - window.volume_plot.sceneBoundingRect().bottom() < MAX_GAP
 
 
 def test_window_stays_narrow_with_every_indicator_on(qapp):
