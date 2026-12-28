@@ -7,11 +7,22 @@ cannot be avoided ("overbought", "trend") are explained in :data:`GLOSSARY`.
 
 The explanations do not depend on the periods the user picks, because those can be changed:
 they speak of "the number in the name" instead of a fixed number of days.
+
+Every text exists in English and in Dutch (:mod:`aexapp.explanations_nl`). :func:`texts` gives
+the set for a language, and an unknown language gives English, so a wrong value in the
+settings file never causes an error.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+#: The languages the guide and the tooltips exist in, as stored in the settings (``language``).
+LANGUAGES = ("en", "nl")
+#: Used when no language was chosen or the stored value is not one of :data:`LANGUAGES`.
+DEFAULT_LANGUAGE = "en"
+#: How each language is named in the guide's language box, in that language itself.
+LANGUAGE_NAMES = {"en": "English", "nl": "Nederlands"}
 
 
 @dataclass(frozen=True)
@@ -185,15 +196,112 @@ REMINDER = (
 )
 
 
-def explanation(key: str) -> Explanation:
+#: Tooltips of the controls that are not an indicator themselves, by the name of the chart
+#: window attribute that holds the control.
+CONTROL_TIPS: dict[str, str] = {
+    "overlay_button": "Choose which moving averages to show and how many days each one "
+                      "looks back.",
+    "band_button": "Choose how many days the bands look back and how wide they are.",
+    "macd_button": "Choose how many days the fast average, the slow average and the signal "
+                   "line look back.",
+    "rsi_period": "How many days the RSI looks back. 14 is the usual choice.",
+    "sar_step": "How fast the Parabolic SAR dots follow the price. 0.02 is the usual choice; "
+                "a higher number follows more closely and flips more often.",
+    "atr_period": "How many days the ATR averages over. 14 is the usual choice.",
+    "keys_button": "The keys that zoom and move the chart without a mouse. F1 shows them too.",
+    "guide_button": "A short explanation, in plain words, of every indicator on this chart.",
+}
+
+
+@dataclass(frozen=True)
+class GuideLabels:
+    """The fixed words of the guide window around the explanations.
+
+    :param window_title: Title of the window.
+    :param heading: Heading at the top of the text.
+    :param shows: Label before what an indicator shows.
+    :param reading: Label before how to read it.
+    :param caution: Label before what to keep in mind.
+    :param words: Heading of the list of words.
+    :param language: Label of the language box.
+    :param close: Text of the Close button.
+    """
+
+    window_title: str
+    heading: str
+    shows: str
+    reading: str
+    caution: str
+    words: str
+    language: str
+    close: str
+
+
+#: The English labels of the guide.
+LABELS = GuideLabels(
+    window_title="Indicator guide",
+    heading="Indicators in plain words",
+    shows="What it shows.",
+    reading="How to read it.",
+    caution="Keep in mind.",
+    words="Words used above",
+    language="Language",
+    close="Close",
+)
+
+
+@dataclass(frozen=True)
+class Texts:
+    """Everything the guide and the tooltips say, in one language.
+
+    :param explanations: One :class:`Explanation` per indicator, in the order of the guide.
+    :param glossary: ``(term, meaning)`` pairs.
+    :param reminder: The closing reminder that an indicator is not advice.
+    :param labels: The fixed words of the guide window.
+    :param control_tips: Tooltips of the controls that are not indicators, by attribute name.
+    """
+
+    explanations: tuple[Explanation, ...]
+    glossary: tuple[tuple[str, str], ...]
+    reminder: str
+    labels: GuideLabels
+    control_tips: dict[str, str]
+
+
+def normalise_language(value: object) -> str:
+    """Turn a stored language value into one of :data:`LANGUAGES`.
+
+    :param value: What the settings file holds: anything, including ``None``.
+    :returns: ``value`` if it is a known language code (in any letter case), else
+        :data:`DEFAULT_LANGUAGE`.
+    """
+    if isinstance(value, str) and value.strip().lower() in LANGUAGES:
+        return value.strip().lower()
+    return DEFAULT_LANGUAGE
+
+
+def texts(language: object = DEFAULT_LANGUAGE) -> Texts:
+    """Return all the guide and tooltip texts of a language.
+
+    :param language: ``"en"`` or ``"nl"``; anything else gives English.
+    :returns: The :class:`Texts` of that language.
+    """
+    if normalise_language(language) == "nl":
+        from aexapp import explanations_nl as nl
+        return Texts(nl.EXPLANATIONS, nl.GLOSSARY, nl.REMINDER, nl.LABELS, nl.CONTROL_TIPS)
+    return Texts(EXPLANATIONS, GLOSSARY, REMINDER, LABELS, CONTROL_TIPS)
+
+
+def explanation(key: str, language: object = DEFAULT_LANGUAGE) -> Explanation:
     """Return the explanation of one indicator.
 
     :param key: ``"sma"``, ``"ema"``, ``"bollinger"``, ``"rsi"``, ``"macd"``, ``"volume"``,
         ``"crossover"``, ``"atr"`` or ``"sar"``.
+    :param language: ``"en"`` or ``"nl"``; anything else gives English.
     :returns: Its :class:`Explanation`.
     :raises KeyError: If ``key`` is not an indicator.
     """
-    for item in EXPLANATIONS:
+    for item in texts(language).explanations:
         if item.key == key:
             return item
     raise KeyError(key)

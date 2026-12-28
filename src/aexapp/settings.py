@@ -18,6 +18,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from aexapp.explanations import DEFAULT_LANGUAGE, normalise_language
 from aexapp.paths import default_settings_path
 from aexapp.staleness import DEFAULT_STALE_AFTER_DAYS
 
@@ -30,6 +31,7 @@ DEFAULTS: dict[str, Any] = {
     "indicators": None,
     "stale_after_days": DEFAULT_STALE_AFTER_DAYS,
     "chart_layout": None,
+    "language": DEFAULT_LANGUAGE,
 }
 
 WATCHLIST = "watchlist"
@@ -37,6 +39,7 @@ SOFTWARE_RENDERING = "software_rendering"
 INDICATORS = "indicators"
 STALE_AFTER_DAYS = "stale_after_days"
 CHART_LAYOUT = "chart_layout"
+LANGUAGE = "language"
 
 
 class Settings:
@@ -163,6 +166,22 @@ class Settings:
         :returns: ``True`` if the file was saved, ``False`` if saving failed.
         """
         return self.set(CHART_LAYOUT, str(layout))
+
+    @property
+    def language(self) -> str:
+        """The language of the indicator guide and tooltips: ``"en"`` (default) or ``"nl"``.
+
+        A missing, unknown or wrongly typed value in the file gives English, without an error.
+        """
+        return normalise_language(self.get(LANGUAGE))
+
+    def set_language(self, language: str) -> bool:
+        """Store the language of the indicator guide and tooltips.
+
+        :param language: ``"en"`` or ``"nl"``; anything else is stored as English.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed.
+        """
+        return self.set(LANGUAGE, normalise_language(language))
 
     @property
     def stale_after_days(self) -> int:

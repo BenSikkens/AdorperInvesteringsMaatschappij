@@ -1,0 +1,213 @@
+"""The Dutch version of the indicator explanations (see :mod:`aexapp.explanations`).
+
+Same indicators, in the same order, with the same fields, and the same list of words, so
+:func:`aexapp.explanations.texts` can hand out either language. The texts are plain language
+like the English ones: the few words that cannot be avoided ("overgekocht", "trend") are
+explained in :data:`GLOSSARY`. The names of the controls on the chart stay English, because
+the controls themselves are English; where a Dutch name differs, the control's name follows
+in brackets.
+"""
+
+from __future__ import annotations
+
+from aexapp.explanations import Explanation, GuideLabels
+
+EXPLANATIONS: tuple[Explanation, ...] = (
+    Explanation(
+        "sma", "SMA (eenvoudig voortschrijdend gemiddelde)",
+        "Het gemiddelde van de slotkoersen van de afgelopen dagen (het getal in de naam). "
+        "Het strijkt de dagelijkse op- en neergaande bewegingen glad, zodat je de richting "
+        "kunt zien.",
+        "Het gemiddelde van de slotkoersen over de afgelopen dagen; het getal in de naam is "
+        "het aantal dagen. Elke dag schuift het gemiddelde een dag op.",
+        "De lijn beweegt langzamer dan de koers. Staat de koers boven de lijn, dan was de "
+        "koers de laatste tijd hoger dan zijn recente gemiddelde; eronder was hij lager. "
+        "Een lijn die omhoog loopt betekent dat de trend omhoog wijst, een lijn die omlaag "
+        "loopt dat hij omlaag wijst.",
+        "Hij kijkt alleen achteruit, dus hij draait pas nadat de koers al is gedraaid. "
+        "Een langere periode geeft een gladdere maar tragere lijn.",
+    ),
+    Explanation(
+        "ema", "EMA (exponentieel voortschrijdend gemiddelde)",
+        "Zoals het eenvoudige gemiddelde, maar de laatste dagen tellen zwaarder mee, dus "
+        "het reageert eerder als de koers van richting verandert.",
+        "Een gemiddelde van de slotkoersen over de afgelopen dagen, waarin de nieuwste "
+        "dagen zwaarder meewegen dan de oudere.",
+        "Lees het zoals het eenvoudige gemiddelde: koers boven de lijn is de laatste tijd "
+        "hoger dan gewoonlijk, eronder lager. Omdat het de koers dichter volgt, draait het "
+        "eerder.",
+        "Eerder reageren betekent ook vaker vals alarm: een korte dip kan het laten "
+        "draaien terwijl de trend niet is veranderd.",
+    ),
+    Explanation(
+        "bollinger", "Bollinger Bands",
+        "Een band rond de gemiddelde koers. Hij is breed als de koers veel heeft "
+        "geschommeld en smal als het rustig was. Dicht bij de bovenrand is de koers hoog "
+        "vergeleken met de laatste dagen, dicht bij de onderrand is hij laag.",
+        "Drie lijnen: de gemiddelde koers in het midden, en een bovenste en een onderste "
+        "lijn een paar gewone dagschommelingen erboven en eronder. Het gekleurde vlak "
+        "ertussen is waar de koers meestal blijft.",
+        "Een koers dicht bij de bovenste lijn is hoog vergeleken met de laatste weken, "
+        "dicht bij de onderste lijn is hij laag. Een band die smaller wordt betekent dat "
+        "de koers rustig is geworden; een bredere band dat hij meer schommelt.",
+        "Een rand raken is geen signaal om te kopen of te verkopen: in een sterke trend "
+        "kan de koers lang langs een rand blijven lopen.",
+    ),
+    Explanation(
+        "rsi", "RSI (relatieve sterkte-index)",
+        "Een getal van 0 tot 100 dat recente stijgingen met recente dalingen vergelijkt. "
+        "Boven 70 is de koers snel gestegen en kan hij aan een pauze toe zijn "
+        "(overgekocht). Onder 30 is hij snel gedaald en kan hij aan een opleving toe zijn "
+        "(oververkocht).",
+        "Een getal tussen 0 en 100, getekend in een eigen paneel onder het volume. Het "
+        "vergelijkt hoeveel de koers steeg op zijn stijgdagen met hoeveel hij daalde op "
+        "zijn daldagen, over de afgelopen dagen (het getal in de naam).",
+        "De gestippelde lijnen markeren 30 en 70. Boven 70 is de koers snel gestegen en "
+        "kan hij aan een pauze toe zijn (overgekocht); onder 30 is hij snel gedaald en "
+        "kan hij aan een opleving toe zijn (oververkocht). Rond 50 zijn de stijgingen en "
+        "dalingen ongeveer even groot.",
+        "Een koers kan in een sterke trend lang overgekocht of oververkocht blijven, dus "
+        "als de lijn 70 of 30 passeert is dat een reden om beter te kijken, geen reden om "
+        "te handelen.",
+    ),
+    Explanation(
+        "macd", "MACD (convergentie en divergentie van voortschrijdende gemiddelden)",
+        "Vergelijkt een snel en een traag gemiddelde van de koers. Als de blauwe lijn "
+        "boven de oranje lijn komt, draait de recente trend omhoog; eronder, omlaag. De "
+        "balkjes tonen het verschil tussen de twee lijnen.",
+        "Het verschil tussen een snel en een traag gemiddelde van de koers (de blauwe "
+        "lijn), een gladgestreken versie van dat verschil (de gestippelde oranje lijn) en "
+        "balkjes die laten zien hoe ver de twee lijnen uit elkaar liggen, getekend in een "
+        "paneel onderaan.",
+        "Als de blauwe lijn boven de oranje lijn komt, draait de recente koersbeweging "
+        "omhoog; komt hij eronder, dan omlaag. Groene balkjes boven nul en rode balkjes "
+        "eronder laten zien of de blauwe lijn boven of onder de oranje ligt, en balkjes "
+        "die korter worden betekenen dat de twee lijnen naar elkaar toe komen.",
+        "Zoals de gemiddelden waaruit hij is opgebouwd volgt hij de koers en komt hij te "
+        "laat bij keerpunten. Bij een koers die zijwaarts beweegt kruist hij vaak heen en "
+        "weer zonder veel te betekenen.",
+    ),
+    Explanation(
+        "volume", "Volumegemiddelde (Volume average)",
+        "Het gemiddelde aantal aandelen dat per dag is verhandeld over de laatste dagen "
+        "(het getal ernaast). Balkjes die ver boven de lijn uitsteken, oranje gemarkeerd, "
+        "zijn ongewoon drukke dagen.",
+        "Hoeveel aandelen per dag van eigenaar wisselden, als balkjes, met een lijn voor "
+        "het gemiddelde van de laatste dagen. Een dag met meer dan twee keer het "
+        "gemiddelde wordt gemarkeerd als piek.",
+        "Een koersbeweging op een drukke dag wordt door veel kopers en verkopers gedragen, "
+        "dus ze zegt meer dan dezelfde beweging op een rustige dag. De regel boven de "
+        "grafiek toont het volume van de dag als veelvoud van het gemiddelde, en voegt "
+        "het woord SPIKE toe als het meer dan twee keer zo druk is.",
+        "Een drukke dag zegt niet of de koers omhoog of omlaag zal gaan. Pieken komen "
+        "vaak met nieuws, of als grote beleggers op een vaste datum handelen. Een index "
+        "heeft geen volume.",
+    ),
+    Explanation(
+        "crossover", "Golden Cross en Death Cross",
+        "Markeert de dagen dat een sneller gemiddelde van de slotkoers boven (Golden "
+        "Cross) of onder (Death Cross) een trager gemiddelde komt. Het is een langzaam "
+        "signaal dat de trend van de afgelopen maanden mogelijk draait.",
+        "Twee gemiddelden van de slotkoers: een sneller over ruwweg de laatste tien weken "
+        "en een trager over ruwweg de laatste veertig. Een Golden Cross is de dag dat het "
+        "snellere gemiddelde boven het tragere komt, een Death Cross de dag dat het "
+        "eronder komt.",
+        "Een groene driehoek met de woorden Golden Cross markeert een dag waarop de trend "
+        "van de afgelopen maanden van omlaag naar omhoog draaide. Een oranje driehoek met "
+        "Death Cross markeert een draai van omhoog naar omlaag. De regel boven de grafiek "
+        "noemt de dag. In de watchlist staat een recente kruising in de kolom Signal.",
+        "De gemiddelden kijken achteruit, dus de koers is vaak al ver bewogen als de "
+        "kruising verschijnt. Kruisingen zijn zeldzaam, en bij een koers die zijwaarts "
+        "beweegt kunnen ze in paren komen die elkaar opheffen. Ze voorspellen de "
+        "toekomst niet.",
+    ),
+    Explanation(
+        "atr", "ATR (gemiddelde ware range)",
+        "Hoeveel euro de koers gewoonlijk per dag beweegt, gemiddeld over de laatste dagen "
+        "(het getal in de naam). Een hogere lijn betekent grotere schommelingen. Het zegt "
+        "niet of de koers zal stijgen of dalen.",
+        "Een lijn in een eigen paneel onderaan, in euro. Elke dag telt de hele afstand die "
+        "de koers aflegde, van de laagste tot de hoogste koers, en een sprong ten opzichte "
+        "van de vorige slotkoers telt ook mee. De lijn is het gemiddelde daarvan over de "
+        "laatste dagen.",
+        "Een stijgende lijn betekent dat de koers meer is gaan schommelen; een dalende lijn "
+        "dat hij rustiger is geworden. Het label noemt de laatste waarde: een aandeel met "
+        "een ATR van 2 euro beweegt gewoonlijk ongeveer 2 euro per dag. Sommige beleggers "
+        "zetten een stop-loss (een koers waarbij ze verkopen om een verlies te beperken) "
+        "een paar keer die afstand onder de huidige koers, zodat een gewone dag hem niet "
+        "raakt.",
+        "Het meet de grootte van de bewegingen, niet hun richting. Een hoge waarde na een "
+        "grote daling of stijging is normaal en zakt weer weg. Vergelijk hem alleen met het "
+        "eigen verleden van hetzelfde aandeel: een goedkoop aandeel beweegt minder euro's "
+        "dan een duur aandeel.",
+    ),
+    Explanation(
+        "sar", "Parabolic SAR",
+        "Stippen die de koers volgen. Stippen onder de kaarsen betekenen dat de koers "
+        "steeg; stippen erboven dat hij daalde. Een grotere ruit markeert de dag dat de "
+        "stippen naar de andere kant springen.",
+        "Een rij stippen op de koersgrafiek, een per dag. Bij een stijgende koers staan "
+        "de stippen onder de kaarsen en kruipen ze omhoog; bij een dalende koers staan ze "
+        "erboven en kruipen ze omlaag. Ze gaan sneller naarmate de trend langer duurt. "
+        "Raakt de koers een stip, dan springen de stippen naar de andere kant van de koers "
+        "en markeert een grotere ruit die dag.",
+        "Stippen onder de koers: de trend is omhoog. Stippen erboven: de trend is omlaag. "
+        "Sommige beleggers gebruiken de stip als niveau om te verkopen (een meelopende "
+        "stop-loss), omdat hij met de koers meestijgt maar nooit terugzakt. De regel boven "
+        "de grafiek geeft de koers van de stip en voegt het woord flipped toe op de dag "
+        "van een sprong. Het getal ernaast bepaalt hoe snel de stippen de koers volgen: "
+        "een hoger getal volgt dichter en springt vaker om.",
+        "Bij een koers die zijwaarts beweegt springen de stippen steeds heen en weer en "
+        "betekenen ze weinig. Hij volgt de koers, dus hij komt te laat bij keerpunten. "
+        "Hij voorspelt de toekomst niet.",
+    ),
+)
+
+#: Words used in the explanations that need a plain definition: ``(term, meaning)``.
+GLOSSARY: tuple[tuple[str, str], ...] = (
+    ("Slotkoers", "De prijs van de laatste transactie van een handelsdag."),
+    ("Handelsdag", "Een dag dat de beurs open is; weekenden en feestdagen tellen niet mee."),
+    ("Gemiddelde", "Tel de prijzen op en deel door hoeveel het er zijn."),
+    ("Trend", "De richting waarin de koers zich in het algemeen beweegt: omhoog, omlaag "
+              "of zijwaarts."),
+    ("Overgekocht", "De koers is snel gestegen, en sommige beleggers verwachten dat hij "
+                    "even stopt of daalt."),
+    ("Oververkocht", "De koers is snel gedaald, en sommige beleggers verwachten dat hij "
+                     "terugveert."),
+)
+
+#: Shown at the end of the guide.
+REMINDER = (
+    "Een indicator vat koersen uit het verleden samen. Hij voorspelt de toekomst niet en "
+    "is geen advies om te kopen of te verkopen."
+)
+
+#: The fixed words of the guide window.
+LABELS = GuideLabels(
+    window_title="Indicatorgids",
+    heading="Indicatoren in gewone woorden",
+    shows="Wat hij laat zien.",
+    reading="Hoe je hem leest.",
+    caution="Houd in gedachten.",
+    words="Woorden die hierboven staan",
+    language="Taal",
+    close="Sluiten",
+)
+
+#: Tooltips of the controls that are not an indicator themselves (see
+#: :data:`aexapp.explanations.CONTROL_TIPS`).
+CONTROL_TIPS: dict[str, str] = {
+    "overlay_button": "Kies welke voortschrijdende gemiddelden je ziet en hoeveel dagen "
+                      "elk terugkijkt.",
+    "band_button": "Kies hoeveel dagen de banden terugkijken en hoe breed ze zijn.",
+    "macd_button": "Kies hoeveel dagen het snelle gemiddelde, het trage gemiddelde en de "
+                   "signaallijn terugkijken.",
+    "rsi_period": "Hoeveel dagen de RSI terugkijkt. 14 is de gebruikelijke keuze.",
+    "sar_step": "Hoe snel de stippen van de Parabolic SAR de koers volgen. 0.02 is de "
+                "gebruikelijke keuze; een hoger getal volgt dichter en springt vaker om.",
+    "atr_period": "Over hoeveel dagen de ATR middelt. 14 is de gebruikelijke keuze.",
+    "keys_button": "De toetsen waarmee je de grafiek zonder muis zoomt en verschuift. F1 "
+                   "toont ze ook.",
+    "guide_button": "Een korte uitleg, in gewone woorden, van elke indicator op deze "
+                    "grafiek.",
+}

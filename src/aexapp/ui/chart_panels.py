@@ -296,6 +296,7 @@ class ChartPanelsMainWindow(MainWindow):
         :returns: The window, not yet shown.
         """
         store: IndicatorStore | None = self._indicator_store
-        chart = ChartWindow(symbol, name, rows, store, docked_controls=True)
+        chart = ChartWindow(symbol, name, rows, store, docked_controls=True,
+                            language_choice=self._language_choice)
         return ChartPanelsWindow(chart, self.entry_for(symbol), self._layout_choice,
                                  cascade=len(self.charts) % 6)
