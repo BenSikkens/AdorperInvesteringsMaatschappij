@@ -19,6 +19,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [screen_reader_demo.py](screen_reader_demo.py) | What a screen reader is given: the trend cell text of watchlist rows, the chart summary, the figures of the selected day with Shift+Left and Shift+Right (also with the average and the RSI on), and the chart scrolling along; asked through Qt's accessibility interface; optional picture (made-up prices, offline) | 59 |
 | [keyboard_demo.py](keyboard_demo.py) | Zooming and moving the chart with the keyboard: real key presses (Left, Right, plus, minus, Home, End) and the time window after each, the range buttons cleared, Ctrl combinations left alone, Tab reaching the chart and all range buttons, and the F1 help text; optional picture (made-up prices, offline) | 57 |
 | [variants_demo.py](variants_demo.py) | Comparing interface variants: the `AEXAPP_DATA_DIR` data folder override, the branch name check, two variant branches in a temporary clone, worktrees with their own data copy and code, `shots` pictures of both and `clean` leaving the branches; optional pictures folder (offline, never touches your branches or data) | 71 |
+| [divergence_demo.py](divergence_demo.py) | The price/RSI divergence marks: a bullish and a bearish divergence found from the stored closes and the RSI, the dashed lines and names drawn while the RSI panel stays off, the hover text, a short look-back finding nothing, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 56 |
 | [gaps_demo.py](gaps_demo.py) | The opening gap marks: gaps found from the stored bars alone, the boxes drawn after ticking "Opening gaps", the hover text of a gap up, a gap down and a day without a gap, one size checked by hand, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 54 |
 | [sar_demo.py](sar_demo.py) | The Parabolic SAR dots: dots below the price in an uptrend and above it in a downtrend, the flip days with their hover text, one dot checked by hand, a higher acceleration factor putting the dots closer, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 44 |
 | [atr_demo.py](atr_demo.py) | The ATR panel: legend label and hover text, the first value checked by hand, a gap counting in the true range, a new period, the folded "Advanced" button naming it; optional picture (made-up prices, offline) | 45 |
@@ -74,6 +75,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/atr_demo.py
 .venv/bin/python scripts/examples/sar_demo.py
 .venv/bin/python scripts/examples/gaps_demo.py
+.venv/bin/python scripts/examples/divergence_demo.py
 .venv/bin/python scripts/examples/focus_order_demo.py
 .venv/bin/python scripts/examples/chart_panels_demo.py
 .venv/bin/python scripts/examples/screen_reader_demo.py

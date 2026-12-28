@@ -158,6 +158,26 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "per dag, dus de grafiek kan niet laten zien wat er overdag gebeurde.",
     ),
     Explanation(
+        "divergence", "Divergence",
+        "Markeert de plekken waar de koers en de RSI het oneens zijn. De koers zakt naar een "
+        "nieuw dieptepunt maar de RSI niet, of de koers klimt naar een nieuw hoogtepunt maar "
+        "de RSI niet. De beweging heeft misschien geen kracht meer.",
+        "Twee keerpunten van de koers, een paar dagen uit elkaar, worden vergeleken met de "
+        "RSI op dezelfde dagen. Een gestippelde groene lijn onder de koers, met de woorden "
+        "Bullish divergence, verbindt twee dieptepunten waarbij de koers lager werd en de RSI "
+        "hoger. Een gestippelde oranje lijn boven de koers, met Bearish divergence, verbindt "
+        "twee hoogtepunten waarbij de koers hoger werd en de RSI lager. Het getal ernaast is "
+        "hoeveel dagen de twee keerpunten ten hoogste uit elkaar mogen liggen.",
+        "Een bullish markering zegt dat de daling kracht verliest, een bearish markering dat "
+        "de stijging dat doet. Sommige beleggers zien het als een vroeg teken van een keer en "
+        "wachten tot de koers zelf draait voordat ze handelen. De regel boven de grafiek geeft "
+        "de koers en de RSI van beide keerpunten. De RSI wordt berekend met het aantal dagen "
+        "dat voor de RSI is ingesteld, ook als het paneel verborgen is.",
+        "Het is een aanwijzing, geen belofte: in een sterke trend kan de koers nog lang doorgaan "
+        "na een markering. Een keerpunt is pas een paar dagen later bekend, dus de nieuwste "
+        "dagen tonen er nooit een. Hij voorspelt de toekomst niet.",
+    ),
+    Explanation(
         "sar", "Parabolic SAR",
         "Stippen die de koers volgen. Stippen onder de kaarsen betekenen dat de koers "
         "steeg; stippen erboven dat hij daalde. Een grotere ruit markeert de dag dat de "
@@ -190,6 +210,8 @@ GLOSSARY: tuple[tuple[str, str], ...] = (
                     "even stopt of daalt."),
     ("Oververkocht", "De koers is snel gedaald, en sommige beleggers verwachten dat hij "
                      "terugveert."),
+    ("Divergence", "De koers en de RSI bewegen in verschillende richtingen: de een maakt een "
+                   "nieuw dieptepunt of hoogtepunt en de ander niet."),
 )
 
 #: Shown at the end of the guide.
@@ -221,6 +243,9 @@ CONTROL_TIPS: dict[str, str] = {
     "rsi_period": "Hoeveel dagen de RSI terugkijkt. 14 is de gebruikelijke keuze.",
     "sar_step": "Hoe snel de stippen van de Parabolic SAR de koers volgen. 0.02 is de "
                 "gebruikelijke keuze; een hoger getal volgt dichter en springt vaker om.",
+    "div_lookback": "Hoeveel dagen er ten hoogste tussen de twee keerpunten mogen liggen die "
+                    "worden vergeleken. 20 is de gebruikelijke keuze; een hoger getal vindt "
+                    "meer markeringen.",
     "atr_period": "Over hoeveel dagen de ATR middelt. 14 is de gebruikelijke keuze.",
     "keys_button": "De toetsen waarmee je de grafiek zonder muis zoomt en verschuift. F1 "
                    "toont ze ook.",

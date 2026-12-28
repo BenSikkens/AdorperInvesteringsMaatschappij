@@ -687,7 +687,7 @@ In de app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 10 indicators en 6 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
+Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 11 indicators en 7 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
 
 In de app:
 
@@ -713,6 +713,22 @@ In de app (`python -m aexapp`), met de echte data:
 3. Vergelijk één gap met de kaarsen: de opening van de dag ligt aan de verre rand van het vlak en de vorige hoogste (of laagste) koers aan de nabije rand. Het percentage is de hoogte van het vlak als deel van die vorige hoogste (of laagste) koers.
 4. Haal het vinkje weg: de vlakken verdwijnen. Laat de muis op het vakje rusten: de tooltip zegt wat een gap is. "Indicator guide..." heeft een sectie "Opening gaps".
 5. Klap "Advanced" in: de knop zegt `Advanced (Gaps on) ▸`. Sluit de kaart en open een andere: de vlakken zijn terug. Zet gerust eerst het netwerk uit: er verandert niets, de gaps komen uit de opgeslagen prijzen.
+
+## 49. Divergence tussen koers en RSI
+
+```
+.venv/bin/python scripts/examples/divergence_demo.py pictures/divergence.png
+```
+
+Offline, verzonnen prijzen. De koers daalt hard naar 90, veert op en zakt langzaam naar 89 (een lager dieptepunt terwijl de RSI een hoger dieptepunt maakt), en stijgt later naar 110 en kruipt naar 111 (een hoger hoogtepunt met een lager RSI-hoogtepunt). Hij vindt beide uit de opgeslagen slotkoersen en de RSI (dag 28 en 52), vinkt "Divergence" aan (vier items: een gestippelde lijn en een naam per markering) terwijl het RSI-paneel uit blijft, print de hovertekst van de twee dagen (`Bullish divergence (price 89.00 below 90.00, RSI 5 11.6 above 0.0)`, `Bearish divergence (price 110.00 above 109.00, RSI 5 88.2 below 94.0)`) en van een gewone dag, toont dat een look-back van 10 niets vindt omdat de swings 15 balken uit elkaar liggen, en toont de opgeslagen keuze en de ingeklapte knop (`Advanced (Divergence on) ▸`). `pictures/divergence.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+
+In de app (`python -m aexapp`), met de echte data:
+
+1. Dubbelklik een aandeel, druk "Advanced" en vink "Divergence" aan. Gebruik 6M of 1Y. Een gestippelde groene lijn onder de koers, met `▲ Bullish divergence`, verbindt twee dieptepunten; een gestippelde oranje lijn erboven, met `▼ Bearish divergence`, verbindt twee hoogtepunten. Vink ook "RSI 14" aan om het RSI-paneel onder de grafiek te zien.
+2. Kijk in het RSI-paneel naar de twee dagen van een groene lijn: de koers is lager bij het tweede dieptepunt, de RSI is hoger. Bij een oranje lijn is de koers hoger bij het tweede hoogtepunt en de RSI lager.
+3. Beweeg de muis over het einde van een lijn: de regel boven de grafiek eindigt met `Bullish divergence (price ... below ..., RSI 14 ... above ...)`.
+4. Verander het getal naast "Divergence" (bijvoorbeeld naar 10, daarna naar 40): een kleiner getal houdt alleen keerpunten dicht bij elkaar, een groter getal vindt meer markeringen. Het vak blijft tussen 5 en 100.
+5. Laat de muis op het vakje rusten: de tooltip zegt wat een divergence is. "Indicator guide..." heeft een sectie "Divergence" en een woord in de woordenlijst. Klap "Advanced" in: de knop zegt `Advanced (Divergence on) ▸`. Sluit de kaart en open een andere: de markeringen en het getal zijn terug.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 
