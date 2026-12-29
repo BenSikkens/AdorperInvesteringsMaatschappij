@@ -212,6 +212,25 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "cannot show what happened during the day.",
     ),
     Explanation(
+        "patterns", "Candlestick patterns",
+        "Marks candles whose shape is a classic sign that the price may be about to turn: "
+        "doji, hammer, hanging man, shooting star and bullish and bearish engulfing.",
+        "A small mark next to the candle. A green triangle pointing up below the candle leans "
+        "bullish (the price may rise), an orange triangle pointing down above it leans "
+        "bearish (the price may fall) and a grey diamond above it is a doji, a candle that "
+        "opened and closed at almost the same price, so buyers and sellers were even. A "
+        "hammer has a small body and a long tail downwards after a fall; a hanging man looks "
+        "the same but comes after a rise; a shooting star has a long tail upwards after a "
+        "rise. In an engulfing pattern the body of a day covers the whole body of the day "
+        "before, in the opposite direction.",
+        "The hover line names the pattern and the way it leans. Look at the candles around it "
+        "and at the volume before giving it any weight: a pattern after a long move, on a "
+        "busy day, says more than one in the middle of a sideways stretch.",
+        "These are rules of thumb drawn from the shape of one or two days. Many of them turn "
+        "up by chance and the price often goes on the way it was going. A mark is a reason to "
+        "look closer, not a reason to trade.",
+    ),
+    Explanation(
         "divergence", "Divergence",
         "Marks the places where the price and the RSI disagree. The price sinks to a new low "
         "but the RSI does not, or the price climbs to a new high but the RSI does not. The "

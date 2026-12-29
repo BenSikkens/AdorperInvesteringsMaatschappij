@@ -687,7 +687,7 @@ In the app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 13 indicators and 7 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
+Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 14 indicators and 7 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
 
 In the app:
 
@@ -761,6 +761,22 @@ In the app (`python -m aexapp`), with the real data:
 3. Move the mouse over the chart: the line above ends with `Stochastic 14/3/3 %K 85.2 overbought %D 78.0`, or `oversold` below 20. Early in the history it ends with `%K - %D -`.
 4. Press "Stochastic..." and change a number (for example the %K period to 5, or the smoothing to 1): the lines react faster. Each box stays between 1 and 100, and Cancel changes nothing. Zoom the price chart: the panel moves with it.
 5. Rest the mouse on the tick box: the tooltip says what the oscillator tells. "Indicator guide..." has a "Stochastic (position in the recent range)" section. Fold "Advanced": the button says `Advanced (Stochastic on) ▸`. Close the chart and open another: the panel and the numbers are back.
+
+## 52. Candlestick patterns
+
+```
+.venv/bin/python scripts/examples/patterns_demo.py pictures/patterns.png
+```
+
+Offline, made-up prices. A price falls, rises and falls again with one example of each shape put in by hand. The script prints what is found from the stored bars alone (hammer on day 8, bullish engulfing on 11, doji on 18, hanging man on 20, shooting star on 22, bearish engulfing on 24), ticks "Candlestick patterns" and counts three groups of marks (6 marks), prints the hover text of each (`Hammer (bullish)`, `Doji (neutral)`, ...) and of a day without a pattern, checks the hammer by hand against the rule (body 0.40 of a range of 2.10, lower shadow 1.60), and shows the saved choice and the folded button (`Advanced (Patterns on) ▸`). `pictures/patterns.png` shows the chart (create the folder first, or leave the argument out).
+
+In the app (`python -m aexapp`), with the real data:
+
+1. Double-click a stock, press "Advanced" and tick "Candlestick patterns". Small marks appear next to some candles: green triangles pointing up below a candle, orange ones pointing down above it, grey diamonds above a candle. Use 3M or 6M so the candles are large enough to see.
+2. Move the mouse over a marked candle: the line above the chart ends with the name and the lean, for example `Hammer (bullish)` or `Bearish engulfing (bearish)`. On a candle without a mark it ends as usual.
+3. Check one by eye. A doji has an open and a close that are almost at the same height. A hammer has a small body at the top and a long tail downwards, after some falling days; the same candle after rising days is a hanging man. In an engulfing pair the body of the second day covers the whole body of the first, in the opposite colour.
+4. Untick the box: the marks disappear and the hover text has no pattern name.
+5. Rest the mouse on the tick box: the tooltip says what the marks are. "Indicator guide..." has a "Candlestick patterns" section. Fold "Advanced": the button says `Advanced (Patterns on) ▸`. Close the chart and open another: the marks are back.
 
 ## Known behaviours to be aware of
 

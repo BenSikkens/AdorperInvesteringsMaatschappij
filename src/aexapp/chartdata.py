@@ -21,6 +21,7 @@ from aexapp.divergence import (
     find_divergences,
 )
 from aexapp.gaps import Gap, find_gaps
+from aexapp.patterns import Pattern, find_patterns
 from aexapp.repository import PriceRow
 
 
@@ -752,6 +753,17 @@ def bar_crossovers(bars: Bars) -> dict[int, crossover.Crossover]:
     return {item.index: item for item in found}
 
 
+def bar_patterns(bars: Bars) -> dict[int, Pattern]:
+    """Find the candlestick patterns over the whole history, by bar index.
+
+    :param bars: The instrument's history.
+    :returns: The patterns keyed by the index of the candle that completes them.
+    """
+    found = find_patterns(bars.dates, bars.open.tolist(), bars.high.tolist(),
+                          bars.low.tolist(), bars.close.tolist())
+    return {item.index: item for item in found}
+
+
 def bar_gaps(bars: Bars) -> dict[int, Gap]:
     """Find the opening gaps over the whole history, by bar index.
 
@@ -906,6 +918,7 @@ class IndicatorSettings:
     :param divergence: The divergence marks (price against RSI).
     :param adx: The ADX panel.
     :param stochastic: The Stochastic Oscillator panel.
+    :param patterns: Whether candlestick patterns are marked on the price chart.
     """
 
     overlays: Overlays = Overlays()
@@ -921,6 +934,7 @@ class IndicatorSettings:
     divergence: DivergenceSetting = DivergenceSetting()
     adx: AdxSetting = AdxSetting()
     stochastic: StochasticSetting = StochasticSetting()
+    patterns: bool = False
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -937,6 +951,7 @@ class IndicatorSettings:
                 "crossovers": {"on": self.crossovers},
                 "sar": {"on": self.sar.on, "step": self.sar.step},
                 "gaps": {"on": self.gaps},
+                "patterns": {"on": self.patterns},
                 "divergence": {"on": self.divergence.on, "lookback": self.divergence.lookback},
             },
             "panels": {
@@ -996,6 +1011,7 @@ class IndicatorSettings:
                 _flag(stoch, "on"), _number(stoch, "k", int, indicators.STOCH_K),
                 _number(stoch, "d", int, indicators.STOCH_D),
                 _number(stoch, "smooth", int, indicators.STOCH_SMOOTH)),
+            _flag(_section(overlays, "patterns"), "on"),
         )
 
 

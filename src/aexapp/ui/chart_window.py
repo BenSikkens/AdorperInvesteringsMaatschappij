@@ -58,6 +58,7 @@ from aexapp.chartdata import (
     bar_crossovers,
     bar_divergences,
     bar_gaps,
+    bar_patterns,
     bollinger_lines,
     chart_summary,
     describe_adx,
@@ -85,6 +86,9 @@ from aexapp.crossover import GOLDEN, describe_crossover
 from aexapp.divergence import BULLISH, MAX_LOOKBACK, MIN_LOOKBACK, describe_divergence
 from aexapp.explanations import normalise_language, texts
 from aexapp.gaps import UP, describe_gap
+from aexapp.patterns import BEARISH as PATTERN_BEARISH
+from aexapp.patterns import BULLISH as PATTERN_BULLISH
+from aexapp.patterns import describe_pattern
 from aexapp.repository import PriceRow
 from aexapp.ui.chart_view import ChartView
 from aexapp.ui.flow_layout import FlowLayout
@@ -132,6 +136,11 @@ SAR_DOWN_COLOUR = "#C04000"
 #: Opening gaps: a green box above the previous candle (gap up), an orange one below it (down).
 GAP_UP_COLOUR = "#007A5A"
 GAP_DOWN_COLOUR = "#C04000"
+#: Candlestick patterns: green triangle below the candle (bullish), orange above it (bearish),
+#: a grey diamond above it for a doji (neutral).
+PATTERN_UP_COLOUR = "#007A5A"
+PATTERN_DOWN_COLOUR = "#C04000"
+PATTERN_NEUTRAL_COLOUR = "#555555"
 #: Divergence marks: green for bullish (price falls, RSI does not), orange for bearish.
 DIVERGENCE_UP_COLOUR = "#007A5A"
 DIVERGENCE_DOWN_COLOUR = "#C04000"
@@ -294,6 +303,10 @@ class ChartWindow(QWidget):
         self.gaps = False
         self._gap_marks: dict[int, object] = {}
         self._gap_items: list[object] = []
+        #: Whether candlestick patterns are marked on the price chart.
+        self.patterns = False
+        self._pattern_marks: dict[int, object] = {}
+        self._pattern_items: list[object] = []
         #: Divergences between the price and the RSI (off until the user turns them on).
         self.divergence = DivergenceSetting()
         self._divergence_marks: dict[int, object] = {}
@@ -359,6 +372,8 @@ class ChartWindow(QWidget):
         self.cross_check.toggled.connect(self.set_crossovers)
         self.gap_check = QCheckBox("Opening gaps")
         self.gap_check.toggled.connect(self.set_gaps)
+        self.pattern_check = QCheckBox("Candlestick patterns")
+        self.pattern_check.toggled.connect(self.set_patterns)
         self.div_check = QCheckBox()
         self.div_check.toggled.connect(
             lambda on: self.set_divergence(DivergenceSetting(on, self.divergence.lookback)))
@@ -417,6 +432,7 @@ class ChartWindow(QWidget):
         bands_row.addWidget(_group(self.band_check, self.band_button))
         bands_row.addWidget(self.cross_check)
         bands_row.addWidget(self.gap_check)
+        bands_row.addWidget(self.pattern_check)
         bands_row.addWidget(_group(self.sar_check, self.sar_step))
         bands_row.addWidget(_group(self.div_check, self.div_lookback))
         panels.addWidget(_group(self.rsi_check, self.rsi_period))
@@ -462,7 +478,8 @@ class ChartWindow(QWidget):
             self.macd_plot = self.atr_plot = self.adx_plot = self.stoch_plot = None
             for widget in (self.sma_check, self.ema_check, self.overlay_button,
                            self.rsi_check, self.rsi_period, self.band_check, self.cross_check,
-                           self.gap_check, self.band_button, self.macd_check, self.macd_button,
+                           self.gap_check, self.pattern_check, self.band_button, self.macd_check,
+                           self.macd_button,
                            self.volume_period, self.atr_check, self.atr_period,
                            self.sar_check, self.sar_step, self.div_check, self.div_lookback,
                            self.adx_check, self.adx_period, self.stoch_check,
@@ -593,8 +610,8 @@ class ChartWindow(QWidget):
         self._tips = FocusTips(self)
         self._tipped = [
             self.sma_check, self.ema_check, self.band_check, self.volume_period,
-            self.cross_check, self.gap_check, self.sar_check, self.div_check, self.rsi_check,
-            self.macd_check, self.atr_check, self.adx_check, self.stoch_check,
+            self.cross_check, self.gap_check, self.pattern_check, self.sar_check, self.div_check,
+            self.rsi_check, self.macd_check, self.atr_check, self.adx_check, self.stoch_check,
             *(getattr(self, name) for name in texts().control_tips),
         ]
         for widget in self._tipped:
@@ -607,7 +624,8 @@ class ChartWindow(QWidget):
         tips = {
             self.sma_check: "sma", self.ema_check: "ema", self.band_check: "bollinger",
             self.volume_period: "volume", self.cross_check: "crossover",
-            self.gap_check: "gaps", self.sar_check: "sar", self.div_check: "divergence",
+            self.gap_check: "gaps", self.pattern_check: "patterns", self.sar_check: "sar",
+            self.div_check: "divergence",
             self.rsi_check: "rsi",
             self.macd_check: "macd", self.atr_check: "atr", self.adx_check: "adx",
             self.stoch_check: "stochastic",
@@ -662,8 +680,8 @@ class ChartWindow(QWidget):
         return [
             self.sma_check, self.ema_check, self.overlay_button, self.volume_period,
             *fold, self.guide_button, self.keys_button,
-            self.band_check, self.band_button, self.cross_check, self.gap_check, self.sar_check,
-            self.sar_step, self.div_check, self.div_lookback,
+            self.band_check, self.band_button, self.cross_check, self.gap_check, self.pattern_check,
+            self.sar_check, self.sar_step, self.div_check, self.div_lookback,
             self.rsi_check, self.rsi_period, self.macd_check, self.macd_button,
             self.atr_check, self.atr_period, self.adx_check, self.adx_period,
             self.stoch_check, self.stoch_button,
@@ -737,7 +755,7 @@ class ChartWindow(QWidget):
         return IndicatorSettings(
             self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume,
             self.crossovers, self.atr, self.sar, self.gaps, self.divergence,
-            self.adx, self.stochastic)
+            self.adx, self.stochastic, self.patterns)
 
     def _restore_indicators(self) -> None:
         """Apply the saved indicator choice without saving it again."""
@@ -761,6 +779,7 @@ class ChartWindow(QWidget):
             self.set_volume(saved.volume)
             self.set_crossovers(saved.crossovers)
             self.set_gaps(saved.gaps)
+            self.set_patterns(saved.patterns)
             self.set_divergence(saved.divergence)
             self.set_advanced_open(saved.advanced_open)
         finally:
@@ -1120,6 +1139,8 @@ class ChartWindow(QWidget):
             names.append("SAR")
         if self.gaps:
             names.append("Gaps")
+        if self.patterns:
+            names.append("Patterns")
         if self.divergence.on:
             names.append("Divergence")
         return names
@@ -1227,6 +1248,53 @@ class ChartWindow(QWidget):
             self.price_plot.addItem(boxes, ignoreBounds=True)
             self._gap_items.append(boxes)
         self.show_bar(self._bar_index)
+
+    def set_patterns(self, on: bool) -> None:
+        """Mark or unmark the candlestick patterns on the price chart.
+
+        Doji, hammer, hanging man, shooting star and bullish and bearish engulfing are found
+        over the whole stored history (rules in :mod:`aexapp.patterns`), so they are right at
+        any zoom level. A bullish pattern is a green triangle pointing up below the candle, a
+        bearish one an orange triangle pointing down above it and a doji a grey diamond above
+        it, so the shape and the position carry the meaning as well as the colour. The name is
+        in the hover line.
+
+        :param on: Whether to show the patterns.
+        """
+        self.patterns = bool(on)
+        self.pattern_check.blockSignals(True)
+        self.pattern_check.setChecked(self.patterns)
+        self.pattern_check.blockSignals(False)
+        self._sync_advanced_button()
+        if self.price_plot is None:
+            return
+        self._persist()
+        for item in self._pattern_items:
+            self.price_plot.removeItem(item)
+        self._pattern_items = []
+        self._pattern_marks = bar_patterns(self.bars) if self.patterns else {}
+        bars = self.bars
+        for bias, colour, symbol in ((PATTERN_BULLISH, PATTERN_UP_COLOUR, "t1"),
+                                     (PATTERN_BEARISH, PATTERN_DOWN_COLOUR, "t"),
+                                     ("neutral", PATTERN_NEUTRAL_COLOUR, "d")):
+            found = [p for p in self._pattern_marks.values() if p.bias == bias]
+            if not found:
+                continue
+            xs = [bars.x[p.index] for p in found]
+            ys = [self._pattern_y(p) for p in found]
+            dots = pg.ScatterPlotItem(x=xs, y=ys, symbol=symbol, size=9,
+                                      brush=pg.mkBrush(colour), pen=pg.mkPen("#ffffff", width=1))
+            self.price_plot.addItem(dots, ignoreBounds=True)
+            self._pattern_items.append(dots)
+        self._fit_y()
+        self.show_bar(self._bar_index)
+
+    def _pattern_y(self, found: object) -> float:
+        """Return the height at which the mark of a pattern is drawn: beside its candle."""
+        bars = self.bars
+        i = found.index
+        gap = (bars.high[i] - bars.low[i]) * 0.35
+        return bars.low[i] - gap if found.bias == PATTERN_BULLISH else bars.high[i] + gap
 
     def set_divergence(self, setting: DivergenceSetting) -> None:
         """Mark or unmark the divergences between the price and the RSI.
@@ -1454,6 +1522,7 @@ class ChartWindow(QWidget):
             + describe_stochastic(self._stoch_lines, self.stochastic.label, i)
             + describe_crossover(self._crossover_marks, i)
             + describe_gap(self._gap_marks, i)
+            + describe_pattern(self._pattern_marks, i)
             + describe_divergence(self._divergence_marks, i, self.rsi.label)
             + describe_sar(self._sar_line, i))
         self.readout.setText(text)
@@ -1507,12 +1576,19 @@ class ChartWindow(QWidget):
                 low, high = min(low, shown.min()), max(high, shown.max())
         pad = (high - low) * 0.05 or 1.0
         room_below = room_above = 0.0
+        for found in self._pattern_marks.values():  # leave room for the marks themselves
+            if mask[found.index]:
+                room = (high - low) * 0.05
+                if found.bias == PATTERN_BULLISH:
+                    room_below = max(room_below, room)
+                else:
+                    room_above = max(room_above, room)
         for found in self._divergence_marks.values():
             if mask[found.second]:  # leave room for the name of a visible mark
                 if found.kind == BULLISH:
-                    room_below = (high - low) * 0.06
+                    room_below = max(room_below, (high - low) * 0.06)
                 else:
-                    room_above = (high - low) * 0.06
+                    room_above = max(room_above, (high - low) * 0.06)
         self.price_plot.setYRange(low - pad - room_below, high + pad + room_above, padding=0)
         if self._macd_lines:
             shown = np.concatenate([self._macd_lines[k][mask] for k in
