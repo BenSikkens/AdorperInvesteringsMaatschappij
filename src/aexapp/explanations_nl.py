@@ -159,6 +159,26 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "Hij voorspelt de toekomst niet.",
     ),
     Explanation(
+        "stochastic", "Stochastic (positie in de recente bandbreedte)",
+        "Een getal van 0 tot 100 dat zegt waar de laatste slotkoers ligt tussen de laagste "
+        "en de hoogste koers van de afgelopen dagen. Dicht bij 100 zit hij bovenin die "
+        "bandbreedte, dicht bij 0 onderin. Boven 80 heet vaak overgekocht, onder 20 "
+        "oververkocht.",
+        "Een eigen paneel onderaan met twee lijnen. De dikke blauwe lijn (%K) is de positie "
+        "van de slotkoers in de recente bandbreedte, over een paar dagen afgevlakt. De "
+        "gestreepte oranje lijn (%D) is een trager gemiddelde van de blauwe lijn. "
+        "Gestreepte grijze lijnen markeren 20 en 80.",
+        "Een lijn boven 80 betekent dat de koers dicht bij zijn recente hoogste punt zit, "
+        "een lijn onder 20 dicht bij zijn recente laagste punt. Als de blauwe lijn de "
+        "oranje kruist, is de koers een beetje van richting veranderd; een kruising boven "
+        "80 of onder 20 krijgt de meeste aandacht. De regel boven de grafiek geeft beide "
+        "getallen en de woorden overbought of oversold. De drie getallen in de naam zijn de "
+        "dagen van de bandbreedte, van de oranje lijn en van de afvlakking.",
+        "In een sterke trend kan de koers lang boven 80 of onder 20 blijven, dus een lijn "
+        "in die gebieden is een reden om beter te kijken, geen reden om te handelen. Hij "
+        "beweegt snel en geeft veel valse signalen, en hij voorspelt de toekomst niet.",
+    ),
+    Explanation(
         "gaps", "Opening gaps",
         "Markeert de dagen die openden boven de hoogste koers van de dag ervoor, of onder "
         "de laagste koers. In de strook tussen de twee dagen is niets verhandeld.",

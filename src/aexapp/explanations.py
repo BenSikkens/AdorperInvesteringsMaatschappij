@@ -177,6 +177,25 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "It does not predict the future.",
     ),
     Explanation(
+        "stochastic", "Stochastic (position in the recent range)",
+        "A number from 0 to 100 that says where the latest close lies between the lowest and "
+        "the highest price of the last few days. Near 100 it is at the top of that range, "
+        "near 0 at the bottom. Above 80 is often called overbought, below 20 oversold.",
+        "A panel of its own at the bottom with two lines. The thick blue line (%K) is the "
+        "position of the close in the recent range, smoothed over a few days. The dashed "
+        "orange line (%D) is a slower average of the blue line. Dashed grey lines mark 20 "
+        "and 80.",
+        "A line above 80 means the price is close to its recent high, a line below 20 close "
+        "to its recent low. When the blue line crosses the orange one, the price has changed "
+        "direction a little; a crossing above 80 or below 20 gets the most attention. The "
+        "hover line gives both numbers and the words overbought or oversold. The three "
+        "numbers in the name are the days of the range, of the orange line and of the "
+        "smoothing.",
+        "In a strong trend the price can stay above 80 or below 20 for a long time, so a "
+        "line in those areas is a reason to look closer, not a reason to trade. It moves "
+        "fast and gives many false signals, and it does not predict the future.",
+    ),
+    Explanation(
         "gaps", "Opening gaps",
         "Marks the days that opened above the highest price of the day before, or below its "
         "lowest price. Nothing was traded in the strip between the two days.",

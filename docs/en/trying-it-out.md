@@ -687,7 +687,7 @@ In the app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 12 indicators and 7 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
+Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 13 indicators and 7 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
 
 In the app:
 
@@ -745,6 +745,22 @@ In the app (`python -m aexapp`), with the real data:
 3. Move the mouse over the chart: the line above ends with `ADX 14 27.3 strong (+DI ..., -DI ...)`, or `weak` at 25 or below. Early in the history it ends with `ADX 14 -`.
 4. Change the number next to "ADX 14" (for example to 7): the lines react faster. The box stays between 2 and 100. Zoom the price chart: the panel moves with it.
 5. Rest the mouse on the tick box: the tooltip says what the ADX tells. "Indicator guide..." has an "ADX (trend strength)" section. Fold "Advanced": the button says `Advanced (ADX on) ▸`. Close the chart and open another: the panel and the number are back.
+
+## 51. Stochastic Oscillator panel
+
+```
+.venv/bin/python scripts/examples/stochastic_demo.py pictures/stochastic.png
+```
+
+Offline, made-up prices. A stock swings up and down in waves for 140 days. It ticks "Stochastic 14/3/3" and prints the legend (`%K: 59.6`, `%D: 71.1`), the hover text of a day near a top (`Stochastic 14/3/3 %K 92.4 overbought %D 92.1`) and near a bottom (`... %K 8.3 oversold %D 8.5`), checks the first %K by hand (33.66, on day 15 = k + smooth − 2) and shows that the first %D comes two days later, the dashed lines at 20 and 80, that periods 5/3/1 give the first %K on day 4, the saved choice and the folded button (`Advanced (Stochastic on) ▸`). `pictures/stochastic.png` shows the chart (create the folder first, or leave the argument out).
+
+In the app (`python -m aexapp`), with the real data:
+
+1. Double-click a stock, press "Advanced" and tick "Stochastic 14/3/3". A panel appears at the bottom with a thick blue line (%K), a dashed orange line (%D) and dashed grey lines at 20 and 80. Use 1Y to see several swings.
+2. Find a top in the price chart: the blue line is near or above the upper grey line. At a low it is near or below the lower one. The orange line follows the blue one a little later.
+3. Move the mouse over the chart: the line above ends with `Stochastic 14/3/3 %K 85.2 overbought %D 78.0`, or `oversold` below 20. Early in the history it ends with `%K - %D -`.
+4. Press "Stochastic..." and change a number (for example the %K period to 5, or the smoothing to 1): the lines react faster. Each box stays between 1 and 100, and Cancel changes nothing. Zoom the price chart: the panel moves with it.
+5. Rest the mouse on the tick box: the tooltip says what the oscillator tells. "Indicator guide..." has a "Stochastic (position in the recent range)" section. Fold "Advanced": the button says `Advanced (Stochastic on) ▸`. Close the chart and open another: the panel and the numbers are back.
 
 ## Known behaviours to be aware of
 
