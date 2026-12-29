@@ -6,7 +6,7 @@ Run from the project root, on Windows, after ``python scripts/build.py``::
 
 Needs Inno Setup 6.3 or newer (``iscc.exe``; ``choco install innosetup``). It is found
 on the PATH, through the ``ISCC`` environment variable or in the default install folders.
-Writes ``dist/installer/AexApp-Setup-<version>.exe``. The version is
+Writes ``dist/installer/AI-mij-Setup-<version>.exe``. The version is
 ``aexapp.__version__``. On other systems it explains that and exits with 2, because
 Inno Setup only runs on Windows.
 """
@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "packaging" / "installer.iss"
-BUILT_APP = ROOT / "dist" / "AexApp"
+BUILT_APP = ROOT / "dist" / "AI-mij"
 OUTPUT_DIR = ROOT / "dist" / "installer"
 
 #: Where Inno Setup puts itself, tried when it is not on the PATH.
@@ -80,7 +80,7 @@ def main() -> int:
         print("The installer can only be built on Windows (Inno Setup is a Windows program).\n"
               "Use the 'build' workflow on GitHub, or a Windows PC; see docs/building.md.")
         return 2
-    if not (BUILT_APP / "AexApp.exe").is_file():
+    if not (BUILT_APP / "AI-mij.exe").is_file():
         print(f"{BUILT_APP} is missing: run `python scripts/build.py` first.")
         return 2
     iscc = find_iscc()
@@ -95,7 +95,7 @@ def main() -> int:
     if result.returncode != 0:
         print("Inno Setup failed.")
         return result.returncode
-    setup = OUTPUT_DIR / f"AexApp-Setup-{__version__}.exe"
+    setup = OUTPUT_DIR / f"AI-mij-Setup-{__version__}.exe"
     print(f"Built {setup} ({setup.stat().st_size / 1e6:.0f} MB)")
     return 0
 

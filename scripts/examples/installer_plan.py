@@ -54,11 +54,11 @@ def main() -> int:
     text = builder.SCRIPT.read_text(encoding="utf-8")
     print(f"Installer script:   {builder.SCRIPT.relative_to(ROOT)}")
     name = setup_value(text, "OutputBaseFilename")
-    name = name.replace("{#AppName}", "AexApp").replace("{#AppVersion}", __version__)
+    name = name.replace("{#AppName}", "AI-mij").replace("{#AppVersion}", __version__)
     print(f"File name:          {name}.exe  (in dist/installer)")
     print(f"Wraps:              {builder.BUILT_APP.relative_to(ROOT)} (made by scripts/build.py)")
     print(f"Installs to:        {setup_value(text, 'DefaultDirName')}  = "
-          r"%LOCALAPPDATA%\Programs\AexApp for a per-user install "
+          r"%LOCALAPPDATA%\Programs\AI-mij for a per-user install "
           f"({setup_value(text, 'PrivilegesRequired')} privileges: no administrator needed)")
     print(f"Needs:              64-bit Windows, version {setup_value(text, 'MinVersion')} or newer")
     print("Shortcuts:          Start menu entry always; desktop shortcut only if ticked")

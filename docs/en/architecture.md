@@ -29,6 +29,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.history` | `load_history` (full history) and `update_history` (only days missing since the last stored day), both with progress and a failure report; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: runs the update and turns every outcome (including a crash) into a `RefreshResult` with a plain-language message; never raises |
 | `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux); the environment variable `AEXAPP_DATA_DIR` replaces that folder (see "Comparing interface variants") |
+| `aexapp.branding` | The names the user sees: `APP_NAME` (Adorper Investerings Maatschappij), `SHORT_NAME` (AI-mij) and `WINDOW_TITLE`; the package and the data folder keep their old names |
 | `aexapp.checks` | Data verification: `check_coverage` (missing tickers, gaps, stale data), `compare_closes` (against reference prices), `latest_closes` (newest stored closes per instrument, read through `PriceRepository`); `python -m aexapp.checks coverage|compare [--stored]|latest` |
 | `aexapp.app` | `main()` (`python -m aexapp`): logging, settings, rendering mode, the starting database if there is none, repository, main window; `--self-check` and `--software-rendering`. The only place where the UI, the repository and the data source are wired together |
 | `aexapp.watchlist` | `build_watchlist` (plain Python: last close, change, trend and 52-week range per instrument, read through `PriceRepository`) and `list_choices` |
@@ -196,9 +197,9 @@ Qt fixes its graphics backend when the `QApplication` is created, so `aexapp.app
 
 ## Packaging
 
-`packaging/aexapp.spec` builds the one-folder app from `packaging/launch.py`; `scripts/build.py` runs it and then `AexApp --self-check`. `.github/workflows/build.yml` does this on a Windows runner. Details in [building.md](building.md).
+`packaging/aexapp.spec` builds the one-folder app from `packaging/launch.py`; `scripts/build.py` runs it and then `AI-mij --self-check`. `.github/workflows/build.yml` does this on a Windows runner. Details in [building.md](building.md).
 
-`packaging/installer.iss` (Inno Setup) wraps `dist/AexApp/` in `dist/installer/AexApp-Setup-<version>.exe`: per-user install (no administrator), fixed `AppId` so a newer setup upgrades in place, Start menu shortcut, optional desktop shortcut. The installer never writes to the per-user data folder, and its uninstall code offers to delete `%APPDATA%\AexApp` with the answer defaulting to No (never for a silent uninstall). A test ties the script's `DataFolder` to `aexapp.paths.APP_DIR_NAME`. `scripts/build_installer.py` finds `ISCC.exe` and compiles with `/DAppVersion=<aexapp.__version__>`; `scripts/test_installer.py` installs, upgrades and uninstalls silently on Windows and checks the data survives. Both exit with 2 on other systems.
+`packaging/installer.iss` (Inno Setup) wraps `dist/AI-mij/` in `dist/installer/AI-mij-Setup-<version>.exe`: per-user install (no administrator), fixed `AppId` so a newer setup upgrades in place, Start menu shortcut, optional desktop shortcut. The installer never writes to the per-user data folder, and its uninstall code offers to delete `%APPDATA%\AexApp` with the answer defaulting to No (never for a silent uninstall). A test ties the script's `DataFolder` to `aexapp.paths.APP_DIR_NAME`. `scripts/build_installer.py` finds `ISCC.exe` and compiles with `/DAppVersion=<aexapp.__version__>`; `scripts/test_installer.py` installs, upgrades and uninstalls silently on Windows and checks the data survives. Both exit with 2 on other systems.
 
 ## Pre-filled database
 

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from aexapp.branding import WINDOW_TITLE
 from aexapp.chartdata import REFERENCE_SYMBOL
 from aexapp.refresh import RefreshResult
 from aexapp.repository import PriceRow
@@ -129,7 +130,7 @@ class MainWindow(QWidget):
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
         super().__init__(parent)
-        self.setWindowTitle("AEX")
+        self.setWindowTitle(WINDOW_TITLE)
         self.resize(1300, 640)
         self._load_entries = load_entries
         self._update_task = update_task

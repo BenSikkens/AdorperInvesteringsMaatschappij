@@ -47,7 +47,7 @@ def test_program_name_and_exe_match_the_build():
     spec = (ROOT / "packaging" / "aexapp.spec").read_text(encoding="utf-8")
     assert f'name="{define("AppName")}"' in spec
     assert define("AppExe") == f"{define('AppName')}.exe"
-    assert 'Source: "..\\dist\\AexApp\\*"' in ISS
+    assert 'Source: "..\\dist\\AI-mij\\*"' in ISS
 
 
 def test_install_is_per_user_with_a_start_menu_shortcut_and_stable_identity():
@@ -111,4 +111,4 @@ def test_workflow_builds_and_tries_the_installer():
     workflow = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
     assert "scripts/build_installer.py" in workflow
     assert "scripts/test_installer.py" in workflow
-    assert "AexApp-Setup" in workflow
+    assert "AI-mij-Setup" in workflow

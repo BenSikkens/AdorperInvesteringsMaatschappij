@@ -1,5 +1,7 @@
 # Documentation
 
+The app is called **AI-mij**, the app of the Adorper Investerings Maatschappij. The code and the data folder keep the older name `aexapp` / `AexApp`.
+
 | Document | Read it to |
 |---|---|
 | [Getting started](getting-started.md) | Install the project, run the tests and the linter |
@@ -31,7 +33,8 @@ Background and decisions: [AEX-design-decisions.md](../../AEX-design-decisions.m
 - **Non-trading days and restated history** (task 12): an update on a weekend or holiday is not an error, and when a split or dividend makes Yahoo restate older prices the update notices and reloads that instrument's whole history, so adjusted closes stay right.
 - **Indicator module** (task 38): `aexapp.indicators` computes SMA, EMA, RSI, Bollinger Bands and MACD from closes, as plain lists aligned with the dates (`None` while there is too little data).
 - **Pre-filled database** (task 26): `python -m aexapp.seed build` makes a starting database (about 14 MB, 26 instruments, full history); if it is packaged with the app, the first start copies it in when no database exists, so charts work at once and the normal refresh adds the newest days. It never replaces an existing database. Not in the GitHub build (Yahoo data is for personal use). See [building.md](building.md).
-- **Installer** (task 24): `packaging/installer.iss` builds `AexApp-Setup-<version>.exe` with Inno Setup from the one-folder build (per user, Start menu shortcut, upgrade in place, uninstall keeps your data unless you say Yes). The `build` workflow on GitHub builds and tests it; it has not yet been run on Windows. See [building.md](building.md).
+- **Installer** (task 24): `packaging/installer.iss` builds `AI-mij-Setup-<version>.exe` with Inno Setup from the one-folder build (per user, Start menu shortcut, upgrade in place, uninstall keeps your data unless you say Yes). The `build` workflow on GitHub builds and tests it; it has not yet been run on Windows. See [building.md](building.md).
+- **Own name** (task 75): the app is called **AI-mij** (Adorper Investerings Maatschappij) in the window title, the welcome screen, error boxes, the installer and the Start menu. "AEX" still means the index.
 - **Indicator explanations** (task 58): every indicator checkbox has a tooltip that says in plain words what the indicator shows, on hover and when reached with the Tab key (screen readers get it as the description), and an "Indicator guide..." button opens a short guide to all of them, with what the few hard words mean. See [architecture.md](architecture.md).
 - **Dutch indicator guide and tooltips** (task 70): the "Indicator guide..." window has a language box (English or Nederlands) that switches the whole guide at once, and the tooltips of the indicator controls on that chart switch with it, because they are the same texts. The choice is saved in the settings (`language`, English by default; a missing or unknown value means English) and used by the next chart. The rest of the interface stays English. See [architecture.md](architecture.md).
 - **Advanced indicators folded away** (task 62): the chart shows only the moving averages and an "Advanced" button; Bollinger Bands, RSI and MACD are behind it. Folding keeps the indicators on (the button names them, for example `Advanced (RSI on) ▸`), and whether the section is open is remembered with the other indicator choices.

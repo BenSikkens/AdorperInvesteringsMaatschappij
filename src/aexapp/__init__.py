@@ -1,4 +1,4 @@
-"""AEX stock data app.
+"""AI-mij, the stock data app of the Adorper Investerings Maatschappij.
 
 A personal desktop app that stores and charts daily data for the AEX index
 and its constituent stocks. The code is split into three layers:

@@ -10,7 +10,8 @@ not exist yet. The steps and what each must show:
 
 1. Install: the program and the Start menu shortcut exist, and the installed program
    passes ``--self-check``.
-2. Upgrade (install again over it): the stored data file is untouched.
+2. Upgrade (install again over it): the stored data file is untouched, and a program file
+   and shortcut with the old name (AexApp) are removed.
 3. Uninstall: the program folder and the shortcut are gone, the stored data file is
    still there (a silent uninstall never removes it).
 
@@ -38,10 +39,10 @@ FLAGS = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"]
 def start_menu_shortcut() -> Path:
     """Return where the per-user Start menu shortcut is created.
 
-    :returns: Path of ``AexApp.lnk``.
+    :returns: Path of ``AI-mij.lnk``.
     """
     return (Path(os.environ["APPDATA"]) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
-            / "AexApp.lnk")
+            / "AI-mij.lnk")
 
 
 def run(command: list[str], **kwargs) -> int:
@@ -62,7 +63,7 @@ def main() -> int:
     if sys.platform != "win32":
         print("The installer can only be tried on Windows.")
         return 2
-    setup = ROOT / "dist" / "installer" / f"AexApp-Setup-{__version__}.exe"
+    setup = ROOT / "dist" / "installer" / f"AI-mij-Setup-{__version__}.exe"
     if not setup.is_file():
         print(f"{setup} is missing: run `python scripts/build_installer.py` first.")
         return 2
@@ -79,14 +80,14 @@ def main() -> int:
             failures.append(what)
 
     with tempfile.TemporaryDirectory() as tmp:
-        target = Path(tmp) / "AexApp"
+        target = Path(tmp) / "AI-mij"
         log = Path(tmp) / "setup.log"
         options = [*FLAGS, f"/DIR={target}", f"/LOG={log}"]
         try:
             print("1. Install")
             check(run([str(setup), *options]) == 0, "setup exits with 0")
-            program = target / "AexApp.exe"
-            check(program.is_file(), "AexApp.exe is installed")
+            program = target / "AI-mij.exe"
+            check(program.is_file(), "AI-mij.exe is installed")
             check(start_menu_shortcut().is_file(), "Start menu shortcut exists")
             env = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}
             check(run([str(program), "--self-check"], env=env) == 0,
@@ -95,18 +96,24 @@ def main() -> int:
             data.mkdir(parents=True)
             stored = data / "prices.db"
             stored.write_bytes(b"stand-in for stored history")
+            # What an installation from before the rename left behind.
+            old = [target / "AexApp.exe", start_menu_shortcut().with_name("AexApp.lnk")]
+            old = [path for path in old if not path.exists()]
+            for path in old:
+                path.write_bytes(b"left over from AexApp")
             print("2. Upgrade (install again over the top)")
             check(run([str(setup), *options]) == 0, "setup exits with 0")
-            check(program.is_file(), "AexApp.exe is still installed")
+            check(program.is_file(), "AI-mij.exe is still installed")
             check(stored.read_bytes() == b"stand-in for stored history",
                   "stored data is untouched")
+            check(not any(path.exists() for path in old), "old AexApp files are removed")
 
             print("3. Uninstall")
             uninstaller = next(target.glob("unins*.exe"), None)
             check(uninstaller is not None, "an uninstaller was installed")
             if uninstaller is not None:
                 check(run([str(uninstaller), *FLAGS]) == 0, "uninstaller exits with 0")
-            check(not program.exists(), "AexApp.exe is gone")
+            check(not program.exists(), "AI-mij.exe is gone")
             check(not start_menu_shortcut().exists(), "Start menu shortcut is gone")
             check(stored.is_file(), "stored data is still there")
         finally:

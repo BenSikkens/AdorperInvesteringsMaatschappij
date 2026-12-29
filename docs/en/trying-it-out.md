@@ -283,7 +283,7 @@ Works offline. After the first load it shows an update on a Sunday (`ok`, 0 new 
 .venv/bin/python scripts/build.py
 ```
 
-It takes about a minute and ends with `Built .../dist/AexApp/AexApp (... MB ...)` and `Self-check of the built program: exit code 0`. Start the built program yourself with `dist/AexApp/AexApp` (on Windows `dist\AexApp\AexApp.exe`): the same window as `python -m aexapp` opens, without Python installed. `AexApp --self-check` exits with 0 and shows nothing. On GitHub, run the "build" workflow and download the `AexApp-windows` artifact. To wrap the result in an installer see check 29, and to ship history with it see check 30. See [building.md](building.md).
+It takes about a minute and ends with `Built .../dist/AI-mij/AI-mij (... MB ...)` and `Self-check of the built program: exit code 0`. Start the built program yourself with `dist/AI-mij/AI-mij` (on Windows `dist\AI-mij\AI-mij.exe`): the same window as `python -m aexapp` opens, without Python installed. `AI-mij --self-check` exits with 0 and shows nothing. On GitHub, run the "build" workflow and download the `AI-mij-windows` artifact. To wrap the result in an installer see check 29, and to ship history with it see check 30. See [building.md](building.md).
 
 ## 16. The candlestick chart
 
@@ -407,8 +407,8 @@ In the app: open a chart, tick "SMA 20", press "Advanced", tick "RSI 14", set th
 
 On any system this prints what the installer is set up to do. The real checks need Windows:
 
-1. On GitHub open the latest run of the `build` workflow: the steps "Build the installer" and "Try the installer (install, upgrade, uninstall)" must be green, and the artifact `AexApp-Setup` holds `AexApp-Setup-<version>.exe`.
-2. On the target PC (or any Windows 10 PC) run that setup. No administrator prompt should appear. After it finishes there is an `AexApp` entry in the Start menu and the app starts.
+1. On GitHub open the latest run of the `build` workflow: the steps "Build the installer" and "Try the installer (install, upgrade, uninstall)" must be green, and the artifact `AI-mij-Setup` holds `AI-mij-Setup-<version>.exe`.
+2. On the target PC (or any Windows 10 PC) run that setup. No administrator prompt should appear. After it finishes there is an `AI-mij` entry in the Start menu and the app starts.
 3. Start the app once (it stores data in `%APPDATA%\AexApp`), close it, run the same setup again: it upgrades in place and your stored prices and watchlist are still there.
 4. Uninstall from Settings, Apps. At the end a question asks whether to remove your stored prices; answer No and check `%APPDATA%\AexApp` still exists; install again and the history is there. Uninstall once more and answer Yes to see the folder removed.
 
@@ -809,6 +809,15 @@ In the app (`python -m aexapp`), with the real data:
 3. Tick "Fibonacci": three dash-dotted purple lines at 38.2%, 50.0% and 61.8% of the move between the highest and lowest price of the latest 120 days. Press "Fibonacci...", tick "Choose the days of the swing myself", pick two days around a clear top and bottom and press OK: the lines move to that swing. Cancel changes nothing.
 4. Untick one box: only that kind disappears. Zoom the price chart (1M, then Max): the lines stay and the price scale is not stretched by a line far away.
 5. Rest the mouse on each box: the tooltip says what the lines are. "Indicator guide..." has "Support and resistance", "Pivot points" and "Fibonacci levels" sections. Fold "Advanced": the button names what is on. Close the chart and open another: the lines and the chosen swing are back.
+
+## 55. The app's own name
+
+```bash
+python scripts/examples/branding_demo.py
+python -m aexapp
+```
+
+The first prints where the name is used; the second opens a window titled "AI-mij - Adorper Investerings Maatschappij". The stored prices and your watchlist are the same as before, because the data folder has not moved. On Windows, installing over an older AexApp leaves one entry in the list of installed programs and no `AexApp` shortcut.
 
 ## Known behaviours to be aware of
 

@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from datetime import date, timedelta
 from pathlib import Path
 
+from aexapp.branding import SHORT_NAME
 from aexapp.datasource import YahooDataSource
 from aexapp.export import export_prices
 from aexapp.instruments import load_instruments
@@ -44,6 +45,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     settings = Settings(default_settings_path())
     apply_rendering(settings.software_rendering or "--software-rendering" in args)
     app = QApplication(sys.argv[:1])
+    app.setApplicationName(SHORT_NAME)
     install_exception_hook(log_path)
     try:
         install_seed(default_db_path())  # first start only; never raises
