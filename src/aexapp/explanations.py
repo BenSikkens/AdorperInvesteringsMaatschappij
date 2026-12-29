@@ -196,6 +196,23 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "fast and gives many false signals, and it does not predict the future.",
     ),
     Explanation(
+        "obv", "On-Balance Volume (running total of volume)",
+        "A running total of the shares traded. On a day the price closes higher than the day "
+        "before, that day's volume is added; on a day it closes lower, it is subtracted. The "
+        "idea is that real interest shows in the volume before it shows in the price.",
+        "A panel of its own at the bottom with one thick line, under the same dates as the "
+        "price chart. The line starts at 0 on the first day. A thin grey line marks 0. "
+        "An index has no volume, so its panel stays empty.",
+        "A line that rises together with the price says the rise has buyers behind it. If "
+        "the price makes a new high but the line does not, or the price falls while the line "
+        "rises, the two disagree and it is worth a closer look. Only the direction and the "
+        "shape of the line matter, not its size, because the starting point is arbitrary. "
+        "The hover line gives the value for the day.",
+        "It treats every up day alike, however small the move, so one big day of volume can "
+        "swing the line. It does not predict the future, and the two lines often disagree "
+        "for weeks before anything happens, or nothing happens at all.",
+    ),
+    Explanation(
         "gaps", "Opening gaps",
         "Marks the days that opened above the highest price of the day before, or below its "
         "lowest price. Nothing was traded in the strip between the two days.",

@@ -687,7 +687,7 @@ In the app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 14 indicators and 7 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
+Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 15 indicators and 7 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
 
 In the app:
 
@@ -777,6 +777,22 @@ In the app (`python -m aexapp`), with the real data:
 3. Check one by eye. A doji has an open and a close that are almost at the same height. A hammer has a small body at the top and a long tail downwards, after some falling days; the same candle after rising days is a hanging man. In an engulfing pair the body of the second day covers the whole body of the first, in the opposite colour.
 4. Untick the box: the marks disappear and the hover text has no pattern name.
 5. Rest the mouse on the tick box: the tooltip says what the marks are. "Indicator guide..." has a "Candlestick patterns" section. Fold "Advanced": the button says `Advanced (Patterns on) ▸`. Close the chart and open another: the marks are back.
+
+## 53. On-Balance Volume panel
+
+```
+.venv/bin/python scripts/examples/obv_demo.py pictures/obv.png
+```
+
+Offline, made-up prices. A stock rises for 120 days in a pattern of two up days and one down day. In the first 60 days the heavy trading is on the up days, in the next 60 on the down days, so the price keeps climbing while the line turns down. The script ticks "On-Balance Volume" and prints the first seven values by hand and from the chart (`0, 500000, 400000, 900000, 1400000, 1300000, 1800000`, the same), the hover text of three days (`OBV 500k`, `OBV 400k`, `OBV 13.80M`), the disagreement (the line peaks on day 61 at 17,700,000 with the price at 126.0; on the last day the price is 148.0, 22.0 higher, and the line is 11,500,000), that the panel shares the time axis, the saved choice (`{'on': True}`) and the folded button (`Advanced (OBV on) ▸`), and that an index without volume gets an empty panel (`OBV (no volume)`). `pictures/obv.png` shows the chart (create the folder first, or leave the argument out).
+
+In the app (`python -m aexapp`), with the real data:
+
+1. Double-click a stock, press "Advanced" and tick "On-Balance Volume". A panel appears at the bottom with one thick line, starting at 0 on the first day, and a thin grey line at 0. Use 1Y or 5Y to see the shape.
+2. Look straight down the chart. When the price rises, the line usually rises too. Look for a stretch where the price makes a new high and the line does not (or the other way round): that is the disagreement the panel is for.
+3. Move the mouse over the chart: the line above ends with `OBV 1.25M` (or `-350k`). On the first day it is `OBV 0`. The numbers on the axis are short too (`15.0M`).
+4. Zoom the price chart (1M, then Max): the panel moves with it and its vertical scale fits the days in view. Open the AEX index: it has no volume, so the panel is empty and its axis says `OBV (no volume)`.
+5. Rest the mouse on the tick box: the tooltip says what the line is. "Indicator guide..." has an "On-Balance Volume (running total of volume)" section. Fold "Advanced": the button says `Advanced (OBV on) ▸`. Close the chart and open another: the panel is back.
 
 ## Known behaviours to be aware of
 

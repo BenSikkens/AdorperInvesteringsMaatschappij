@@ -408,6 +408,42 @@ def stochastic(
     return Stochastic(k, _window_mean(k, d_period))
 
 
+def obv(
+    closes: Sequence[float | None],
+    volumes: Sequence[float | None],
+) -> Series:
+    """On-Balance Volume: a running total that adds volume on up days and subtracts it on down days.
+
+    The first day is 0. A day that closes above the last known close adds its volume, one
+    that closes below subtracts it, and an unchanged close leaves the total as it was. A day
+    without a close has no value (``None``) and the next day is compared with the last
+    known close. A missing volume counts as no volume.
+
+    :param closes: Closing prices, oldest first.
+    :param volumes: Traded volumes, same length.
+    :returns: One value per day, as long as the input.
+    :raises ValueError: If the two lists differ in length.
+    """
+    if len(closes) != len(volumes):
+        raise ValueError("closes and volumes must have the same length")
+    close, volume = _clean(closes), _clean(volumes)
+    out: Series = [None] * len(close)
+    total = 0.0
+    previous: float | None = None
+    for i, price in enumerate(close):
+        if price is None:
+            continue
+        traded = volume[i] or 0.0
+        if previous is not None:
+            if price > previous:
+                total += traded
+            elif price < previous:
+                total -= traded
+        out[i] = total
+        previous = price
+    return out
+
+
 def psar(
     highs: Sequence[float | None],
     lows: Sequence[float | None],

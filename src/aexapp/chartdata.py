@@ -616,6 +616,49 @@ def describe_stochastic(lines: dict[str, np.ndarray], label: str, i: int) -> str
     return f"  {label} %K {k_text} %D {'-' if np.isnan(d) else f'{d:.1f}'}"
 
 
+def obv_line(bars: Bars) -> np.ndarray:
+    """Compute On-Balance Volume over the whole history from closes and volumes.
+
+    :param bars: The instrument's history.
+    :returns: One value per bar, starting at 0; all ``nan`` when the instrument has no
+        volume (an index), and empty when there are no bars.
+    """
+    if not len(bars):
+        return np.array([], dtype=float)
+    if not bars.has_volume:
+        return np.full(len(bars), np.nan)
+    return _to_array(indicators.obv(bars.close.tolist(), bars.volume.tolist()))
+
+
+def format_volume(value: float) -> str:
+    """Write a share count in a short, readable form.
+
+    :param value: A number of shares, possibly negative.
+    :returns: For example ``"1.2M"``, ``"-350k"`` or ``"900"``.
+    """
+    size = abs(value)
+    if size >= 1_000_000_000:
+        return f"{value / 1_000_000_000:.2f}B"
+    if size >= 1_000_000:
+        return f"{value / 1_000_000:.2f}M"
+    if size >= 10_000:
+        return f"{value / 1_000:.0f}k"
+    return f"{value:,.0f}"
+
+
+def describe_obv(values: np.ndarray | None, i: int) -> str:
+    """Return the On-Balance Volume of bar ``i`` for the hover text.
+
+    :param values: Output of :func:`obv_line`, or ``None`` while the panel is off.
+    :param i: Bar index.
+    :returns: For example ``"  OBV 1.25M"``; a dash while there is no value, or an empty
+        string when the panel is off.
+    """
+    if values is None or not len(values):
+        return ""
+    return "  OBV " + ("-" if np.isnan(values[i]) else format_volume(float(values[i])))
+
+
 #: Accepted range of the Parabolic SAR acceleration factor (its start and its step).
 SAR_MIN_STEP = 0.01
 SAR_MAX_STEP = indicators.SAR_MAX_STEP
@@ -919,6 +962,7 @@ class IndicatorSettings:
     :param adx: The ADX panel.
     :param stochastic: The Stochastic Oscillator panel.
     :param patterns: Whether candlestick patterns are marked on the price chart.
+    :param obv: Whether the On-Balance Volume panel is shown.
     """
 
     overlays: Overlays = Overlays()
@@ -935,6 +979,7 @@ class IndicatorSettings:
     adx: AdxSetting = AdxSetting()
     stochastic: StochasticSetting = StochasticSetting()
     patterns: bool = False
+    obv: bool = False
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -962,6 +1007,7 @@ class IndicatorSettings:
                 "adx": {"on": self.adx.on, "period": self.adx.period},
                 "stochastic": {"on": self.stochastic.on, "k": self.stochastic.k,
                                "d": self.stochastic.d, "smooth": self.stochastic.smooth},
+                "obv": {"on": self.obv},
             },
         }
 
@@ -1012,6 +1058,7 @@ class IndicatorSettings:
                 _number(stoch, "d", int, indicators.STOCH_D),
                 _number(stoch, "smooth", int, indicators.STOCH_SMOOTH)),
             _flag(_section(overlays, "patterns"), "on"),
+            _flag(_section(panels, "obv"), "on"),
         )
 
 

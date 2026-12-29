@@ -25,7 +25,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [sar_demo.py](sar_demo.py) | The Parabolic SAR dots: dots below the price in an uptrend and above it in a downtrend, the flip days with their hover text, one dot checked by hand, a higher acceleration factor putting the dots closer, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 44 |
 | [adx_demo.py](adx_demo.py) | The ADX panel: the legend with the latest values, the hover text of a sideways day (weak) and a day in a steady rise (strong), the first +DI checked by hand, the dashed line at 25, the first ADX arriving on day 2 × period − 1 and earlier with a shorter period, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 46 |
 | [stochastic_demo.py](stochastic_demo.py) | The Stochastic Oscillator panel: the legend with the latest values, the hover text near a top (overbought) and near a bottom (oversold), the first %K checked by hand, the dashed lines at 20 and 80, the first %K arriving on day k + smooth − 2 and earlier with shorter periods, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 47 |
-| [stochastic_demo.py](stochastic_demo.py) | The Stochastic Oscillator panel: the legend with the latest values, the hover text near a top (overbought) and near a bottom (oversold), the first %K checked by hand, the dashed lines at 20 and 80, the first %K arriving on day k + smooth − 2 and earlier with shorter periods, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 47 |
+| [obv_demo.py](obv_demo.py) | The On-Balance Volume panel: the first seven values checked by hand, the hover text, a price that keeps rising while the line turns down, the shared time axis, an index without volume getting an empty panel, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 48 |
 | [atr_demo.py](atr_demo.py) | The ATR panel: legend label and hover text, the first value checked by hand, a gap counting in the true range, a new period, the folded "Advanced" button naming it; optional picture (made-up prices, offline) | 45 |
 | [crossover_demo.py](crossover_demo.py) | Golden Cross and Death Cross: both crossings found on a made-up curve, the watchlist column "Signal" with its tooltip (a recent Golden Cross, a recent Death Cross, an old one, too little history) and the chart marks and hover text; optional pictures (made-up prices, offline) | 50 |
 | [volume_demo.py](volume_demo.py) | The volume average over the volume bars and spike marking: the hover text with the ratio and the word SPIKE, one average checked by hand, a new period moving the average and the spikes, an index without volume; optional picture (made-up prices, offline) | 55 |
@@ -79,7 +79,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/atr_demo.py
 .venv/bin/python scripts/examples/adx_demo.py
 .venv/bin/python scripts/examples/stochastic_demo.py
-.venv/bin/python scripts/examples/stochastic_demo.py
+.venv/bin/python scripts/examples/obv_demo.py
 .venv/bin/python scripts/examples/sar_demo.py
 .venv/bin/python scripts/examples/gaps_demo.py
 .venv/bin/python scripts/examples/patterns_demo.py
