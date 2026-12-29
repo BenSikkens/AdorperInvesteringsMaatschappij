@@ -19,6 +19,7 @@ Source: [AEX-design-decisions.md](AEX-design-decisions.md). Stories are in prior
 | 5 | Signals and market context | E10 |
 | 6 | Accessibility and UX | E11 |
 | 7 | Custom indicators | E12 |
+| 8 | Own identity and start page | E13 |
 
 ---
 
@@ -600,6 +601,39 @@ As a power user, I want a language reference for the custom indicator language, 
 - The reference is linked from the in-app editor (help button).
 - Examples cover common use cases: moving averages, oscillators, custom ratios.
 - Depends on US-1201.
+
+---
+
+## E13. Own identity and start page
+
+The app gets its own name and opens on a page where the investor chooses what to look at.
+
+### US-1301 The app carries its own name, AI-mij (S, S)
+As the investor, I want the app to be called after my own company, Adorper Investerings Maatschappij, or AI-mij for short, so that it feels like mine and not like a generic AEX tool.
+- The full name "Adorper Investerings Maatschappij" and the short name "AI-mij" are used wherever the user now sees "AexApp" or "AEX" as the name of the app: window titles, the welcome screen, the installer, the Start menu shortcut and the program file list in Windows.
+- "AEX" stays where it means the index, for example in the AEX line of a comparison chart.
+- Installing over an existing AexApp installation replaces it: there is one entry in the list of installed programs and no old shortcut is left behind.
+- History, settings and watchlist from before the rename are still there afterwards; the data folder does not move.
+- The user documentation in English and Dutch uses the new name.
+
+### US-1302 Start page with a choice of AEX or my shortlist (S, M)
+As the investor, I want to arrive on a start page where I choose between the AEX and my own shortlist of stocks, so that I go straight to what I want to look at instead of always landing in the full AEX overview.
+- The app opens on a start page that shows the full and short name of the app and two clear choices: "AEX" and "My shortlist". No price table is shown before a choice is made.
+- "AEX" opens the overview of the index and all its constituents; "My shortlist" opens the same overview with only the stocks the investor has selected.
+- A shortlist chosen earlier as the watchlist is kept. When no stocks have been selected, "My shortlist" says so in plain words and offers to choose them.
+- From either overview one click or key press goes back to the start page.
+- The index choices are shown as a list built from data, so that another index can be added later without redesigning the page; only the AEX is offered now.
+- The start page works with the keyboard only and offline, and updating the prices and the first download still work from it, with the same messages as now.
+
+### US-1303 Settings screen to choose the chart indicators (S, M)
+As the investor, I want one settings screen where I tick the indicators I want to see in the chart, so that every chart opens the way I like it without my having to set it up there.
+- A settings screen opens from the start page and from the chart window, and lists every indicator with a tick box, grouped into lines on the price chart and panels below it, each with its plain-language tooltip in the chosen language.
+- Ticked indicators are shown in every chart opened afterwards, and charts already open change at once.
+- The indicator controls in the chart window keep working, and they and the settings screen always show the same state.
+- The choice is remembered in settings and restored on the next start; indicator choices made before this screen existed are kept.
+- If saving fails, a plain-language message says so and the charts still use the choice.
+- The screen can be used and closed with the keyboard and works offline.
+- Depends on US-1302.
 
 ---
 
