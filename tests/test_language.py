@@ -249,7 +249,8 @@ def tip_controls(window):
     """
     return {window.sma_check: "sma", window.ema_check: "ema", window.band_check: "bollinger",
             window.volume_period: "volume", window.cross_check: "crossover",
-            window.gap_check: "gaps", window.div_check: "divergence", window.sar_check: "sar",
+            window.gap_check: "gaps", window.pattern_check: "patterns",
+            window.div_check: "divergence", window.sar_check: "sar",
             window.rsi_check: "rsi",
             window.macd_check: "macd", window.atr_check: "atr",
             window.adx_check: "adx",

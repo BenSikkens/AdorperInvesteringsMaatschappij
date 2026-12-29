@@ -687,7 +687,7 @@ In de app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 13 indicators en 7 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
+Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 14 indicators en 7 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
 
 In de app:
 
@@ -761,6 +761,22 @@ In de app (`python -m aexapp`), met de echte data:
 3. Beweeg de muis over de grafiek: de regel erboven eindigt met `Stochastic 14/3/3 %K 85.2 overbought %D 78.0`, of `oversold` onder 20. Vroeg in de geschiedenis eindigt hij met `%K - %D -`.
 4. Druk "Stochastic..." en verander een getal (bijvoorbeeld de %K-periode naar 5, of de afvlakking naar 1): de lijnen reageren sneller. Elk vak blijft tussen 1 en 100 en Cancel verandert niets. Zoom de prijskaart: het paneel beweegt mee.
 5. Laat de muis op het vakje rusten: de tooltip zegt wat de oscillator vertelt. "Indicator guide..." heeft een sectie "Stochastic (positie in de recente bandbreedte)". Klap "Advanced" in: de knop zegt `Advanced (Stochastic on) ▸`. Sluit de kaart en open een andere: het paneel en de getallen zijn terug.
+
+## 52. Candlestick patterns
+
+```
+.venv/bin/python scripts/examples/patterns_demo.py pictures/patterns.png
+```
+
+Offline, verzonnen prijzen. Een koers daalt, stijgt en daalt weer, met één voorbeeld van elke vorm erin gezet. Het script print wat uit de opgeslagen balken alleen wordt gevonden (hammer op dag 8, bullish engulfing op 11, doji op 18, hanging man op 20, shooting star op 22, bearish engulfing op 24), vinkt "Candlestick patterns" aan en telt drie groepen tekens (6 tekens), print de hovertekst van elk (`Hammer (bullish)`, `Doji (neutral)`, ...) en van een dag zonder patroon, controleert de hammer met de hand aan de regel (lijf 0.40 van een bandbreedte van 2.10, onderste schaduw 1.60), en toont de opgeslagen keuze en de ingeklapte knop (`Advanced (Patterns on) ▸`). `pictures/patterns.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+
+In de app (`python -m aexapp`), met de echte data:
+
+1. Dubbelklik een aandeel, druk "Advanced" en vink "Candlestick patterns" aan. Naast sommige kaarsen verschijnen kleine tekens: groene driehoeken omhoog onder een kaars, oranje driehoeken omlaag erboven, grijze ruiten boven een kaars. Gebruik 3M of 6M zodat de kaarsen groot genoeg zijn om te zien.
+2. Beweeg de muis over een gemarkeerde kaars: de regel boven de grafiek eindigt met de naam en de kant, bijvoorbeeld `Hammer (bullish)` of `Bearish engulfing (bearish)`. Bij een kaars zonder teken eindigt hij zoals gewoonlijk.
+3. Controleer er een op het oog. Een doji heeft een open en een close die bijna even hoog liggen. Een hammer heeft een klein lijf bovenin en een lange staart omlaag, na een paar dalende dagen; dezelfde kaars na stijgende dagen is een hanging man. Bij een engulfing-paar bedekt het lijf van de tweede dag het hele lijf van de eerste, in de tegenovergestelde kleur.
+4. Haal het vinkje weg: de tekens verdwijnen en de hovertekst heeft geen patroonnaam.
+5. Laat de muis op het vakje rusten: de tooltip zegt wat de tekens zijn. "Indicator guide..." heeft een sectie "Candlestick patterns". Klap "Advanced" in: de knop zegt `Advanced (Patterns on) ▸`. Sluit de kaart en open een andere: de tekens zijn terug.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

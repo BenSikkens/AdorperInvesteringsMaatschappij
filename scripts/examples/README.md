@@ -20,6 +20,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [keyboard_demo.py](keyboard_demo.py) | Zooming and moving the chart with the keyboard: real key presses (Left, Right, plus, minus, Home, End) and the time window after each, the range buttons cleared, Ctrl combinations left alone, Tab reaching the chart and all range buttons, and the F1 help text; optional picture (made-up prices, offline) | 57 |
 | [variants_demo.py](variants_demo.py) | Comparing interface variants: the `AEXAPP_DATA_DIR` data folder override, the branch name check, two variant branches in a temporary clone, worktrees with their own data copy and code, `shots` pictures of both and `clean` leaving the branches; optional pictures folder (offline, never touches your branches or data) | 71 |
 | [divergence_demo.py](divergence_demo.py) | The price/RSI divergence marks: a bullish and a bearish divergence found from the stored closes and the RSI, the dashed lines and names drawn while the RSI panel stays off, the hover text, a short look-back finding nothing, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 56 |
+| [patterns_demo.py](patterns_demo.py) | The candlestick pattern marks: one of each pattern put into a made-up price (hammer, bullish engulfing, doji, hanging man, shooting star, bearish engulfing) and found from the stored bars alone, the marks drawn after ticking "Candlestick patterns", the hover text of each and of a plain day, the hammer checked by hand against the rule, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 53 |
 | [gaps_demo.py](gaps_demo.py) | The opening gap marks: gaps found from the stored bars alone, the boxes drawn after ticking "Opening gaps", the hover text of a gap up, a gap down and a day without a gap, one size checked by hand, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 54 |
 | [sar_demo.py](sar_demo.py) | The Parabolic SAR dots: dots below the price in an uptrend and above it in a downtrend, the flip days with their hover text, one dot checked by hand, a higher acceleration factor putting the dots closer, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 44 |
 | [adx_demo.py](adx_demo.py) | The ADX panel: the legend with the latest values, the hover text of a sideways day (weak) and a day in a steady rise (strong), the first +DI checked by hand, the dashed line at 25, the first ADX arriving on day 2 × period − 1 and earlier with a shorter period, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 46 |
@@ -81,6 +82,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/stochastic_demo.py
 .venv/bin/python scripts/examples/sar_demo.py
 .venv/bin/python scripts/examples/gaps_demo.py
+.venv/bin/python scripts/examples/patterns_demo.py
 .venv/bin/python scripts/examples/divergence_demo.py
 .venv/bin/python scripts/examples/focus_order_demo.py
 .venv/bin/python scripts/examples/chart_panels_demo.py

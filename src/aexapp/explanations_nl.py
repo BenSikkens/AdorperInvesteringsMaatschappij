@@ -195,6 +195,26 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "per dag, dus de grafiek kan niet laten zien wat er overdag gebeurde.",
     ),
     Explanation(
+        "patterns", "Candlestick patterns",
+        "Markeert kaarsen waarvan de vorm een klassiek teken is dat de koers kan gaan draaien: "
+        "doji, hammer, hanging man, shooting star en bullish en bearish engulfing.",
+        "Een klein teken naast de kaars. Een groene driehoek omhoog onder de kaars helt "
+        "bullish (de koers kan stijgen), een oranje driehoek omlaag erboven helt bearish (de "
+        "koers kan dalen) en een grijze ruit erboven is een doji, een kaars die bijna op "
+        "dezelfde koers opende en sloot, dus kopers en verkopers hielden elkaar in evenwicht. "
+        "Een hammer heeft een klein lijf en een lange staart omlaag na een daling; een "
+        "hanging man ziet er hetzelfde uit maar komt na een stijging; een shooting star heeft "
+        "een lange staart omhoog na een stijging. Bij een engulfing bedekt het lijf van een "
+        "dag het hele lijf van de dag ervoor, in de tegenovergestelde richting.",
+        "De regel boven de grafiek noemt het patroon en de kant waarop het helt. Kijk naar de "
+        "kaarsen eromheen en naar het volume voordat je er gewicht aan geeft: een patroon na "
+        "een lange beweging, op een drukke dag, zegt meer dan een patroon midden in een "
+        "zijwaartse periode.",
+        "Dit zijn vuistregels uit de vorm van een of twee dagen. Veel ervan komen bij toeval "
+        "voor en de koers gaat vaak door zoals hij bezig was. Een teken is een reden om beter "
+        "te kijken, geen reden om te handelen.",
+    ),
+    Explanation(
         "divergence", "Divergence",
         "Markeert de plekken waar de koers en de RSI het oneens zijn. De koers zakt naar een "
         "nieuw dieptepunt maar de RSI niet, of de koers klimt naar een nieuw hoogtepunt maar "
