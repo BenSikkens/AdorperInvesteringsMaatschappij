@@ -828,6 +828,15 @@ python -m aexapp
 
 The first walks through the pages on made-up prices. In the app: it opens with "AI-mij" and two buttons, and no table. "AEX" shows the index and all its stocks; "Start page" (or Esc) goes back. "My shortlist" shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the two buttons and Enter opens one. "Update now" is on every page.
 
+## 57. The indicator settings screen
+
+```bash
+python scripts/examples/indicator_screen_demo.py
+python -m aexapp
+```
+
+The first ticks indicators on made-up prices and prints what an open chart and a new one show. In the app: press "Indicator settings..." on the start page, tick "SMA" and "RSI" and close with Esc; open a stock's chart and both are there. With the chart open, press its "Indicator settings..." button and tick "MACD": the panel appears at once. Untick "RSI" in the chart itself: the screen follows. Close and start the app again: the choice is the same.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

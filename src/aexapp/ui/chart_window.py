@@ -280,10 +280,12 @@ class ChartWindow(QWidget):
     def __init__(self, symbol: str, name: str, rows: list[PriceRow],
                  indicator_store: IndicatorStore | None = None,
                  parent: QWidget | None = None, docked_controls: bool = False,
-                 language_choice: LanguageChoice | None = None) -> None:
+                 language_choice: LanguageChoice | None = None,
+                 open_settings: Callable[[QWidget], None] | None = None) -> None:
         """Build the plots and connect the hover."""
         super().__init__(parent)
         self._docked = docked_controls
+        self._open_settings = open_settings
         self._language_choice = language_choice
         #: The language of the tooltips and the guide (``"en"`` or ``"nl"``).
         self.language = self._load_language()
@@ -482,6 +484,11 @@ class ChartWindow(QWidget):
         self.keys_button = QPushButton("Keyboard keys...")
         self.keys_button.clicked.connect(self.show_keys)
         indicators.addWidget(self.keys_button)
+        self.settings_button = QPushButton("Indicator settings...")
+        self.settings_button.clicked.connect(
+            lambda _=False: self._open_settings(self.window()))
+        indicators.addWidget(self.settings_button)
+        self.settings_button.setVisible(self._open_settings is not None)
         self._keys_shortcut = QShortcut(QKeySequence("F1"), self)
         self._keys_shortcut.activated.connect(self.show_keys)
         bands_row.addWidget(_group(self.band_check, self.band_button))
@@ -657,6 +664,9 @@ class ChartWindow(QWidget):
         self.price_plot.sigXRangeChanged.connect(self._on_x_range_changed)
         self.show_bar(len(self.bars) - 1)
         self._restore_indicators()
+        changed = getattr(self._store, "changed", None)
+        if changed is not None:     # a choice shared with other charts and the settings screen
+            changed.connect(self.apply_indicators)
         self.select_range("1Y")
         self._arrange_tab_order()
 
@@ -752,7 +762,7 @@ class ChartWindow(QWidget):
         fold = [] if self._docked else [self.advanced_button]
         return [
             self.sma_check, self.ema_check, self.overlay_button, self.volume_period,
-            *fold, self.guide_button, self.keys_button,
+            *fold, self.guide_button, self.keys_button, self.settings_button,
             self.band_check, self.band_button, self.cross_check, self.gap_check, self.pattern_check,
             self.sar_check, self.sar_step, self.div_check, self.div_lookback,
             self.rsi_check, self.rsi_period, self.macd_check, self.macd_button,
@@ -863,6 +873,30 @@ class ChartWindow(QWidget):
             self.set_advanced_open(saved.advanced_open)
         finally:
             self._restoring = False
+
+    def apply_indicators(self, chosen: IndicatorSettings) -> None:
+        """Follow a choice made elsewhere, changing only what differs and saving nothing.
+
+        :param chosen: The complete choice.
+        """
+        current = self.indicator_settings
+        setters = (
+            ("overlays", self.set_overlays), ("bollinger", self.set_bollinger),
+            ("rsi", self.set_rsi), ("macd", self.set_macd), ("atr", self.set_atr),
+            ("adx", self.set_adx), ("stochastic", self.set_stochastic),
+            ("obv", self.set_obv), ("sar", self.set_sar), ("volume", self.set_volume),
+            ("crossovers", self.set_crossovers), ("gaps", self.set_gaps),
+            ("patterns", self.set_patterns), ("support", self.set_support),
+            ("pivots", self.set_pivots), ("fibonacci", self.set_fibonacci),
+            ("divergence", self.set_divergence),
+        )
+        was_restoring, self._restoring = self._restoring, True
+        try:
+            for field, setter in setters:
+                if getattr(chosen, field) != getattr(current, field):
+                    setter(getattr(chosen, field))
+        finally:
+            self._restoring = was_restoring
 
     def _persist(self) -> None:
         """Save the indicator choice, and say so in plain words if that fails."""

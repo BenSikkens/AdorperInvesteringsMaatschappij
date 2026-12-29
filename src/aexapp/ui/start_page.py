@@ -32,6 +32,8 @@ class StartPage(QWidget):
     index_chosen = Signal(int)
     #: The shortlist was chosen.
     shortlist_chosen = Signal()
+    #: The indicator settings were asked for.
+    settings_chosen = Signal()
 
     def __init__(self, indexes: Sequence[str], parent: QWidget | None = None) -> None:
         """Build the title and the buttons."""
@@ -46,6 +48,9 @@ class StartPage(QWidget):
         self.shortlist_button = QPushButton(SHORTLIST_LABEL)
         #: Every choice, first to last (also their Tab order).
         self.buttons = [*self.index_buttons, self.shortlist_button]
+        self.settings_button = QPushButton("Indicator settings...")
+        self.settings_button.setToolTip("Choose which indicators the charts show.")
+        self.settings_button.clicked.connect(lambda _=False: self.settings_chosen.emit())
         for position, button in enumerate(self.index_buttons):
             button.clicked.connect(
                 lambda _=False, chosen=position: self.index_chosen.emit(chosen))
@@ -56,8 +61,9 @@ class StartPage(QWidget):
         for widget in (title, name, question):
             widget.setAlignment(Qt.AlignHCenter)
             layout.addWidget(widget)
-        for button in self.buttons:
-            button.setStyleSheet(_BUTTON_STYLE)
+        for button in (*self.buttons, self.settings_button):
+            if button is not self.settings_button:
+                button.setStyleSheet(_BUTTON_STYLE)
             button.setMinimumWidth(320)
             layout.addWidget(button, 0, Qt.AlignHCenter)
             # Outside a dialog Enter does not press a button by itself.

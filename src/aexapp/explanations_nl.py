@@ -382,4 +382,6 @@ CONTROL_TIPS: dict[str, str] = {
                    "toont ze ook.",
     "guide_button": "Een korte uitleg, in gewone woorden, van elke indicator op deze "
                     "grafiek.",
+    "settings_button": "Vink op één scherm de indicatoren aan die elke grafiek moet "
+                       "tonen.",
 }

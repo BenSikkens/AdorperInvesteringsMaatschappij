@@ -33,6 +33,7 @@ from aexapp.ui.compare_window import CompareWindow
 from aexapp.ui.export_dialog import ExportDialog
 from aexapp.ui.focus_order import focus_frame_style, restore_focus, set_tab_order
 from aexapp.ui.indicator_guide import LanguageChoice
+from aexapp.ui.indicator_screen import IndicatorScreen, SharedIndicators
 from aexapp.ui.start_page import SHORTLIST_LABEL, StartPage
 from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
@@ -158,7 +159,11 @@ class MainWindow(QWidget):
         self._load_prices = load_prices
         self._choice = watchlist_choice
         self._rendering = rendering_choice
-        self._indicator_store = indicator_store
+        # Every chart and the settings screen share one choice.
+        self._indicator_store = (None if indicator_store is None
+                                 else SharedIndicators(indicator_store, self))
+        #: The open indicator settings screen, or ``None``.
+        self.indicator_screen: IndicatorScreen | None = None
         self._language_choice = language_choice
         self._export = export_choice
         self._show_welcome = show_welcome
@@ -213,6 +218,8 @@ class MainWindow(QWidget):
         self.start_page = StartPage([index.label for index in self._indexes])
         self.start_page.index_chosen.connect(self.show_index)
         self.start_page.shortlist_chosen.connect(self.show_shortlist)
+        self.start_page.settings_chosen.connect(lambda: self.open_indicator_screen(self))
+        self.start_page.settings_button.setVisible(indicator_store is not None)
         self.back_button = QPushButton("\u25c2 Start page")
         self.back_button.setToolTip("Back to the start page (Esc).")
         self.back_button.clicked.connect(self.show_start_page)
@@ -302,13 +309,37 @@ class MainWindow(QWidget):
         for widget in (self.rendering_box, self.rendering_note):
             widget.setVisible(rendering_choice is not None)
         self.table.selectionModel().selectionChanged.connect(self._update_compare_button)
-        start = [*self.start_page.buttons, self.back_button] if self._indexes else []
+        start = [*self.start_page.buttons, self.start_page.settings_button,
+                 self.back_button] if self._indexes else []
         set_tab_order([
             *start, self.table, self.choose_button, self.compare_button, self.update_button,
             self.edit_button,
             self.export_button, self.link_box, self.rendering_box,
         ])
         self._show_view()
+
+    def open_indicator_screen(self, over: QWidget) -> None:
+        """Show the indicator settings screen, or bring the open one to the front.
+
+        :param over: The window that asked; the screen stays on top of it.
+        """
+        if self._indicator_store is None:
+            return
+        if self.indicator_screen is None:
+            language = None
+            if self._language_choice is not None:
+                language = self._language_choice.load()
+            screen = IndicatorScreen(self._indicator_store, language, over)
+            screen.setAttribute(Qt.WA_DeleteOnClose)
+            screen.destroyed.connect(self._forget_indicator_screen)
+            self.indicator_screen = screen
+        self.indicator_screen.show()
+        self.indicator_screen.raise_()
+        self.indicator_screen.activateWindow()
+
+    def _forget_indicator_screen(self) -> None:
+        """Note that the settings screen is gone, so the next request makes a new one."""
+        self.indicator_screen = None
 
     def show_start_page(self) -> None:
         """Go back to the start page (does nothing without one)."""
@@ -619,4 +650,9 @@ class MainWindow(QWidget):
         :returns: The window, not yet shown.
         """
         return ChartWindow(symbol, name, rows, self._indicator_store,
-                           language_choice=self._language_choice)
+                           language_choice=self._language_choice,
+                           open_settings=self._settings_opener())
+
+    def _settings_opener(self) -> Callable[[QWidget], None] | None:
+        """Return what a chart's "Indicator settings..." button calls, if there is a store."""
+        return None if self._indicator_store is None else self.open_indicator_screen
