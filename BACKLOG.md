@@ -535,6 +535,15 @@ As the investor, I want two different designs of the interface built on the same
 - `python scripts/variants.py shots` gives pictures of the variants from the same made-up data and `python scripts/variants.py run <branch> ...` opens them side by side on a real display, so they can be compared. Only the chosen variant is merged; the other branches are deleted only when the user says so.
 - Depends on US-1109.
 
+### US-1111 Readable chart with many indicators on (S, M)
+As the investor, I want the chart to stay readable when I switch on many indicators, so that I can combine them on a small screen without the price chart or a panel being squashed.
+- In a chart window of 1000 by 640 pixels (the size it opens at) with every indicator panel switched on, the price chart keeps at least 40% of the height of the chart area.
+- The volume chart and every panel that is switched on are at least 80 pixels high, and their axis labels and legends are not cut off or drawn over each other, also with a font 1.5 times as large (as on Windows).
+- When the panels do not fit, they can be scrolled up and down, with the mouse and with the keyboard, while the price chart stays in view. The mouse wheel over a chart still zooms in time as it does now.
+- All charts keep showing the same days while zooming, panning and scrolling, and hovering still shows the values for the same day in every panel.
+- When everything fits, for example with at most one panel on or after making the window taller, there is no scroll bar and extra height is shared between the charts.
+- A test checks the minimum heights with all panels on, and a picture from an example script shows the result.
+
 ---
 
 ## E12. Custom indicators
