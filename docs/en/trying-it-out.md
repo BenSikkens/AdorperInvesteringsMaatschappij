@@ -687,7 +687,7 @@ In the app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 15 indicators and 7 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
+Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 18 indicators and 7 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
 
 In the app:
 
@@ -793,6 +793,22 @@ In the app (`python -m aexapp`), with the real data:
 3. Move the mouse over the chart: the line above ends with `OBV 1.25M` (or `-350k`). On the first day it is `OBV 0`. The numbers on the axis are short too (`15.0M`).
 4. Zoom the price chart (1M, then Max): the panel moves with it and its vertical scale fits the days in view. Open the AEX index: it has no volume, so the panel is empty and its axis says `OBV (no volume)`.
 5. Rest the mouse on the tick box: the tooltip says what the line is. "Indicator guide..." has an "On-Balance Volume (running total of volume)" section. Fold "Advanced": the button says `Advanced (OBV on) ▸`. Close the chart and open another: the panel is back.
+
+## 54. Price levels
+
+```
+.venv/bin/python scripts/examples/levels_demo.py pictures/levels.png
+```
+
+Offline, made-up prices. A stock swings between about 90 and 110 for 150 days. The script ticks the three boxes one at a time and prints the lines each draws with their labels (`Resistance 111.13` and `Support 88.83`; `R2 99.20`, `R1 98.40`, `PP 97.60`, `S1 96.80`, `S2 96.00`; `38.2% 102.71`, `50.0% 100.04`, `61.8% 97.37`), checks the pivot points and the Fibonacci levels by hand from the formulas (the same numbers), chooses the days 20 to 60 for the swing (high 110.91, low 88.78), unticks one kind and shows that the other two stay, prints the sentence a screen reader gets, and shows the saved choice (`{'on': True, 'start': '2026-01-25', 'end': '2026-03-06'}`) and the folded button (`Advanced (Support, Pivots, Fibonacci on) ▸`). `pictures/levels.png` shows the chart (create the folder first, or leave the argument out).
+
+In the app (`python -m aexapp`), with the real data:
+
+1. Double-click a stock, press "Advanced" and tick "Support and resistance". Dashed lines appear across the price chart, orange above the last price and green below it, each labelled `Resistance 111.13` or `Support 88.83`. Use 1Y to see the swings they come from: the price turned at or near each line more than once.
+2. Tick "Pivot points": five dotted lines `R2`, `R1`, `PP`, `S1` and `S2` appear, each labelled with its price. Check `PP` by hand: add the high, low and close of the last day (hover over the last candle) and divide by 3.
+3. Tick "Fibonacci": three dash-dotted purple lines at 38.2%, 50.0% and 61.8% of the move between the highest and lowest price of the latest 120 days. Press "Fibonacci...", tick "Choose the days of the swing myself", pick two days around a clear top and bottom and press OK: the lines move to that swing. Cancel changes nothing.
+4. Untick one box: only that kind disappears. Zoom the price chart (1M, then Max): the lines stay and the price scale is not stretched by a line far away.
+5. Rest the mouse on each box: the tooltip says what the lines are. "Indicator guide..." has "Support and resistance", "Pivot points" and "Fibonacci levels" sections. Fold "Advanced": the button names what is on. Close the chart and open another: the lines and the chosen swing are back.
 
 ## Known behaviours to be aware of
 

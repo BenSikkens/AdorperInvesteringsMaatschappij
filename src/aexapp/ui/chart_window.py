@@ -46,6 +46,7 @@ from aexapp.chartdata import (
     Bars,
     BollingerSetting,
     DivergenceSetting,
+    FibonacciSetting,
     IndicatorSettings,
     MacdSetting,
     Overlays,
@@ -57,13 +58,17 @@ from aexapp.chartdata import (
     atr_line,
     bar_crossovers,
     bar_divergences,
+    bar_fibonacci,
     bar_gaps,
+    bar_levels,
     bar_patterns,
+    bar_pivots,
     bollinger_lines,
     chart_summary,
     describe_adx,
     describe_atr,
     describe_bollinger,
+    describe_levels,
     describe_macd,
     describe_obv,
     describe_overlays,
@@ -99,6 +104,7 @@ from aexapp.ui.focus_order import RANGE_BUTTON_STYLE, mark_only, set_tab_order
 from aexapp.ui.focus_tips import FocusTips
 from aexapp.ui.indicator_dialog import (
     BollingerDialog,
+    FibonacciDialog,
     MacdDialog,
     OverlayDialog,
     StochasticDialog,
@@ -127,6 +133,12 @@ STOCH_K_COLOUR = "#0072B2"
 STOCH_D_COLOUR = "#D55E00"
 #: On-Balance Volume line colour (dark teal, thick, so the trend is easy to compare with price).
 OBV_COLOUR = "#005F73"
+#: Price levels: support green and resistance orange as for the patterns, pivot points dotted
+#: and Fibonacci levels dash-dotted purple, so the kinds differ by line style and label.
+LEVEL_SUPPORT_COLOUR = "#007A5A"
+LEVEL_RESISTANCE_COLOUR = "#C04000"
+LEVEL_PIVOT_COLOUR = "#333333"
+LEVEL_FIB_COLOUR = "#7b3294"
 #: Bollinger Bands: bluish green; thin dotted outer lines, solid middle, light shaded area.
 BAND_COLOUR = "#009E73"
 #: Colour of the volume average line, and of the bars of volume spikes (colour-blind safe).
@@ -329,6 +341,16 @@ class ChartWindow(QWidget):
         self.patterns = False
         self._pattern_marks: dict[int, object] = {}
         self._pattern_items: list[object] = []
+        #: Support and resistance, pivot points and Fibonacci levels (all off until chosen).
+        self.support = False
+        self.pivots = False
+        self.fibonacci = FibonacciSetting()
+        self._support_items: list[object] = []
+        self._pivot_items: list[object] = []
+        self._fib_items: list[object] = []
+        self._found_levels: list[object] = []
+        self._fib_swing = None
+        self._level_text = {"support": "", "pivots": "", "fibonacci": ""}
         #: Divergences between the price and the RSI (off until the user turns them on).
         self.divergence = DivergenceSetting()
         self._divergence_marks: dict[int, object] = {}
@@ -394,6 +416,15 @@ class ChartWindow(QWidget):
         self.cross_check.toggled.connect(self.set_crossovers)
         self.gap_check = QCheckBox("Opening gaps")
         self.gap_check.toggled.connect(self.set_gaps)
+        self.support_check = QCheckBox("Support and resistance")
+        self.support_check.toggled.connect(self.set_support)
+        self.pivot_check = QCheckBox("Pivot points")
+        self.pivot_check.toggled.connect(self.set_pivots)
+        self.fib_check = QCheckBox("Fibonacci")
+        self.fib_check.toggled.connect(lambda on: self.set_fibonacci(FibonacciSetting(
+            on, self.fibonacci.start, self.fibonacci.end)))
+        self.fib_button = QPushButton("Fibonacci...")
+        self.fib_button.clicked.connect(self.edit_fibonacci)
         self.pattern_check = QCheckBox("Candlestick patterns")
         self.pattern_check.toggled.connect(self.set_patterns)
         self.div_check = QCheckBox()
@@ -457,6 +488,9 @@ class ChartWindow(QWidget):
         bands_row.addWidget(self.cross_check)
         bands_row.addWidget(self.gap_check)
         bands_row.addWidget(self.pattern_check)
+        bands_row.addWidget(self.support_check)
+        bands_row.addWidget(self.pivot_check)
+        bands_row.addWidget(_group(self.fib_check, self.fib_button))
         bands_row.addWidget(_group(self.sar_check, self.sar_step))
         bands_row.addWidget(_group(self.div_check, self.div_lookback))
         panels.addWidget(_group(self.rsi_check, self.rsi_period))
@@ -509,17 +543,19 @@ class ChartWindow(QWidget):
                            self.volume_period, self.atr_check, self.atr_period,
                            self.sar_check, self.sar_step, self.div_check, self.div_lookback,
                            self.adx_check, self.adx_period, self.stoch_check,
-                           self.stoch_button, self.obv_check):
+                           self.stoch_button, self.obv_check, self.support_check,
+                           self.pivot_check, self.fib_check, self.fib_button):
                 widget.setEnabled(False)
             self._arrange_tab_order()
             return
 
         self.glw = ChartView()
         self.glw.setAccessibleName(chart_summary(name, self.bars))
-        self.glw.setAccessibleDescription(
+        self._base_description = (
             "Left and right arrows move the chart in time, plus and minus zoom, "
             "Home and End jump to the oldest and newest day. Shift with left or right arrow "
             "selects another day and reads out its figures. F1 lists the keys.")
+        self.glw.setAccessibleDescription(self._base_description)
         self.glw.view_action.connect(self.apply_view_action)
         self.glw.day_step.connect(self.step_day)
         self.glw.setBackground("#ffffff")
@@ -646,7 +682,7 @@ class ChartWindow(QWidget):
             self.sma_check, self.ema_check, self.band_check, self.volume_period,
             self.cross_check, self.gap_check, self.pattern_check, self.sar_check, self.div_check,
             self.rsi_check, self.macd_check, self.atr_check, self.adx_check, self.stoch_check,
-            self.obv_check,
+            self.obv_check, self.support_check, self.pivot_check, self.fib_check,
             *(getattr(self, name) for name in texts().control_tips),
         ]
         for widget in self._tipped:
@@ -664,6 +700,8 @@ class ChartWindow(QWidget):
             self.rsi_check: "rsi",
             self.macd_check: "macd", self.atr_check: "atr", self.adx_check: "adx",
             self.stoch_check: "stochastic", self.obv_check: "obv",
+            self.support_check: "support", self.pivot_check: "pivots",
+            self.fib_check: "fibonacci",
         }
         by_key = {item.key: item for item in words.explanations}
         for widget, key in tips.items():
@@ -720,6 +758,7 @@ class ChartWindow(QWidget):
             self.rsi_check, self.rsi_period, self.macd_check, self.macd_button,
             self.atr_check, self.atr_period, self.adx_check, self.adx_period,
             self.stoch_check, self.stoch_button, self.obv_check,
+            self.support_check, self.pivot_check, self.fib_check, self.fib_button,
         ]
 
     @property
@@ -790,7 +829,8 @@ class ChartWindow(QWidget):
         return IndicatorSettings(
             self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume,
             self.crossovers, self.atr, self.sar, self.gaps, self.divergence,
-            self.adx, self.stochastic, self.patterns, self.obv)
+            self.adx, self.stochastic, self.patterns, self.obv, self.support, self.pivots,
+            self.fibonacci)
 
     def _restore_indicators(self) -> None:
         """Apply the saved indicator choice without saving it again."""
@@ -816,6 +856,9 @@ class ChartWindow(QWidget):
             self.set_crossovers(saved.crossovers)
             self.set_gaps(saved.gaps)
             self.set_patterns(saved.patterns)
+            self.set_support(saved.support)
+            self.set_pivots(saved.pivots)
+            self.set_fibonacci(saved.fibonacci)
             self.set_divergence(saved.divergence)
             self.set_advanced_open(saved.advanced_open)
         finally:
@@ -1212,6 +1255,12 @@ class ChartWindow(QWidget):
             names.append("Gaps")
         if self.patterns:
             names.append("Patterns")
+        if self.support:
+            names.append("Support")
+        if self.pivots:
+            names.append("Pivots")
+        if self.fibonacci.on:
+            names.append("Fibonacci")
         if self.divergence.on:
             names.append("Divergence")
         return names
@@ -1359,6 +1408,134 @@ class ChartWindow(QWidget):
             self._pattern_items.append(dots)
         self._fit_y()
         self.show_bar(self._bar_index)
+
+    def _add_level(self, items: list[object], value: float, text: str, colour: str,
+                   style: Qt.PenStyle, position: float, width: int = 2) -> None:
+        """Draw one horizontal price level with its label on the price chart.
+
+        :param items: The list the line is kept in, so it can be removed again.
+        :param value: The price.
+        :param text: The label, which always holds the value, for example ``"R1 105.20"``.
+        :param colour: Line and label colour.
+        :param style: Line style, which tells the kinds of level apart besides colour.
+        :param position: Where along the chart the label sits, 0 (left) to 1 (right).
+        :param width: Line width in pixels.
+        """
+        line = pg.InfiniteLine(
+            pos=value, angle=0, movable=False, pen=pg.mkPen(colour, width=width, style=style),
+            label=text,
+            labelOpts={"position": position, "color": colour, "fill": (255, 255, 255, 200),
+                       "anchors": [(0, 1), (0, 1)] if position < 0.5 else [(1, 1), (1, 1)]})
+        self.price_plot.addItem(line, ignoreBounds=True)
+        items.append(line)
+
+    def _clear_levels(self, items: list[object]) -> None:
+        """Remove the lines of one kind of level from the price chart."""
+        for item in items:
+            self.price_plot.removeItem(item)
+        items.clear()
+
+    def _levels_changed(self) -> None:
+        """Say what is drawn in the chart's accessible description, in words."""
+        text = " ".join(part for part in self._level_text.values() if part)
+        self.glw.setAccessibleDescription(
+            self._base_description + (f" Price levels: {text}." if text else ""))
+
+    def set_support(self, on: bool) -> None:
+        """Draw or remove the support and resistance lines.
+
+        The levels come from the swing highs and lows of the last 250 stored days (rules in
+        :mod:`aexapp.levels`): prices that are close together become one level, and the three
+        nearest above the last close (resistance, orange) and below it (support, green) are
+        drawn as dashed lines labelled with their price. The word in the label says which
+        kind it is, so colour is not the only sign.
+
+        :param on: Whether to show the levels.
+        """
+        self.support = bool(on)
+        self.support_check.blockSignals(True)
+        self.support_check.setChecked(self.support)
+        self.support_check.blockSignals(False)
+        self._sync_advanced_button()
+        if self.price_plot is None:
+            return
+        self._persist()
+        self._clear_levels(self._support_items)
+        found = bar_levels(self.bars) if self.support else []
+        for item in found:
+            word = "Resistance" if item.kind == "resistance" else "Support"
+            colour = (LEVEL_RESISTANCE_COLOUR if item.kind == "resistance"
+                      else LEVEL_SUPPORT_COLOUR)
+            self._add_level(self._support_items, item.price, f"{word} {item.price:.2f}",
+                            colour, Qt.DashLine, 0.02)
+        self._found_levels = found
+        self._level_text["support"] = describe_levels(found, (), None)
+        self._levels_changed()
+
+    def set_pivots(self, on: bool) -> None:
+        """Draw or remove the classic pivot points of the day after the last stored day.
+
+        ``PP`` is the average of the last day's high, low and close; ``R1``, ``R2``, ``S1`` and
+        ``S2`` are worked out from it (see :func:`aexapp.levels.pivot_points`). They are
+        dotted lines labelled with their name and price, the resistances in orange, the
+        supports in green and ``PP`` in dark grey.
+
+        :param on: Whether to show the pivot points.
+        """
+        self.pivots = bool(on)
+        self.pivot_check.blockSignals(True)
+        self.pivot_check.setChecked(self.pivots)
+        self.pivot_check.blockSignals(False)
+        self._sync_advanced_button()
+        if self.price_plot is None:
+            return
+        self._persist()
+        self._clear_levels(self._pivot_items)
+        found = bar_pivots(self.bars) if self.pivots else ()
+        # The five lines of a quiet day lie close together, so each label sits further left
+        # than the one above it and they can all be read.
+        for slot, (name, price) in enumerate(found):
+            colour = (LEVEL_PIVOT_COLOUR if name == "PP" else LEVEL_RESISTANCE_COLOUR
+                      if name.startswith("R") else LEVEL_SUPPORT_COLOUR)
+            self._add_level(self._pivot_items, price, f"{name} {price:.2f}", colour,
+                            Qt.DotLine, 0.99 - 0.11 * slot, 2)
+        self._level_text["pivots"] = describe_levels((), found, None)
+        self._levels_changed()
+
+    def set_fibonacci(self, setting: FibonacciSetting) -> None:
+        """Draw or remove the Fibonacci retracement levels of a swing.
+
+        The swing is the highest and lowest price between two days the user chose (or in the
+        latest 120 days). The levels at 38.2%, 50% and 61.8% of the move are dash-dotted
+        purple lines labelled with the ratio and the price.
+
+        :param setting: Whether to show the levels, and the days of the swing.
+        """
+        self.fibonacci = setting
+        self.fib_check.blockSignals(True)
+        self.fib_check.setChecked(setting.on)
+        self.fib_check.blockSignals(False)
+        self._sync_advanced_button()
+        if self.price_plot is None:
+            return
+        self._persist()
+        self._clear_levels(self._fib_items)
+        found = bar_fibonacci(self.bars, setting) if setting.on else None
+        if found is not None:
+            for ratio, price in found.levels:
+                self._add_level(self._fib_items, price, f"{ratio * 100:.1f}% {price:.2f}",
+                                LEVEL_FIB_COLOUR, Qt.DashDotLine, 0.3)
+        self._fib_swing = found
+        self._level_text["fibonacci"] = describe_levels((), (), found)
+        self._levels_changed()
+
+    def edit_fibonacci(self) -> None:
+        """Open the dialog for the Fibonacci swing and apply it."""
+        if not len(self.bars):
+            return
+        dialog = FibonacciDialog(self.fibonacci, self.bars.dates[0], self.bars.dates[-1], self)
+        if dialog.exec() == FibonacciDialog.Accepted:
+            self.set_fibonacci(dialog.setting())
 
     def _pattern_y(self, found: object) -> float:
         """Return the height at which the mark of a pattern is drawn: beside its candle."""

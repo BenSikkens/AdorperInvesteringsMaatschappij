@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import date
+
+from PySide6.QtCore import QDate
 from PySide6.QtGui import QIntValidator
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDateEdit,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
@@ -26,6 +30,7 @@ from aexapp.chartdata import (
     STOCH_MAX_PERIOD,
     STOCH_MIN_PERIOD,
     BollingerSetting,
+    FibonacciSetting,
     MacdSetting,
     Overlays,
     StochasticSetting,
@@ -228,3 +233,68 @@ class StochasticDialog(QDialog):
         """
         return StochasticSetting(self.on_box.isChecked(), self.k.value(), self.d.value(),
                                  self.smooth.value())
+
+
+class FibonacciDialog(QDialog):
+    """Lets the user switch the Fibonacci levels on or off and choose the swing they use.
+
+    The swing is the highest and the lowest price between two days. Without a choice the
+    latest days are used.
+
+    :param setting: The current choice.
+    :param first: The first day with stored prices (the earliest day that can be chosen).
+    :param last: The last day with stored prices.
+    :param parent: Optional Qt parent.
+    """
+
+    def __init__(self, setting: FibonacciSetting, first: date, last: date,
+                 parent: QWidget | None = None) -> None:
+        """Build the form."""
+        super().__init__(parent)
+        self.setWindowTitle("Fibonacci retracement")
+        self.on_box = QCheckBox("Show Fibonacci levels")
+        self.on_box.setChecked(setting.on)
+        self.manual_box = QCheckBox("Choose the days of the swing myself")
+        self.manual_box.setChecked(setting.manual)
+        self.start = self._date_box(setting.start or first, first, last)
+        self.end = self._date_box(setting.end or last, first, last)
+        self.manual_box.toggled.connect(self._enable_dates)
+        form = QFormLayout(self)
+        form.addRow(self.on_box)
+        form.addRow(self.manual_box)
+        form.addRow("From day", self.start)
+        form.addRow("To day", self.end)
+        form.addRow(QLabel("The highest and the lowest price between the two days are the\n"
+                           "swing. Without a choice the latest 120 days are used."))
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        form.addRow(buttons)
+        self._enable_dates(self.manual_box.isChecked())
+
+    @staticmethod
+    def _date_box(value: date, first: date, last: date) -> QDateEdit:
+        """Build a date box limited to the days with stored prices."""
+        box = QDateEdit()
+        box.setCalendarPopup(True)
+        box.setDisplayFormat("yyyy-MM-dd")
+        box.setDateRange(QDate(first.year, first.month, first.day),
+                         QDate(last.year, last.month, last.day))
+        value = min(last, max(first, value))
+        box.setDate(QDate(value.year, value.month, value.day))
+        return box
+
+    def _enable_dates(self, manual: bool) -> None:
+        """Let the two date boxes be used only when the swing is chosen by hand."""
+        self.start.setEnabled(manual)
+        self.end.setEnabled(manual)
+
+    def setting(self) -> FibonacciSetting:
+        """Return the choice made in the dialog.
+
+        :returns: The new settings; the two days are put in order.
+        """
+        if not self.manual_box.isChecked():
+            return FibonacciSetting(self.on_box.isChecked())
+        return FibonacciSetting(self.on_box.isChecked(), self.start.date().toPython(),
+                                self.end.date().toPython())

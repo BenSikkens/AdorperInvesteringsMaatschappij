@@ -233,6 +233,60 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "te kijken, geen reden om te handelen.",
     ),
     Explanation(
+        "support", "Support and resistance",
+        "Horizontale lijnen bij koersen waar de koers eerder is gekeerd. Een supportniveau "
+        "ligt onder de laatste koers: de koers daalde ernaartoe en veerde terug. Een "
+        "weerstandsniveau ligt boven de laatste koers: de koers steeg ernaartoe en keerde om.",
+        "Gestreepte lijnen over de koersgrafiek, groen voor support en oranje voor "
+        "weerstand, elk met het woord en de koers. Ze worden gevonden uit de recente toppen "
+        "en dalen van het laatste jaar: toppen en dalen die dicht bij elkaar liggen worden "
+        "tot één lijn samengevoegd, en alleen de drie dichtstbijzijnde lijnen boven en "
+        "onder de laatste koers worden getekend.",
+        "Een lijn waar de koers al een paar keer is gekeerd is opvallender dan een lijn "
+        "waar hij één keer keerde. Handelaren kijken of de koers bij een lijn weer stopt, "
+        "of er doorheen breekt; een doorbroken lijn wisselt vaak van kant, zodat oude "
+        "support weerstand wordt. De laatste koers bepaalt aan welke kant een lijn ligt, "
+        "dus een lijn kan van naam wisselen als de koers hem kruist.",
+        "De lijnen beschrijven het verleden. Een koers kan terugveren van een lijn, er "
+        "dwars doorheen lopen of hem negeren, en een lijn van één aanraking zegt weinig. "
+        "Toppen die jonger zijn dan vijf dagen zijn nog niet bekend, dus de nieuwste keer "
+        "ontbreekt. Hij voorspelt de toekomst niet.",
+    ),
+    Explanation(
+        "pivots", "Pivot points",
+        "Vijf koersniveaus voor de volgende handelsdag, uitgerekend uit de hoogste, de "
+        "laagste en de slotkoers van de laatste opgeslagen dag. PP, de spil, is hun "
+        "gemiddelde; R1 en R2 liggen erboven en S1 en S2 eronder.",
+        "Gestippelde lijnen over de koersgrafiek, elk met zijn naam en koers: oranje voor "
+        "R1 en R2, donkergrijs voor PP en groen voor S1 en S2. De lijnen horen bij de dag "
+        "na de laatste op de grafiek en verschuiven als er een nieuwe dag wordt opgeslagen.",
+        "Handelaren gebruiken ze als ruwe markeringen voor de dag: een koers boven PP geldt "
+        "als een sterkere dag en onder PP als een zwakkere, en R1, R2, S1 en S2 zijn plekken "
+        "waar de koers kan haperen. De afstand tussen de lijnen volgt hoe ver de koers op de "
+        "laatste dag bewoog.",
+        "Het is alleen rekenwerk op één dag, dus een rustige of ongewone laatste dag geeft "
+        "lijnen die slecht passen. Niets zorgt ervoor dat de koers ze respecteert, en ze "
+        "voorspellen de toekomst niet.",
+    ),
+    Explanation(
+        "fibonacci", "Fibonacci levels",
+        "Drie lijnen die een grote stijging of daling in stukken knippen: de punten waar de "
+        "koers 38,2%, 50% of 61,8% van de beweging heeft teruggegeven. Na een daling tellen "
+        "de lijnen omhoog vanaf de laagste koers, na een stijging omlaag vanaf de hoogste.",
+        "Streep-stippellijnen in paars over de koersgrafiek, elk met zijn percentage en "
+        "koers. Ze worden getekend voor één beweging: de hoogste en de laagste koers van de "
+        "laatste 120 dagen, of van twee dagen die je kiest met de knop naast het vakje.",
+        "Als een koers na een grote beweging terugloopt, kijken sommige handelaren naar "
+        "deze drie lijnen voor de plek waar hij kan stoppen. Kies de twee dagen rond een "
+        "duidelijke top en een duidelijk dal om de lijnen te laten passen bij de beweging "
+        "waar je naar kijkt. Een koers die voorbij de lijn van 61,8% gaat, geldt als een "
+        "koers die het grootste deel van de beweging heeft teruggegeven.",
+        "De getallen komen uit een gewoonte en niet uit een wet, en er zijn veel andere "
+        "verhoudingen in gebruik. De beweging die je kiest bepaalt waar de lijnen liggen, "
+        "dus twee mensen kunnen op dezelfde grafiek andere lijnen trekken. Hij voorspelt de "
+        "toekomst niet.",
+    ),
+    Explanation(
         "divergence", "Divergence",
         "Markeert de plekken waar de koers en de RSI het oneens zijn. De koers zakt naar een "
         "nieuw dieptepunt maar de RSI niet, of de koers klimt naar een nieuw hoogtepunt maar "

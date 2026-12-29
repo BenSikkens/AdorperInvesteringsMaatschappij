@@ -248,6 +248,57 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "look closer, not a reason to trade.",
     ),
     Explanation(
+        "support", "Support and resistance",
+        "Horizontal lines at prices where the price has turned around before. A support "
+        "level is below the latest price: the price fell to it and bounced. A resistance "
+        "level is above the latest price: the price rose to it and turned back.",
+        "Dashed lines across the price chart, green for support and orange for resistance, "
+        "each with the word and the price. They are found from the recent tops and bottoms "
+        "of the last year: tops and bottoms that lie close together are joined into one "
+        "line, and only the three nearest lines above and below the latest price are drawn.",
+        "A line the price has turned at several times is more noteworthy than one it turned "
+        "at once. Traders watch whether the price stops at a line again, or breaks through "
+        "it; a line that is broken often changes sides, so old support becomes resistance. "
+        "The latest price decides which side a line is on, so a line can switch label when "
+        "the price crosses it.",
+        "The lines describe the past. A price can bounce off a line, run through it or "
+        "ignore it, and a line made of one touch means little. Tops that are fewer than "
+        "five days old are not known yet, so the newest turn is missing. It does not "
+        "predict the future.",
+    ),
+    Explanation(
+        "pivots", "Pivot points",
+        "Five price levels for the next trading day, worked out from the high, the low and "
+        "the close of the last stored day. PP, the pivot, is their average; R1 and R2 lie "
+        "above it and S1 and S2 below it.",
+        "Dotted lines across the price chart, each with its name and price: orange for R1 "
+        "and R2, dark grey for PP and green for S1 and S2. The lines belong to the day "
+        "after the last one on the chart, and move when a new day is stored.",
+        "Traders use them as rough marks for the day: a price above PP is seen as a "
+        "stronger day and below PP as a weaker one, and R1, R2, S1 and S2 are places where "
+        "the price might stall. The distance between the lines follows how far the price "
+        "moved on the last day.",
+        "They are only arithmetic on one day, so a quiet or an unusual last day gives "
+        "lines that fit badly. Nothing makes the price respect them, and they do not "
+        "predict the future.",
+    ),
+    Explanation(
+        "fibonacci", "Fibonacci levels",
+        "Three lines that cut a big up or down move into parts: the points where the price "
+        "has given back 38.2%, 50% or 61.8% of the move. After a fall the lines count up "
+        "from the lowest price, after a rise down from the highest.",
+        "Dash-dotted purple lines across the price chart, each with its percentage and "
+        "price. They are drawn for one move: the highest and lowest price of the latest "
+        "120 days, or of two days you choose with the button next to the box.",
+        "When a price turns back after a big move, some traders look at these three lines "
+        "for the place where it might stop. Choose the two days around a clear high and "
+        "low to make the lines fit the move you are looking at. A price that goes past "
+        "the 61.8% line is seen as having given back most of the move.",
+        "The numbers come from a habit and not from a law, and there are many other "
+        "ratios in use. The move you pick decides where the lines are, so two people can "
+        "draw different lines on the same chart. It does not predict the future.",
+    ),
+    Explanation(
         "divergence", "Divergence",
         "Marks the places where the price and the RSI disagree. The price sinks to a new low "
         "but the RSI does not, or the price climbs to a new high but the RSI does not. The "

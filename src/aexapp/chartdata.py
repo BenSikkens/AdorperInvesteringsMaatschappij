@@ -7,13 +7,14 @@ prepares, so the lookup and text can be tested without a display.
 from __future__ import annotations
 
 import calendar
+from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
 import numpy as np
 
-from aexapp import crossover, indicators
+from aexapp import crossover, indicators, levels
 from aexapp.divergence import (
     DEFAULT_LOOKBACK,
     Divergence,
@@ -796,6 +797,104 @@ def bar_crossovers(bars: Bars) -> dict[int, crossover.Crossover]:
     return {item.index: item for item in found}
 
 
+@dataclass(frozen=True)
+class FibonacciSetting:
+    """Whether the Fibonacci levels are drawn, and which swing they are drawn from.
+
+    :param on: Whether the levels are shown.
+    :param start: First day of the range that holds the swing, or ``None`` to use the
+        latest :data:`aexapp.levels.FIB_AUTO_DAYS` days.
+    :param end: Last day of the range, or ``None`` (both or neither is used).
+    """
+
+    on: bool = False
+    start: date | None = None
+    end: date | None = None
+
+    def __post_init__(self) -> None:
+        """Put the two days in order, and use neither unless both are given."""
+        start, end = self.start, self.end
+        if start is None or end is None:
+            start = end = None
+        elif start > end:
+            start, end = end, start
+        object.__setattr__(self, "start", start)
+        object.__setattr__(self, "end", end)
+
+    @property
+    def manual(self) -> bool:
+        """Whether the user chose the days of the swing."""
+        return self.start is not None
+
+    @property
+    def label(self) -> str:
+        """Text of the checkbox."""
+        return "Fibonacci"
+
+
+def bar_levels(bars: Bars) -> list[levels.Level]:
+    """Find the support and resistance levels from the stored history.
+
+    :param bars: The instrument's history.
+    :returns: The levels, highest price first (see :func:`aexapp.levels.support_resistance`).
+    """
+    if not len(bars):
+        return []
+    return levels.support_resistance(bars.high.tolist(), bars.low.tolist(),
+                                     bars.close.tolist())
+
+
+def bar_pivots(bars: Bars) -> tuple[tuple[str, float], ...]:
+    """Work out the classic pivot points from the last stored day.
+
+    They are the levels for the day after it: the previous day's high, low and close.
+
+    :param bars: The instrument's history.
+    :returns: ``(name, price)`` for R2, R1, PP, S1 and S2; empty without usable prices.
+    """
+    if not len(bars):
+        return ()
+    return levels.pivot_points(bars.high[-1], bars.low[-1], bars.close[-1]) or ()
+
+
+def bar_fibonacci(bars: Bars, setting: FibonacciSetting) -> levels.Fibonacci | None:
+    """Work out the Fibonacci retracement levels of the chosen swing.
+
+    :param bars: The instrument's history.
+    :param setting: The chosen days, or none for the latest days.
+    :returns: The swing and its levels; ``None`` when the range has no swing.
+    """
+    if not len(bars):
+        return None
+    if setting.manual:
+        first = bisect_left(bars.dates, setting.start)
+        last = bisect_right(bars.dates, setting.end) - 1
+    else:
+        first, last = len(bars) - levels.FIB_AUTO_DAYS, len(bars) - 1
+    return levels.fibonacci(bars.high.tolist(), bars.low.tolist(), first, last)
+
+
+def describe_levels(found: Sequence[levels.Level], pivots: Sequence[tuple[str, float]],
+                    fib: levels.Fibonacci | None) -> str:
+    """Write the price levels on the chart as one sentence, for a screen reader.
+
+    :param found: The support and resistance levels drawn (empty when off).
+    :param pivots: The pivot points drawn (empty when off).
+    :param fib: The Fibonacci levels drawn, or ``None``.
+    :returns: For example ``"Resistance 105.10, support 98.20; pivot PP 100.00, ..."``;
+        empty when nothing is drawn.
+    """
+    parts = []
+    if found:
+        parts.append(", ".join(f"{item.kind} {item.price:.2f}" for item in found).capitalize())
+    if pivots:
+        parts.append("Pivot points " + ", ".join(f"{n} {v:.2f}" for n, v in pivots))
+    if fib is not None:
+        parts.append("Fibonacci " + ", ".join(f"{r * 100:.1f}% {v:.2f}"
+                                             for r, v in fib.levels))
+    return "; ".join(parts)
+
+
 def bar_patterns(bars: Bars) -> dict[int, Pattern]:
     """Find the candlestick patterns over the whole history, by bar index.
 
@@ -963,6 +1062,9 @@ class IndicatorSettings:
     :param stochastic: The Stochastic Oscillator panel.
     :param patterns: Whether candlestick patterns are marked on the price chart.
     :param obv: Whether the On-Balance Volume panel is shown.
+    :param support: Whether support and resistance levels are drawn on the price chart.
+    :param pivots: Whether the classic pivot points are drawn on the price chart.
+    :param fibonacci: The Fibonacci retracement levels of a swing.
     """
 
     overlays: Overlays = Overlays()
@@ -980,6 +1082,9 @@ class IndicatorSettings:
     stochastic: StochasticSetting = StochasticSetting()
     patterns: bool = False
     obv: bool = False
+    support: bool = False
+    pivots: bool = False
+    fibonacci: FibonacciSetting = FibonacciSetting()
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -997,6 +1102,11 @@ class IndicatorSettings:
                 "sar": {"on": self.sar.on, "step": self.sar.step},
                 "gaps": {"on": self.gaps},
                 "patterns": {"on": self.patterns},
+                "support": {"on": self.support},
+                "pivots": {"on": self.pivots},
+                "fibonacci": {"on": self.fibonacci.on,
+                              "start": _day_text(self.fibonacci.start),
+                              "end": _day_text(self.fibonacci.end)},
                 "divergence": {"on": self.divergence.on, "lookback": self.divergence.lookback},
             },
             "panels": {
@@ -1033,6 +1143,7 @@ class IndicatorSettings:
         stoch = _section(panels, "stochastic")
         sar = _section(overlays, "sar")
         div = _section(overlays, "divergence")
+        fib = _section(overlays, "fibonacci")
         return cls(
             Overlays(
                 _flag(sma, "on"), _number(sma, "period", int, indicators.SMA_PERIOD),
@@ -1059,6 +1170,10 @@ class IndicatorSettings:
                 _number(stoch, "smooth", int, indicators.STOCH_SMOOTH)),
             _flag(_section(overlays, "patterns"), "on"),
             _flag(_section(panels, "obv"), "on"),
+            _flag(_section(overlays, "support"), "on"),
+            _flag(_section(overlays, "pivots"), "on"),
+            FibonacciSetting(
+                _flag(fib, "on"), _day(fib.get("start")), _day(fib.get("end"))),
         )
 
 
@@ -1066,6 +1181,21 @@ def _section(data: object, key: str) -> dict:
     """Return ``data[key]`` if it is a dictionary, else an empty one."""
     value = data.get(key) if isinstance(data, dict) else None
     return value if isinstance(value, dict) else {}
+
+
+def _day_text(value: date | None) -> str | None:
+    """Write a day as ``YYYY-MM-DD`` for the settings file, or ``None``."""
+    return None if value is None else value.isoformat()
+
+
+def _day(value: object) -> date | None:
+    """Read a stored day; anything that is not a valid ``YYYY-MM-DD`` text gives ``None``."""
+    if not isinstance(value, str):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
 
 
 def _flag(section: dict, key: str) -> bool:

@@ -687,7 +687,7 @@ In de app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 15 indicators en 7 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
+Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 18 indicators en 7 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
 
 In de app:
 
@@ -793,6 +793,22 @@ In de app (`python -m aexapp`), met de echte gegevens:
 3. Beweeg de muis over de grafiek: de regel erboven eindigt met `OBV 1.25M` (of `-350k`). Op de eerste dag is het `OBV 0`. De getallen op de as zijn ook kort (`15.0M`).
 4. Zoom de koersgrafiek (1M, daarna Max): het paneel beweegt mee en zijn verticale schaal past bij de dagen in beeld. Open de AEX-index: die heeft geen volume, dus het paneel is leeg en de as zegt `OBV (no volume)`.
 5. Houd de muis op het vakje: de tooltip zegt wat de lijn is. "Indicator guide..." heeft een sectie "On-Balance Volume (lopend saldo van het volume)". Klap "Advanced" in: de knop zegt `Advanced (OBV on) ▸`. Sluit de grafiek en open een andere: het paneel is terug.
+
+## 54. Price levels
+
+```
+.venv/bin/python scripts/examples/levels_demo.py pictures/levels.png
+```
+
+Offline, verzonnen prijzen. Een aandeel zwaait 150 dagen tussen ongeveer 90 en 110. Het script vinkt de drie vakjes één voor één aan en print de lijnen die elk tekent met hun labels (`Resistance 111.13` en `Support 88.83`; `R2 99.20`, `R1 98.40`, `PP 97.60`, `S1 96.80`, `S2 96.00`; `38.2% 102.71`, `50.0% 100.04`, `61.8% 97.37`), controleert de pivot points en de Fibonacci-niveaus met de hand aan de formules (dezelfde getallen), kiest de dagen 20 tot 60 voor de beweging (high 110.91, low 88.78), vinkt één soort uit en laat zien dat de andere twee blijven, print de zin die een schermlezer krijgt, en toont de opgeslagen keuze (`{'on': True, 'start': '2026-01-25', 'end': '2026-03-06'}`) en de ingeklapte knop (`Advanced (Support, Pivots, Fibonacci on) ▸`). `pictures/levels.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+
+In de app (`python -m aexapp`), met de echte gegevens:
+
+1. Dubbelklik een aandeel, druk "Advanced" en vink "Support and resistance" aan. Gestreepte lijnen verschijnen over de koersgrafiek, oranje boven de laatste koers en groen eronder, elk met het label `Resistance 111.13` of `Support 88.83`. Gebruik 1Y om de bewegingen te zien waar ze vandaan komen: de koers keerde bij of vlak bij elke lijn meer dan eens.
+2. Vink "Pivot points" aan: vijf gestippelde lijnen `R2`, `R1`, `PP`, `S1` en `S2` verschijnen, elk met zijn koers als label. Controleer `PP` met de hand: tel de hoogste, de laagste en de slotkoers van de laatste dag op (beweeg de muis over de laatste kaars) en deel door 3.
+3. Vink "Fibonacci" aan: drie paarse streep-stippellijnen bij 38,2%, 50,0% en 61,8% van de beweging tussen de hoogste en de laagste koers van de laatste 120 dagen. Druk "Fibonacci...", vink "Choose the days of the swing myself" aan, kies twee dagen rond een duidelijke top en een duidelijk dal en druk OK: de lijnen verschuiven naar die beweging. Cancel verandert niets.
+4. Vink één vakje uit: alleen die soort verdwijnt. Zoom de koersgrafiek (1M, daarna Max): de lijnen blijven en de koersschaal wordt niet uitgerekt door een lijn ver weg.
+5. Houd de muis op elk vakje: de tooltip zegt wat de lijnen zijn. "Indicator guide..." heeft de secties "Support and resistance", "Pivot points" en "Fibonacci levels". Klap "Advanced" in: de knop noemt wat aan staat. Sluit de grafiek en open een andere: de lijnen en de gekozen beweging zijn terug.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 
