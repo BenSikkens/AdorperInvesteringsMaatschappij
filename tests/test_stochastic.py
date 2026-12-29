@@ -238,6 +238,7 @@ def test_the_panel_shares_the_time_axis(qapp):
     window.stoch_check.setChecked(True)
     window.price_plot.setXRange(window.bars.x[10], window.bars.x[40], padding=0)
     qapp.processEvents()
+    qapp.processEvents()    # the new panel gets its size, then takes over the days
     assert window.stoch_plot.viewRange()[0] == pytest.approx(window.price_plot.viewRange()[0])
     window.close()
 

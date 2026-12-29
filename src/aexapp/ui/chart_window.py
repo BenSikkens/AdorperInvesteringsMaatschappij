@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
+    QScrollBar,
     QSizePolicy,
     QSpinBox,
     QVBoxLayout,
@@ -94,6 +96,7 @@ from aexapp.crossover import GOLDEN, describe_crossover
 from aexapp.divergence import BULLISH, MAX_LOOKBACK, MIN_LOOKBACK, describe_divergence
 from aexapp.explanations import normalise_language, texts
 from aexapp.gaps import UP, describe_gap
+from aexapp.panel_layout import MIN_HEIGHT, divide
 from aexapp.patterns import BEARISH as PATTERN_BEARISH
 from aexapp.patterns import BULLISH as PATTERN_BULLISH
 from aexapp.patterns import describe_pattern
@@ -285,6 +288,8 @@ class ChartWindow(QWidget):
         """Build the plots and connect the hover."""
         super().__init__(parent)
         self._docked = docked_controls
+        self._opened = False    # panels switched on from now on are scrolled into view
+        self._panels_on: list[object] = []
         self._open_settings = open_settings
         self._language_choice = language_choice
         #: The language of the tooltips and the guide (``"en"`` or ``"nl"``).
@@ -566,11 +571,24 @@ class ChartWindow(QWidget):
         self.glw.view_action.connect(self.apply_view_action)
         self.glw.day_step.connect(self.step_day)
         self.glw.setBackground("#ffffff")
-        layout.addWidget(self.glw)
+        self.glw.panel_step.connect(self.scroll_panels)
+        self.glw.resized.connect(self._lay_out_panels)
+        #: Scrolls the panels below the chart; hidden while they all fit.
+        self.panel_scroll = QScrollBar(Qt.Vertical)
+        self.panel_scroll.setAccessibleName("Scroll the panels below the chart")
+        self.panel_scroll.setToolTip("Show the panels above or below. The price chart stays.")
+        self.panel_scroll.setFocusPolicy(Qt.StrongFocus)
+        self.panel_scroll.hide()
+        self.panel_scroll.valueChanged.connect(lambda _value: self._lay_out_panels())
+        chart_row = QHBoxLayout()
+        chart_row.addWidget(self.glw, 1)
+        chart_row.addWidget(self.panel_scroll)
+        layout.addLayout(chart_row, 1)
         self.price_plot = self.glw.addPlot(row=0, col=0,
                                            axisItems={"bottom": pg.DateAxisItem()})
-        self.volume_plot = self.glw.addPlot(row=1, col=0,
-                                            axisItems={"bottom": pg.DateAxisItem()})
+        self.volume_plot = self.glw.addPlot(
+            row=1, col=0,
+            axisItems={"bottom": pg.DateAxisItem(), "left": VolumeAxis("left")})
         self.rsi_plot = self.glw.addPlot(row=2, col=0,
                                          axisItems={"bottom": pg.DateAxisItem()})
         self.macd_plot = self.glw.addPlot(row=3, col=0,
@@ -584,8 +602,6 @@ class ChartWindow(QWidget):
         self.obv_plot = self.glw.addPlot(
             row=7, col=0,
             axisItems={"bottom": pg.DateAxisItem(), "left": VolumeAxis("left")})
-        self.glw.ci.layout.setRowStretchFactor(0, 4)
-        self.glw.ci.layout.setRowStretchFactor(1, 1)
         self.volume_plot.setXLink(self.price_plot)
         self.rsi_plot.setXLink(self.price_plot)
         self.macd_plot.setXLink(self.price_plot)
@@ -603,6 +619,23 @@ class ChartWindow(QWidget):
             for axis in ("left", "bottom"):
                 plot.getAxis(axis).setPen("#333333")
                 plot.getAxis(axis).setTextPen("#333333")
+        # A "(x0.001)" added to a panel's title would make it longer than the panel is high.
+        for plot in (self.volume_plot, self.rsi_plot, self.macd_plot, self.atr_plot,
+                     self.adx_plot, self.stoch_plot, self.obv_plot):
+            plot.getAxis("left").enableAutoSIPrefix(False)
+        # One width for every value axis, so the same day is at the same place in all charts.
+        digits = self.fontMetrics().horizontalAdvance("00000.0")
+        axis_width = digits + 2 * self.fontMetrics().height()
+        for plot in (self.price_plot, self.volume_plot, self.rsi_plot, self.macd_plot,
+                     self.atr_plot, self.adx_plot, self.stoch_plot, self.obv_plot):
+            plot.getAxis("left").setWidth(axis_width)
+            # pyqtgraph does not make room for dates in a larger font by itself.
+            plot.getAxis("bottom").setHeight(self.fontMetrics().height() + 12)
+        # A panel that was switched on or scrolled into view only now gets its size; it then
+        # takes over the days the price chart shows.
+        for plot in (self.volume_plot, self.rsi_plot, self.macd_plot, self.atr_plot,
+                     self.adx_plot, self.stoch_plot, self.obv_plot):
+            plot.vb.sigResized.connect(plot.vb.linkedXChanged)
         self.price_plot.setLabel("left", "Price (EUR)")
         self.volume_plot.setLabel("left", "Volume")
         self.rsi_plot.setYRange(0, 100, padding=0)
@@ -619,16 +652,21 @@ class ChartWindow(QWidget):
         self.macd_plot.addItem(pg.InfiniteLine(
             pos=0, angle=0, movable=False, pen=pg.mkPen("#888888", width=1)), ignoreBounds=True)
         self._macd_items: list[object] = []
-        self.macd_legend = self.macd_plot.addLegend(offset=(10, 5), labelTextColor="#000000")
+        self.macd_legend = self.macd_plot.addLegend(
+            offset=(10, 5), labelTextColor="#000000", colCount=3)
+        # The plots keep their own margins; a gap between rows would also count hidden ones.
+        self.glw.ci.layout.setVerticalSpacing(0)
         self.atr_plot.setLimits(yMin=0)
         self._atr_items: list[object] = []
-        self.atr_legend = self.atr_plot.addLegend(offset=(10, 5), labelTextColor="#000000")
+        self.atr_legend = self.atr_plot.addLegend(
+            offset=(10, 5), labelTextColor="#000000", colCount=3)
         self.adx_plot.setLimits(yMin=0)
         self.adx_plot.addItem(pg.InfiniteLine(
             pos=ADX_STRONG, angle=0, movable=False,
             pen=pg.mkPen("#888888", width=1, style=Qt.DashLine)), ignoreBounds=True)
         self._adx_items: list[object] = []
-        self.adx_legend = self.adx_plot.addLegend(offset=(10, 5), labelTextColor="#000000")
+        self.adx_legend = self.adx_plot.addLegend(
+            offset=(10, 5), labelTextColor="#000000", colCount=3)
         self.stoch_plot.setYRange(0, 100, padding=0)
         self.stoch_plot.setLimits(yMin=0, yMax=100)
         self.stoch_plot.getAxis("left").setTicks([[(0, "0"), (20, "20"), (50, "50"),
@@ -638,11 +676,13 @@ class ChartWindow(QWidget):
                 pos=level, angle=0, movable=False,
                 pen=pg.mkPen("#888888", width=1, style=Qt.DashLine)), ignoreBounds=True)
         self._stoch_items: list[object] = []
-        self.stoch_legend = self.stoch_plot.addLegend(offset=(10, 5), labelTextColor="#000000")
+        self.stoch_legend = self.stoch_plot.addLegend(
+            offset=(10, 5), labelTextColor="#000000", colCount=3)
         self.obv_plot.addItem(pg.InfiniteLine(
             pos=0, angle=0, movable=False, pen=pg.mkPen("#888888", width=1)), ignoreBounds=True)
         self._obv_items: list[object] = []
-        self.obv_legend = self.obv_plot.addLegend(offset=(10, 5), labelTextColor="#000000")
+        self.obv_legend = self.obv_plot.addLegend(
+            offset=(10, 5), labelTextColor="#000000", colCount=3)
 
         self.price_plot.addItem(CandlestickItem(self.bars))
         self.legend = self.price_plot.addLegend(offset=(10, 10), labelTextColor="#000000")
@@ -669,6 +709,7 @@ class ChartWindow(QWidget):
             changed.connect(self.apply_indicators)
         self.select_range("1Y")
         self._arrange_tab_order()
+        self._opened = True
 
     def _load_language(self) -> str:
         """Read the saved language; a missing choice or a failing store gives English."""
@@ -748,10 +789,11 @@ class ChartWindow(QWidget):
         Controls that are folded away or disabled are skipped by Qt while they are.
         """
         if self._docked:
-            set_tab_order([getattr(self, "glw", None), *self.range_buttons.values()])
+            set_tab_order([getattr(self, "glw", None), getattr(self, "panel_scroll", None),
+                           *self.range_buttons.values()])
             return
-        set_tab_order([getattr(self, "glw", None), *self.control_chain(),
-                       *self.range_buttons.values()])
+        set_tab_order([getattr(self, "glw", None), getattr(self, "panel_scroll", None),
+                       *self.control_chain(), *self.range_buttons.values()])
 
     def control_chain(self) -> list[QWidget]:
         """Return the indicator controls in the order Tab visits them.
@@ -1011,23 +1053,114 @@ class ChartWindow(QWidget):
         if dialog.exec() == BollingerDialog.Accepted:
             self.set_bollinger(dialog.setting())
 
-    def _arrange_panels(self) -> None:
-        """Show the chosen sub-panels, give hidden ones no height, and put dates at the bottom.
+    def _panels(self) -> list[tuple[pg.PlotItem, bool]]:
+        """List the panels below the volume, top to bottom, with whether each is on."""
+        return [(self.rsi_plot, self.rsi.on), (self.macd_plot, self.macd.on),
+                (self.atr_plot, self.atr.on), (self.adx_plot, self.adx.on),
+                (self.stoch_plot, self.stochastic.on), (self.obv_plot, self.obv)]
 
-        The time labels belong to the bottom-most visible panel. A hidden panel keeps
-        no stretch and no height, otherwise it would leave a blank strip.
+    def _arrange_panels(self) -> None:
+        """Lay the charts out again after a panel was switched, and bring a new one in view."""
+        if self.price_plot is None:
+            return
+        on = [plot for plot, shown in self._panels() if shown]
+        added = [plot for plot in on if plot not in self._panels_on]
+        self._panels_on = on
+        if added and self._opened:
+            position = on.index(added[-1])
+            first = divide(self._chart_height(), *self._minimum_heights(on),
+                           first=self.panel_scroll.value(),
+                           dates=self.fontMetrics().height() + 12)
+            if not first.first <= position < first.first + len(first.panels):
+                self.panel_scroll.blockSignals(True)
+                self.panel_scroll.setMaximum(position)
+                self.panel_scroll.setValue(position)
+                self.panel_scroll.blockSignals(False)
+        self._lay_out_panels()
+
+    def _chart_height(self) -> int:
+        """Return the height the charts share, without the margins of the area."""
+        layout = self.glw.ci.layout
+        _, top, _, bottom = layout.getContentsMargins()
+        return max(int(self.glw.viewport().height() - top - bottom), 0)
+
+    def _minimum_heights(self, panels: list[pg.PlotItem]) -> tuple[int, list[int]]:
+        """Measure how high the volume chart and each panel have to be.
+
+        A chart must hold its axis title, which is written sideways, and its legend; both
+        grow with the font.
+
+        :param panels: The panels that are on.
+        :returns: The least height of the volume chart and of each panel.
         """
-        panels = [(self.rsi_plot, 2, self.rsi.on), (self.macd_plot, 3, self.macd.on),
-                  (self.atr_plot, 4, self.atr.on), (self.adx_plot, 5, self.adx.on),
-                  (self.stoch_plot, 6, self.stochastic.on), (self.obv_plot, 7, self.obv)]
-        for plot, row, on in panels:
-            plot.setVisible(on)
-            self.glw.ci.layout.setRowStretchFactor(row, 2 if on else 0)
-            plot.setMaximumHeight(16777215 if on else 0)
-        shown = [plot for plot, _, on in panels if on] or [self.volume_plot]
-        for plot in (self.volume_plot, self.rsi_plot, self.macd_plot, self.atr_plot,
-                     self.adx_plot, self.stoch_plot, self.obv_plot):
-            plot.showAxis("bottom", plot is shown[-1])
+        def needed(plot: pg.PlotItem) -> int:
+            title = plot.getAxis("left").label.boundingRect().width()
+            legend = plot.legend.boundingRect().height() + 8 if plot.legend else 0
+            return math.ceil(max(MIN_HEIGHT, title + 8, legend))
+
+        return needed(self.volume_plot), [needed(plot) for plot in panels]
+
+    def _lay_out_panels(self) -> None:
+        """Give every chart its height, show the panels that fit and put dates at the bottom.
+
+        Before the window is shown its size is not known, so every panel that is on is shown.
+        """
+        if self.price_plot is None:
+            return
+        on = [plot for plot, shown in self._panels() if shown]
+        axis_height = self.fontMetrics().height() + 12   # the dates under the lowest chart
+        volume_min, panel_mins = self._minimum_heights(on)
+        total = self._chart_height() if self.isVisible() else 0
+        division = divide(total, volume_min, panel_mins, self.panel_scroll.value(), axis_height)
+        if total:
+            visible = on[division.first:division.first + len(division.panels)]
+        else:
+            visible = on
+        self.panel_scroll.blockSignals(True)
+        self.panel_scroll.setRange(0, division.last_first if total else 0)
+        self.panel_scroll.setPageStep(max(len(visible), 1))
+        self.panel_scroll.setValue(division.first)
+        self.panel_scroll.blockSignals(False)
+        self.panel_scroll.setVisible(bool(total) and division.last_first > 0)
+
+        layout = self.glw.ci.layout
+        heights = dict(zip(visible, division.panels, strict=False)) if total else {}
+        heights[self.volume_plot] = division.volume if total else None
+        for row, (plot, _) in enumerate(self._panels(), start=2):
+            plot.setVisible(plot in visible)
+            layout.setRowStretchFactor(row, 2 if plot in visible else 0)
+        layout.setRowStretchFactor(0, 4)
+        layout.setRowStretchFactor(1, 1)
+        for plot in (self.volume_plot, *(plot for plot, _ in self._panels())):
+            height = heights.get(plot)
+            if plot is not self.volume_plot and plot not in visible:
+                plot.setMinimumHeight(0)
+                plot.setMaximumHeight(0)
+            elif height is None:
+                plot.setMinimumHeight(0)
+                plot.setMaximumHeight(16777215)
+            else:
+                plot.setMaximumHeight(height)
+                plot.setMinimumHeight(height)
+        lowest = visible[-1] if visible else self.volume_plot
+        if total:
+            height = heights[lowest] + axis_height
+            lowest.setMaximumHeight(height)
+            lowest.setMinimumHeight(height)
+        for plot in (self.volume_plot, *(plot for plot, _ in self._panels())):
+            plot.showAxis("bottom", plot is lowest)
+        # Few pixels between the fixed ticks of the RSI: keep only the two that matter.
+        low = bool(total) and heights.get(self.rsi_plot, total) < 8 * self.fontMetrics().height()
+        ticks = (30, 70) if low else (0, 30, 50, 70, 100)
+        self.rsi_plot.getAxis("left").setTicks([[(t, str(t)) for t in ticks]])
+
+    def scroll_panels(self, step: int) -> None:
+        """Show the panel above or below, when they do not all fit.
+
+        :param step: ``-1`` up, ``+1`` down.
+        """
+        if self.price_plot is not None:
+            self.panel_scroll.setValue(self.panel_scroll.value() + step)
 
     def set_macd(self, setting: MacdSetting) -> None:
         """Show or hide the MACD panel at the bottom, and set its periods.
@@ -1165,7 +1298,7 @@ class ChartWindow(QWidget):
                     self.bars.x, self._stoch_lines[key],
                     pen=pg.mkPen(colour, width=width, style=style), connect="finite",
                     name=text))
-        self.stoch_plot.setLabel("left", setting.label)
+        self.stoch_plot.setLabel("left", setting.label.replace("Stochastic", "Stoch"))
         self._arrange_panels()
         self._fit_y()
         self.show_bar(self._bar_index)
