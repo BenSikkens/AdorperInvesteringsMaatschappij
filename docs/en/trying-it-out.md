@@ -412,7 +412,7 @@ On any system this prints what the installer is set up to do. The real checks ne
 3. Start the app once (it stores data in `%APPDATA%\AexApp`), close it, run the same setup again: it upgrades in place and your stored prices and watchlist are still there.
 4. Uninstall from Settings, Apps. At the end a question asks whether to remove your stored prices; answer No and check `%APPDATA%\AexApp` still exists; install again and the history is there. Uninstall once more and answer Yes to see the folder removed.
 
-Report anything that differs; the installer has not been run on Windows yet.
+Report anything that differs; the installer has not been run on Windows yet. The step-by-step guide for a PC where you only have the GitHub repository is the [Installation how-to](installation-how-to.md).
 
 ## 30. Pre-filled database
 

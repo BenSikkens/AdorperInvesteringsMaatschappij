@@ -412,7 +412,7 @@ Op elk systeem print dit wat het installatieprogramma is ingesteld om te doen. D
 3. Start de app één keer (hij slaat data op in `%APPDATA%\AexApp`), sluit hem, voer dezelfde setup opnieuw uit: hij upgradet ter plaatse en je opgeslagen prijzen en watchlist staan er nog.
 4. Uninstall vanuit Settings, Apps. Aan het eind vraagt een vraag of je je opgeslagen prijzen wilt verwijderen; antwoord No en controleer dat `%APPDATA%\AexApp` nog bestaat; installeer opnieuw en de historie is er. Uninstall nog één keer en antwoord Ja om te zien dat de folder wordt verwijderd.
 
-Meld alles wat anders is; het installatieprogramma is nog niet op Windows uitgevoerd.
+Meld alles wat anders is; het installatieprogramma is nog niet op Windows uitgevoerd. De stap-voor-stap handleiding voor een PC waar je alleen de GitHub-repository van hebt is de [Installatiehandleiding](installation-how-to.md).
 
 ## 30. Prefilled database
 
