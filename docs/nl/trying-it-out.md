@@ -687,7 +687,7 @@ In de app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 11 indicators en 7 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
+Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 12 indicators en 7 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
 
 In de app:
 
@@ -729,6 +729,22 @@ In de app (`python -m aexapp`), met de echte data:
 3. Beweeg de muis over het einde van een lijn: de regel boven de grafiek eindigt met `Bullish divergence (price ... below ..., RSI 14 ... above ...)`.
 4. Verander het getal naast "Divergence" (bijvoorbeeld naar 10, daarna naar 40): een kleiner getal houdt alleen keerpunten dicht bij elkaar, een groter getal vindt meer markeringen. Het vak blijft tussen 5 en 100.
 5. Laat de muis op het vakje rusten: de tooltip zegt wat een divergence is. "Indicator guide..." heeft een sectie "Divergence" en een woord in de woordenlijst. Klap "Advanced" in: de knop zegt `Advanced (Divergence on) ▸`. Sluit de kaart en open een andere: de markeringen en het getal zijn terug.
+
+## 50. ADX-paneel voor trendsterkte
+
+```
+.venv/bin/python scripts/examples/adx_demo.py pictures/adx.png
+```
+
+Offline, verzonnen prijzen. Een aandeel beweegt 50 dagen zijwaarts, stijgt 50 dagen gestaag en beweegt daarna weer 40 dagen zijwaarts. Hij vinkt "ADX 14" aan en print de legenda (`ADX 14: 15.9`, `+DI: 23.9`, `-DI: 24.2`), de hovertekst van een zijwaartse dag (`ADX 14 5.2 weak (+DI 24.8, -DI 21.5)`) en van een dag in de stijging (`ADX 14 64.8 strong (+DI 40.3, -DI 7.7)`), controleert de eerste +DI met de hand (21.93, op dag 14) en toont dat de eerste ADX op dag 27 komt (2 × periode − 1), de gestreepte lijn bij 25, dat periode 7 de eerste ADX op dag 13 geeft, de opgeslagen keuze en de ingeklapte knop (`Advanced (ADX on) ▸`). `pictures/adx.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+
+In de app (`python -m aexapp`), met de echte data:
+
+1. Dubbelklik een aandeel, druk "Advanced" en vink "ADX 14" aan. Onderaan verschijnt een paneel met een dikke zwarte lijn (ADX), een gestreepte groene lijn (+DI), een gestippelde oranje lijn (-DI) en een gestreepte grijze lijn bij 25. Gebruik 1Y om meerdere trends te zien.
+2. Zoek een stuk waar de koers gestaag stijgt of daalt: de zwarte lijn klimt boven de grijze lijn. Waar de koers alleen wiebelt, blijft hij eronder. Controleer dat de groene lijn boven de oranje ligt terwijl de koers stijgt en eronder terwijl hij daalt.
+3. Beweeg de muis over de grafiek: de regel erboven eindigt met `ADX 14 27.3 strong (+DI ..., -DI ...)`, of `weak` bij 25 of lager. Vroeg in de geschiedenis eindigt hij met `ADX 14 -`.
+4. Verander het getal naast "ADX 14" (bijvoorbeeld naar 7): de lijnen reageren sneller. Het vak blijft tussen 2 en 100. Zoom de prijskaart: het paneel beweegt mee.
+5. Laat de muis op het vakje rusten: de tooltip zegt wat de ADX vertelt. "Indicator guide..." heeft een sectie "ADX (trendsterkte)". Klap "Advanced" in: de knop zegt `Advanced (ADX on) ▸`. Sluit de kaart en open een andere: het paneel en het getal zijn terug.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

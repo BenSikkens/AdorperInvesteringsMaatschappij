@@ -142,6 +142,23 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "dan een duur aandeel.",
     ),
     Explanation(
+        "adx", "ADX (trendsterkte)",
+        "Een getal van 0 tot 100 dat zegt hoe sterk de trend is, of hij nu omhoog of omlaag "
+        "wijst. Boven 25 heet de trend meestal sterk, eronder zwak of afwezig.",
+        "Een eigen paneel onderaan met drie lijnen. De dikke zwarte lijn is de ADX zelf. De "
+        "gestreepte groene lijn (+DI) laat zien hoe sterk de stijgende bewegingen zijn, de "
+        "gestippelde oranje lijn (-DI) hoe sterk de dalende bewegingen zijn. Een gestreepte "
+        "grijze lijn markeert 25.",
+        "Een zwarte lijn boven de grijze lijn betekent dat de koers met kracht in een "
+        "richting beweegt; eronder gaat de koers vooral zijwaarts. Welke richting het is: de "
+        "groene lijn boven de oranje betekent omhoog, de oranje boven de groene omlaag. De "
+        "regel boven de grafiek zegt strong of weak en geeft alle drie de getallen. Het "
+        "getal naast het vakje is hoeveel dagen de lijnen terugkijken.",
+        "De ADX meet alleen kracht, nooit richting, en hij volgt de koers, dus hij stijgt "
+        "laat en zakt laat terug. Een dalende ADX betekent niet dat de koers zal draaien. "
+        "Hij voorspelt de toekomst niet.",
+    ),
+    Explanation(
         "gaps", "Opening gaps",
         "Markeert de dagen die openden boven de hoogste koers van de dag ervoor, of onder "
         "de laagste koers. In de strook tussen de twee dagen is niets verhandeld.",
@@ -247,6 +264,8 @@ CONTROL_TIPS: dict[str, str] = {
                     "worden vergeleken. 20 is de gebruikelijke keuze; een hoger getal vindt "
                     "meer markeringen.",
     "atr_period": "Over hoeveel dagen de ATR middelt. 14 is de gebruikelijke keuze.",
+    "adx_period": "Hoeveel dagen de ADX terugkijkt. 14 is de gebruikelijke keuze; een lager "
+                  "getal reageert sneller en beweegt meer.",
     "keys_button": "De toetsen waarmee je de grafiek zonder muis zoomt en verschuift. F1 "
                    "toont ze ook.",
     "guide_button": "Een korte uitleg, in gewone woorden, van elke indicator op deze "

@@ -687,7 +687,7 @@ In the app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 11 indicators and 7 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
+Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 12 indicators and 7 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
 
 In the app:
 
@@ -729,6 +729,22 @@ In the app (`python -m aexapp`), with the real data:
 3. Move the mouse over the end of a line: the line above the chart ends with `Bullish divergence (price ... below ..., RSI 14 ... above ...)`.
 4. Change the number next to "Divergence" (for example to 10, then to 40): a smaller number keeps only turning points that are close together, a larger one finds more marks. The box stays between 5 and 100.
 5. Rest the mouse on the tick box: the tooltip says what a divergence is. "Indicator guide..." has a "Divergence" section and a word list entry. Fold "Advanced": the button says `Advanced (Divergence on) ▸`. Close the chart and open another: the marks and the number are back.
+
+## 50. ADX trend strength panel
+
+```
+.venv/bin/python scripts/examples/adx_demo.py pictures/adx.png
+```
+
+Offline, made-up prices. A stock moves sideways for 50 days, rises steadily for 50 days and moves sideways again for 40. It ticks "ADX 14" and prints the legend (`ADX 14: 15.9`, `+DI: 23.9`, `-DI: 24.2`), the hover text of a sideways day (`ADX 14 5.2 weak (+DI 24.8, -DI 21.5)`) and of a day in the rise (`ADX 14 64.8 strong (+DI 40.3, -DI 7.7)`), checks the first +DI by hand (21.93, on day 14) and shows that the first ADX comes on day 27 (2 × period − 1), the dashed line at 25, that period 7 gives the first ADX on day 13, the saved choice and the folded button (`Advanced (ADX on) ▸`). `pictures/adx.png` shows the chart (create the folder first, or leave the argument out).
+
+In the app (`python -m aexapp`), with the real data:
+
+1. Double-click a stock, press "Advanced" and tick "ADX 14". A panel appears at the bottom with a thick black line (ADX), a dashed green line (+DI), a dotted orange line (-DI) and a dashed grey line at 25. Use 1Y to see several trends.
+2. Find a stretch where the price rises or falls steadily: the black line climbs above the grey line. Where the price only wobbles, it stays below it. Check that the green line is above the orange line while the price rises and below it while the price falls.
+3. Move the mouse over the chart: the line above ends with `ADX 14 27.3 strong (+DI ..., -DI ...)`, or `weak` at 25 or below. Early in the history it ends with `ADX 14 -`.
+4. Change the number next to "ADX 14" (for example to 7): the lines react faster. The box stays between 2 and 100. Zoom the price chart: the panel moves with it.
+5. Rest the mouse on the tick box: the tooltip says what the ADX tells. "Indicator guide..." has an "ADX (trend strength)" section. Fold "Advanced": the button says `Advanced (ADX on) ▸`. Close the chart and open another: the panel and the number are back.
 
 ## Known behaviours to be aware of
 

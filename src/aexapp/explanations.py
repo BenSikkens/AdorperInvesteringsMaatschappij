@@ -160,6 +160,23 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "own past: a cheap stock moves fewer euros than an expensive one.",
     ),
     Explanation(
+        "adx", "ADX (trend strength)",
+        "A number from 0 to 100 that says how strong the trend is, whether it points up or "
+        "down. Above 25 the trend is usually called strong, below it weak or absent.",
+        "A panel of its own at the bottom with three lines. The thick black line is the ADX "
+        "itself. The dashed green line (+DI) shows how strong the upward moves are, the "
+        "dotted orange line (-DI) how strong the downward moves are. A dashed grey line "
+        "marks 25.",
+        "A black line above the grey line means the price is moving in one direction with "
+        "force; below it, the price is mostly going sideways. Which direction it is: the "
+        "green line above the orange line means up, the orange above the green means down. "
+        "The hover line says strong or weak, and gives all three numbers. The number next "
+        "to the box is how many days the lines look back.",
+        "The ADX only measures strength, never direction, and it follows the price, so it "
+        "rises late and falls back late. A falling ADX does not mean the price will turn. "
+        "It does not predict the future.",
+    ),
+    Explanation(
         "gaps", "Opening gaps",
         "Marks the days that opened above the highest price of the day before, or below its "
         "lowest price. Nothing was traded in the strip between the two days.",
@@ -248,6 +265,8 @@ CONTROL_TIPS: dict[str, str] = {
     "div_lookback": "The most days there may be between the two turning points that are "
                     "compared. 20 is the usual choice; a higher number finds more marks.",
     "atr_period": "How many days the ATR averages over. 14 is the usual choice.",
+    "adx_period": "How many days the ADX looks back. 14 is the usual choice; a lower number "
+                  "reacts faster and moves more.",
     "keys_button": "The keys that zoom and move the chart without a mouse. F1 shows them too.",
     "guide_button": "A short explanation, in plain words, of every indicator on this chart.",
 }
