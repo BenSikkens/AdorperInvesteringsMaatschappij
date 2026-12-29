@@ -32,8 +32,8 @@ jobs:
       - name: Keep the build
         uses: actions/upload-artifact@v4
         with:
-          name: AexApp-windows
-          path: dist/AexApp/
+          name: AI-mij-windows
+          path: dist/AI-mij/
           if-no-files-found: error
       - name: Install Inno Setup
         shell: pwsh
@@ -48,6 +48,6 @@ jobs:
       - name: Keep the installer
         uses: actions/upload-artifact@v4
         with:
-          name: AexApp-Setup
+          name: AI-mij-Setup
           path: dist/installer/*.exe
           if-no-files-found: error

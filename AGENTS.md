@@ -2,6 +2,8 @@
 
 Personal desktop app that stores and charts daily data for the AEX index and its constituent stocks. It must run on a legacy Windows 10 PC. The data layer is built (instrument list, Yahoo data source, SQLite repository, history load and update, settings, pre-filled seed database), and so is the UI (watchlist, candlestick and comparison charts, technical indicators). A Windows installer script exists but has not yet been run on Windows. Task status lives in `backlog/tasks/` (local only, gitignored), and the story list is in [BACKLOG.md](BACKLOG.md). Full rationale is in [AEX-design-decisions.md](AEX-design-decisions.md); read it before making architecture choices.
 
+The app is called **AI-mij** (Adorper Investerings Maatschappij); visible names come from `aexapp.branding`. The package `aexapp` and the data folder `AexApp` keep their old names on purpose.
+
 ## Commands
 
 Layout:

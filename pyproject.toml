@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "aexapp"
 version = "0.1.0"
-description = "Personal desktop app that stores and charts daily AEX index and stock data"
+description = "AI-mij (Adorper Investerings Maatschappij): a personal desktop app that stores and charts daily AEX index and stock data"
 requires-python = ">=3.11"
 dependencies = [
     "SQLAlchemy>=2.0",

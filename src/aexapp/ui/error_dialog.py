@@ -15,6 +15,7 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QApplication, QMessageBox
 
+from aexapp.branding import SHORT_NAME
 from aexapp.paths import default_log_path
 
 log = logging.getLogger(__name__)
@@ -54,7 +55,7 @@ def show_error(headline: str = UNEXPECTED, log_path: Path | None = None) -> None
     if QApplication.instance() is None:
         return
     text, details = error_text(headline, log_path)
-    box = QMessageBox(QMessageBox.Critical, "AEX", text)
+    box = QMessageBox(QMessageBox.Critical, SHORT_NAME, text)
     box.setInformativeText(details)
     box.exec()
 

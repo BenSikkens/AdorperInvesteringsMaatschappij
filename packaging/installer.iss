@@ -1,4 +1,4 @@
-; Inno Setup script: wraps the PyInstaller one-folder build (dist\AexApp) in AexApp-Setup-<version>.exe.
+; Inno Setup script: wraps the PyInstaller one-folder build (dist\AI-mij) in AI-mij-Setup-<version>.exe.
 ; Build it with:  python scripts/build_installer.py   (Windows, needs Inno Setup 6.3 or newer)
 ; or directly:    iscc /DAppVersion=0.1.0 packaging\installer.iss
 ;
@@ -11,9 +11,11 @@
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
-#define AppName "AexApp"
-#define AppExe "AexApp.exe"
-; The data folder name must equal APP_DIR_NAME in src\aexapp\paths.py (a test checks it).
+#define AppName "AI-mij"
+#define AppFullName "Adorper Investerings Maatschappij"
+#define AppExe "AI-mij.exe"
+; The data folder name must equal APP_DIR_NAME in src\aexapp\paths.py (a test checks it). It
+; keeps the old name, so the history of an existing installation is not lost.
 #define DataFolder "AexApp"
 
 [Setup]
@@ -21,7 +23,7 @@
 AppId={{5B0E2C1A-7D4F-4E8B-9C36-AE0A11D0C7F2}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=Personal use
+AppPublisher={#AppFullName}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
@@ -35,14 +37,21 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\{#AppExe}
+UninstallDisplayName={#AppName} ({#AppFullName})
 CloseApplications=yes
 RestartApplications=no
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; Flags: unchecked
 
+[InstallDelete]
+; What the app was called before; an upgrade removes what still carries that name.
+Type: files; Name: "{app}\AexApp.exe"
+Type: files; Name: "{autoprograms}\AexApp.lnk"
+Type: files; Name: "{autodesktop}\AexApp.lnk"
+
 [Files]
-Source: "..\dist\AexApp\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "..\dist\AI-mij\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"

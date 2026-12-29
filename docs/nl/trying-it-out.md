@@ -283,7 +283,7 @@ Werkt offline. Na de eerste load toont het een update op een zondag (`ok`, 0 nie
 .venv/bin/python scripts/build.py
 ```
 
-Het duurt ongeveer een minuut en eindigt met `Built .../dist/AexApp/AexApp (... MB ...)` en `Self-check of the built program: exit code 0`. Start het gebouwde programma zelf met `dist/AexApp/AexApp` (op Windows `dist\AexApp\AexApp.exe`): hetzelfde venster als `python -m aexapp` opent, zonder Python geïnstalleerd. `AexApp --self-check` eindigt met 0 en toont niets. Op GitHub, voer de "build" workflow uit en download het `AexApp-windows` artifact. Zie check 29 om het resultaat in een installer te verpakken en check 30 om er historie in mee te leveren. Zie [building.md](building.md).
+Het duurt ongeveer een minuut en eindigt met `Built .../dist/AI-mij/AI-mij (... MB ...)` en `Self-check of the built program: exit code 0`. Start het gebouwde programma zelf met `dist/AI-mij/AI-mij` (op Windows `dist\AI-mij\AI-mij.exe`): hetzelfde venster als `python -m aexapp` opent, zonder Python geïnstalleerd. `AI-mij --self-check` eindigt met 0 en toont niets. Op GitHub, voer de "build" workflow uit en download het `AI-mij-windows` artifact. Zie check 29 om het resultaat in een installer te verpakken en check 30 om er historie in mee te leveren. Zie [building.md](building.md).
 
 ## 16. De candlestick kaart
 
@@ -407,8 +407,8 @@ In de app: open een kaart, vink "SMA 20" aan, druk "Advanced", vink "RSI 14" aan
 
 Op elk systeem print dit wat het installatieprogramma is ingesteld om te doen. De echte checks hebben Windows nodig:
 
-1. Op GitHub open de latest run van de `build` workflow: de stappen "Build the installer" en "Try the installer (install, upgrade, uninstall)" moeten groen zijn, en het artifact `AexApp-Setup` bevat `AexApp-Setup-<versie>.exe`.
-2. Op de doel-PC (of elke Windows 10 PC) voer die setup uit. Er mag geen administrator prompt verschijnen. Nadat hij klaar is is er een `AexApp` entry in het Start menu en start de app.
+1. Op GitHub open de latest run van de `build` workflow: de stappen "Build the installer" en "Try the installer (install, upgrade, uninstall)" moeten groen zijn, en het artifact `AI-mij-Setup` bevat `AI-mij-Setup-<versie>.exe`.
+2. Op de doel-PC (of elke Windows 10 PC) voer die setup uit. Er mag geen administrator prompt verschijnen. Nadat hij klaar is is er een `AI-mij` entry in het Start menu en start de app.
 3. Start de app één keer (hij slaat data op in `%APPDATA%\AexApp`), sluit hem, voer dezelfde setup opnieuw uit: hij upgradet ter plaatse en je opgeslagen prijzen en watchlist staan er nog.
 4. Uninstall vanuit Settings, Apps. Aan het eind vraagt een vraag of je je opgeslagen prijzen wilt verwijderen; antwoord No en controleer dat `%APPDATA%\AexApp` nog bestaat; installeer opnieuw en de historie is er. Uninstall nog één keer en antwoord Ja om te zien dat de folder wordt verwijderd.
 
@@ -809,6 +809,15 @@ In de app (`python -m aexapp`), met de echte gegevens:
 3. Vink "Fibonacci" aan: drie paarse streep-stippellijnen bij 38,2%, 50,0% en 61,8% van de beweging tussen de hoogste en de laagste koers van de laatste 120 dagen. Druk "Fibonacci...", vink "Choose the days of the swing myself" aan, kies twee dagen rond een duidelijke top en een duidelijk dal en druk OK: de lijnen verschuiven naar die beweging. Cancel verandert niets.
 4. Vink één vakje uit: alleen die soort verdwijnt. Zoom de koersgrafiek (1M, daarna Max): de lijnen blijven en de koersschaal wordt niet uitgerekt door een lijn ver weg.
 5. Houd de muis op elk vakje: de tooltip zegt wat de lijnen zijn. "Indicator guide..." heeft de secties "Support and resistance", "Pivot points" en "Fibonacci levels". Klap "Advanced" in: de knop noemt wat aan staat. Sluit de grafiek en open een andere: de lijnen en de gekozen beweging zijn terug.
+
+## 55. De eigen naam van de app
+
+```bash
+python scripts/examples/branding_demo.py
+python -m aexapp
+```
+
+Het eerste toont waar de naam wordt gebruikt; het tweede opent een venster met de titel "AI-mij - Adorper Investerings Maatschappij". De opgeslagen prijzen en je watchlist zijn dezelfde als eerst, want de datamap is niet verplaatst. Op Windows geeft installeren over een oudere AexApp één regel in de lijst met geïnstalleerde programma's en geen snelkoppeling `AexApp` meer.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

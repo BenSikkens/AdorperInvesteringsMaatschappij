@@ -35,8 +35,8 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,  # one-folder mode, fewer antivirus false positives
-    name="AexApp",
+    name="AI-mij",
     console=False,
     upx=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="AexApp", upx=False)
+coll = COLLECT(exe, a.binaries, a.datas, name="AI-mij", upx=False)

@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout, QWidget
 
+from aexapp.branding import APP_NAME, SHORT_NAME
+
 #: What the app does and what happens next, in plain language.
 WELCOME_TEXT = (
-    "<h2>Welcome</h2>"
-    "<p>This app stores the daily closing prices of the AEX index and its stocks "
-    "on this computer, and shows them as charts: candlesticks with volume, "
-    "comparisons with the AEX and technical indicators.</p>"
+    f"<h2>Welcome to {SHORT_NAME}</h2>"
+    f"<p>{SHORT_NAME}, the app of the {APP_NAME}, stores the daily "
+    "closing prices of the AEX index and its stocks on this computer, and shows them "
+    "as charts: candlesticks with volume, comparisons with the AEX and technical "
+    "indicators.</p>"
     "<p>There is no data yet. The app now downloads the full price history of every "
     "instrument from Yahoo Finance. This needs an internet connection and takes a "
     "few minutes.</p>"

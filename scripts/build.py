@@ -5,7 +5,7 @@ cannot cross-compile)::
 
     python scripts/build.py
 
-Needs ``requirements-build.txt`` installed. Writes ``dist/AexApp/``, then starts
+Needs ``requirements-build.txt`` installed. Writes ``dist/AI-mij/``, then starts
 the built program with ``--self-check`` (offscreen, no network) and fails if it
 does not exit with 0. The same script runs in the GitHub Actions workflow.
 """
@@ -20,12 +20,12 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def built_program() -> Path:
-    """Return the path of the executable inside ``dist/AexApp``.
+    """Return the path of the executable inside ``dist/AI-mij``.
 
-    :returns: ``AexApp.exe`` on Windows, ``AexApp`` elsewhere.
+    :returns: ``AI-mij.exe`` on Windows, ``AI-mij`` elsewhere.
     """
-    name = "AexApp.exe" if sys.platform == "win32" else "AexApp"
-    return ROOT / "dist" / "AexApp" / name
+    name = "AI-mij.exe" if sys.platform == "win32" else "AI-mij"
+    return ROOT / "dist" / "AI-mij" / name
 
 
 def main() -> int:

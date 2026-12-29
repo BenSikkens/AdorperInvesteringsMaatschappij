@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Detects the target PC's architecture, RAM, and Windows build for the AEX app.
+    Detects the target PC's architecture, RAM, and Windows build for the AI-mij app.
 
 .DESCRIPTION
-    Run this on the legacy Windows 10 PC that will run the AEX stock data app.
+    Run this on the legacy Windows 10 PC that will run the AI-mij app.
     It determines whether the PC can run PySide6 (Qt 6, 64-bit only) or needs
     PyQt5 instead, and records the findings for task 1 "Confirm the target PC".
 
@@ -15,7 +15,7 @@
 $ErrorActionPreference = 'Stop'
 
 Write-Host ''
-Write-Host 'AEX app - target PC check' -ForegroundColor Cyan
+Write-Host 'AI-mij app - target PC check' -ForegroundColor Cyan
 Write-Host '=========================' -ForegroundColor Cyan
 Write-Host ''
 

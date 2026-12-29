@@ -1,7 +1,7 @@
 # Install the app and check the target PC
 
 This guide explains how to find out whether the legacy Windows 10 PC can run
-the AEX app, and then how to install the app on it when all you have is the
+the AI-mij app, and then how to install the app on it when all you have is the
 GitHub repository. The first part closes task 1 ("Confirm the target PC", in
 `backlog/tasks/`, which is local only); the rest covers the installer and what to
 report back (tasks 24, 25 and 32).
@@ -45,7 +45,7 @@ It reports four things:
 4. Read the output. It looks like this:
 
    ```
-   AEX app - target PC check
+   AI-mij app - target PC check
    =========================
 
    Operating system : Microsoft Windows 10 Pro
@@ -76,16 +76,16 @@ The installer is built by GitHub (the `build` workflow, see [Building](building.
 
 1. Open the repository on GitHub, then the **Actions** tab, then the workflow **build**.
 2. Open the latest run on `main` with a green tick. If the latest run is red, or there is none, press **Run workflow** (branch `main`) and wait about 10 minutes. If it fails, open the run and keep the log of the failing step.
-3. Scroll to **Artifacts** at the bottom and download **AexApp-Setup**. GitHub asks you to sign in to download artifacts, and an artifact expires after 90 days by default, so run the workflow again if it is old.
-4. Unzip it. Inside is `AexApp-Setup-<version>.exe`. Copy it to the target PC.
+3. Scroll to **Artifacts** at the bottom and download **AI-mij-Setup**. GitHub asks you to sign in to download artifacts, and an artifact expires after 90 days by default, so run the workflow again if it is old.
+4. Unzip it. Inside is `AI-mij-Setup-<version>.exe`. Copy it to the target PC.
 
-If the installer is blocked, download the artifact **AexApp-windows** instead: the plain program folder. Unzip it anywhere and start `AexApp.exe`, with no install. That also tells you whether the app runs at all, apart from the installer.
+If the installer is blocked, download the artifact **AI-mij-windows** instead: the plain program folder. Unzip it anywhere and start `AI-mij.exe`, with no install. That also tells you whether the app runs at all, apart from the installer.
 
 ## Install the app
 
 1. Double-click the setup file. Windows may show a blue **SmartScreen** warning because the installer is not signed. Click **More info**, then **Run anyway**. If an antivirus program quarantines the file, write down which one and what it says (task 25).
-2. No administrator password is needed. The app goes to `%LOCALAPPDATA%\Programs\AexApp`, with a Start menu entry **AexApp** and an optional desktop shortcut (unticked).
-3. Leave "Start AexApp" ticked on the last page, or start it from the Start menu.
+2. No administrator password is needed. The app goes to `%LOCALAPPDATA%\Programs\AI-mij`, with a Start menu entry **AI-mij** and an optional desktop shortcut (unticked). If an older version called AexApp is installed, this replaces it and keeps its folder, `Programs\AexApp`; your data is kept.
+3. Leave "Start AI-mij" ticked on the last page, or start it from the Start menu.
 
 ## First start
 
@@ -100,7 +100,7 @@ If the installer is blocked, download the artifact **AexApp-windows** instead: t
 3. Press "Advanced" and tick a few indicators: they draw and the window stays responsive.
 4. Close the app and open it again: the choices are still there.
 5. Upgrade: when a newer installer exists, run it over the old one. The stored history is still there.
-6. Uninstall from Settings, Apps, **AexApp**. At the end it asks "Also remove your stored prices, settings and log?" with **No** as the default. Answer No and check that `%APPDATA%\AexApp` is still there.
+6. Uninstall from Settings, Apps, **AI-mij**. At the end it asks "Also remove your stored prices, settings and log?" with **No** as the default. Answer No and check that `%APPDATA%\AexApp` is still there.
 
 Report back (this closes tasks 1, 24, 25 and 32):
 
@@ -127,7 +127,7 @@ Report back (this closes tasks 1, 24, 25 and 32):
 : Tick "Software rendering (for old graphics drivers)" in the main window and restart the app.
 
 **The app does not start**
-: Start `AexApp.exe` from `%LOCALAPPDATA%\Programs\AexApp`, then read the last lines of `%APPDATA%\AexApp\aexapp.log`. Report them with the Windows build number from the PC check.
+: Start `AI-mij.exe` from `%LOCALAPPDATA%\Programs\AI-mij`, then read the last lines of `%APPDATA%\AexApp\aexapp.log`. Report them with the Windows build number from the PC check.
 
 **The first download stops or fails**
 : Check the internet connection and press "Update now" in the main window to continue. Yahoo may limit requests; wait a few minutes and try again. The app keeps working on what is stored.
