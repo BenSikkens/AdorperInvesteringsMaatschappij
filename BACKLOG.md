@@ -247,9 +247,11 @@ As the investor, I want AMX and AScX and their constituents, so that I can follo
 As the investor, I want intraday prices, so that I can see movement during the day.
 - Needs a new storage table and a source decision; to be refined when the need is confirmed.
 
-### US-803 Alternative front end (C, L)
+### US-803 Second front end on the same data layer (C, L)
 As a developer, I want a second UI on the same data layer, so that the repository boundary is proven.
-- A minimal terminal UI reads prices only through `PriceRepository`.
+- A second front end, the interface variants of US-1110, reads prices only through `PriceRepository` and the callables its windows are given.
+- The `aexapp.ui` package imports no database code and no data source, only the `PriceRow` type.
+- The second front end is a graphical one (task 72) and not a terminal UI, because a terminal UI is out of scope (see AGENTS.md).
 
 ### US-804 DAX index and constituents (C, M)
 As the investor, I want the DAX index and its constituent stocks, so that I can follow German blue chips alongside the AEX.
@@ -434,6 +436,15 @@ As the investor, I want divergences between price and momentum indicators to be 
 - Divergence detection uses stored closes and computed RSI values.
 - Depends on US-901, US-903.
 
+### US-1009 Check the pattern and level rules on real AEX data (C, M)
+As the investor, I want the candlestick pattern, gap and price level rules checked against real AEX history, so that the marks on the chart are few enough to mean something.
+- Candlestick patterns, opening gaps and support and resistance lines are tried on at least 5 AEX stocks with their stored history, and for each kind the number of marks per year is written down in AEX-design-decisions.md.
+- For each kind, 3 marks are checked by eye against the chart and a note says whether the rule did what its explanation promises.
+- When a kind marks more than about one candle in ten, or draws more than six lines, a minimum size or a stricter rule is added, and the explanation in the indicator guide is corrected in both languages.
+- Every threshold that changes is listed with its old and new value and the reason, and the tests and the docs in both languages are updated.
+- Works offline on the stored data.
+- Depends on US-1003, US-1005 and US-1006.
+
 ---
 
 ## E11. Accessibility and UX
@@ -521,7 +532,7 @@ As the investor, I want two different designs of the interface built on the same
 - Variant 2 (feature rich and professional): its layout is clearly different from variant 1, with a docked workspace (for example a watchlist, chart, indicator panel and details panel that can be moved, resized or hidden) and a quick way to compare stocks and switch the AEX reference on or off, and the arrangement is remembered in settings.
 - In both variants every control has the existing plain-language tooltip, can be reached and used with the keyboard, and does not rely on colour alone.
 - Both variants work offline on stored data, give a plain-language message instead of crashing when data is missing, and pass the tests and `ruff check .`.
-- `python scripts/variants.py shots` gives pictures of both variants from the same made-up data and `python scripts/variants.py run` opens both side by side, so they can be compared. Only the chosen variant is merged; the other branch is deleted only when the user says so.
+- `python scripts/variants.py shots` gives pictures of the variants from the same made-up data and `python scripts/variants.py run <branch> ...` opens them side by side on a real display, so they can be compared. Only the chosen variant is merged; the other branches are deleted only when the user says so.
 - Depends on US-1109.
 
 ---
