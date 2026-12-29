@@ -687,7 +687,7 @@ In the app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 10 indicators and 6 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
+Offline, made-up prices, a temporary settings file. It prints that English and Dutch explain the same 11 indicators and 7 words, the RSI and guide-button tooltips of a chart with no language saved (English), what the guide and the same tooltips say after Nederlands is picked in the guide's language box, the settings file (`{'language': 'nl'}`), a new chart that starts in Dutch, and that an unknown language in the file gives English. `pictures/guide-en.png` and `pictures/guide-nl.png` show the guide (create the folder first, or leave the argument out).
 
 In the app:
 
@@ -713,6 +713,22 @@ In the app (`python -m aexapp`), with the real data:
 3. Compare one gap with the candles: the open of the day is at the far edge of the box, and the previous high (or low) at the near edge. The percentage is the box's height as a part of that previous high (or low).
 4. Untick the box: the boxes disappear. Rest the mouse on it: the tooltip says what a gap is. "Indicator guide..." has an "Opening gaps" section.
 5. Fold "Advanced": the button says `Advanced (Gaps on) ▸`. Close the chart and open another: the boxes are back. Switch off the network first if you like: nothing changes, the gaps come from the stored prices.
+
+## 49. Divergence between price and RSI
+
+```
+.venv/bin/python scripts/examples/divergence_demo.py pictures/divergence.png
+```
+
+Offline, made-up prices. The price falls hard to 90, bounces and drifts down to 89 (a lower low while the RSI makes a higher low), and later rises to 110 and creeps up to 111 (a higher high with a lower RSI high). It finds both from the stored closes and the RSI (days 28 and 52), ticks "Divergence" (four items: a dashed line and a name per mark) while the RSI panel stays off, prints the hover text of the two days (`Bullish divergence (price 89.00 below 90.00, RSI 5 11.6 above 0.0)`, `Bearish divergence (price 110.00 above 109.00, RSI 5 88.2 below 94.0)`) and of an ordinary day, shows that a look-back of 10 finds nothing because the swings are 15 bars apart, and shows the saved choice and the folded button (`Advanced (Divergence on) ▸`). `pictures/divergence.png` shows the chart (create the folder first, or leave the argument out).
+
+In the app (`python -m aexapp`), with the real data:
+
+1. Double-click a stock, press "Advanced" and tick "Divergence". Use 6M or 1Y. A dashed green line under the price, with `▲ Bullish divergence`, joins two lows; a dashed orange line over it, with `▼ Bearish divergence`, joins two highs. Tick "RSI 14" as well to see the RSI panel under the chart.
+2. In the RSI panel, look at the two days of a green line: the price is lower at the second low, the RSI is higher. For an orange line, the price is higher at the second high and the RSI is lower.
+3. Move the mouse over the end of a line: the line above the chart ends with `Bullish divergence (price ... below ..., RSI 14 ... above ...)`.
+4. Change the number next to "Divergence" (for example to 10, then to 40): a smaller number keeps only turning points that are close together, a larger one finds more marks. The box stays between 5 and 100.
+5. Rest the mouse on the tick box: the tooltip says what a divergence is. "Indicator guide..." has a "Divergence" section and a word list entry. Fold "Advanced": the button says `Advanced (Divergence on) ▸`. Close the chart and open another: the marks and the number are back.
 
 ## Known behaviours to be aware of
 

@@ -176,6 +176,26 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "cannot show what happened during the day.",
     ),
     Explanation(
+        "divergence", "Divergence",
+        "Marks the places where the price and the RSI disagree. The price sinks to a new low "
+        "but the RSI does not, or the price climbs to a new high but the RSI does not. The "
+        "move may be running out of strength.",
+        "Two turning points of the price, a few days apart, are compared with the RSI on the "
+        "same days. A dashed green line below the price, with the words Bullish divergence, "
+        "joins two lows where the price went lower and the RSI went higher. A dashed orange "
+        "line above the price, with Bearish divergence, joins two highs where the price went "
+        "higher and the RSI went lower. The number next to it is how many days apart the two "
+        "turning points may be.",
+        "A bullish mark says the fall is losing strength, a bearish mark that the rise is. "
+        "Some investors take it as an early hint of a turn, and wait for the price itself to "
+        "turn before acting. The hover line gives the price and the RSI of both turning "
+        "points. The RSI is worked out with the number of days set for the RSI, also when its "
+        "panel is hidden.",
+        "It is a hint, not a promise: in a strong trend the price can keep going for a long "
+        "time after a mark. A turning point is only known a couple of days later, so the "
+        "newest days never show one. It does not predict the future.",
+    ),
+    Explanation(
         "sar", "Parabolic SAR",
         "Dots that follow the price. Dots below the candles mean the price has been rising; "
         "dots above them mean it has been falling. A larger diamond marks the day the dots "
@@ -203,6 +223,8 @@ GLOSSARY: tuple[tuple[str, str], ...] = (
     ("Trend", "The general direction the price has been moving in: up, down or sideways."),
     ("Overbought", "The price has gone up fast, and some investors expect it to pause or drop."),
     ("Oversold", "The price has gone down fast, and some investors expect it to bounce back."),
+    ("Divergence", "The price and the RSI move in different directions: one makes a new low or "
+                   "high and the other does not."),
 )
 
 #: Shown at the end of the guide.
@@ -223,6 +245,8 @@ CONTROL_TIPS: dict[str, str] = {
     "rsi_period": "How many days the RSI looks back. 14 is the usual choice.",
     "sar_step": "How fast the Parabolic SAR dots follow the price. 0.02 is the usual choice; "
                 "a higher number follows more closely and flips more often.",
+    "div_lookback": "The most days there may be between the two turning points that are "
+                    "compared. 20 is the usual choice; a higher number finds more marks.",
     "atr_period": "How many days the ATR averages over. 14 is the usual choice.",
     "keys_button": "The keys that zoom and move the chart without a mouse. F1 shows them too.",
     "guide_button": "A short explanation, in plain words, of every indicator on this chart.",

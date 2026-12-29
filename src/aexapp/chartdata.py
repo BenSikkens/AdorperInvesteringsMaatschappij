@@ -14,6 +14,12 @@ from datetime import UTC, date, datetime
 import numpy as np
 
 from aexapp import crossover, indicators
+from aexapp.divergence import (
+    DEFAULT_LOOKBACK,
+    Divergence,
+    clamp_lookback,
+    find_divergences,
+)
 from aexapp.gaps import Gap, find_gaps
 from aexapp.repository import PriceRow
 
@@ -609,6 +615,43 @@ def bar_gaps(bars: Bars) -> dict[int, Gap]:
     return {item.index: item for item in found}
 
 
+@dataclass(frozen=True)
+class DivergenceSetting:
+    """Whether divergences between price and RSI are marked, and the look-back.
+
+    :param on: Whether the marks are drawn.
+    :param lookback: The most bars between the two swings that are compared; kept within
+        5..100.
+    """
+
+    on: bool = False
+    lookback: int = DEFAULT_LOOKBACK
+
+    def __post_init__(self) -> None:
+        """Keep the look-back in the accepted range, so a bad value never reaches the maths."""
+        object.__setattr__(self, "lookback", clamp_lookback(self.lookback))
+
+    @property
+    def label(self) -> str:
+        """Text of the checkbox, ``"Divergence"``."""
+        return "Divergence"
+
+
+def bar_divergences(bars: Bars, rsi_period: int, lookback: int) -> dict[int, Divergence]:
+    """Find the divergences between the stored closes and their RSI, by bar index.
+
+    :param bars: The instrument's history.
+    :param rsi_period: The RSI period in trading days.
+    :param lookback: The most bars between the two swings.
+    :returns: The divergences keyed by the index of their later swing.
+    """
+    if not len(bars):
+        return {}
+    values = rsi_line(bars, rsi_period)
+    found = find_divergences(bars.dates, bars.close.tolist(), values.tolist(), lookback)
+    return {item.second: item for item in found}
+
+
 def describe_bollinger(lines: dict[str, np.ndarray], i: int) -> str:
     """Return the band values of bar ``i`` for the hover text.
 
@@ -713,6 +756,7 @@ class IndicatorSettings:
     :param atr: The ATR panel.
     :param sar: The Parabolic SAR dots.
     :param gaps: Whether opening gaps are marked on the price chart.
+    :param divergence: The divergence marks (price against RSI).
     """
 
     overlays: Overlays = Overlays()
@@ -725,6 +769,7 @@ class IndicatorSettings:
     atr: AtrSetting = AtrSetting()
     sar: SarSetting = SarSetting()
     gaps: bool = False
+    divergence: DivergenceSetting = DivergenceSetting()
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -741,6 +786,7 @@ class IndicatorSettings:
                 "crossovers": {"on": self.crossovers},
                 "sar": {"on": self.sar.on, "step": self.sar.step},
                 "gaps": {"on": self.gaps},
+                "divergence": {"on": self.divergence.on, "lookback": self.divergence.lookback},
             },
             "panels": {
                 "rsi": {"on": r.on, "period": r.period},
@@ -769,6 +815,7 @@ class IndicatorSettings:
         volume = _section(panels, "volume")
         atr = _section(panels, "atr")
         sar = _section(overlays, "sar")
+        div = _section(overlays, "divergence")
         return cls(
             Overlays(
                 _flag(sma, "on"), _number(sma, "period", int, indicators.SMA_PERIOD),
@@ -787,6 +834,7 @@ class IndicatorSettings:
             AtrSetting(_flag(atr, "on"), _number(atr, "period", int, indicators.ATR_PERIOD)),
             SarSetting(_flag(sar, "on"), _number(sar, "step", float, indicators.SAR_STEP)),
             _flag(_section(overlays, "gaps"), "on"),
+            DivergenceSetting(_flag(div, "on"), _number(div, "lookback", int, DEFAULT_LOOKBACK)),
         )
 
 

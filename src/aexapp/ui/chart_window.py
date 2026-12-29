@@ -39,6 +39,7 @@ from aexapp.chartdata import (
     AtrSetting,
     Bars,
     BollingerSetting,
+    DivergenceSetting,
     IndicatorSettings,
     MacdSetting,
     Overlays,
@@ -47,6 +48,7 @@ from aexapp.chartdata import (
     VolumeSetting,
     atr_line,
     bar_crossovers,
+    bar_divergences,
     bar_gaps,
     bollinger_lines,
     chart_summary,
@@ -68,6 +70,7 @@ from aexapp.chartdata import (
     volume_spikes,
 )
 from aexapp.crossover import GOLDEN, describe_crossover
+from aexapp.divergence import BULLISH, MAX_LOOKBACK, MIN_LOOKBACK, describe_divergence
 from aexapp.explanations import normalise_language, texts
 from aexapp.gaps import UP, describe_gap
 from aexapp.repository import PriceRow
@@ -105,6 +108,9 @@ SAR_DOWN_COLOUR = "#C04000"
 #: Opening gaps: a green box above the previous candle (gap up), an orange one below it (down).
 GAP_UP_COLOUR = "#007A5A"
 GAP_DOWN_COLOUR = "#C04000"
+#: Divergence marks: green for bullish (price falls, RSI does not), orange for bearish.
+DIVERGENCE_UP_COLOUR = "#007A5A"
+DIVERGENCE_DOWN_COLOUR = "#C04000"
 #: MACD panel: dark blue MACD line, dashed orange signal line, grey-blue histogram.
 MACD_COLOUR = "#0072B2"
 SIGNAL_COLOUR = "#E69F00"
@@ -258,6 +264,10 @@ class ChartWindow(QWidget):
         self.gaps = False
         self._gap_marks: dict[int, object] = {}
         self._gap_items: list[object] = []
+        #: Divergences between the price and the RSI (off until the user turns them on).
+        self.divergence = DivergenceSetting()
+        self._divergence_marks: dict[int, object] = {}
+        self._divergence_items: list[object] = []
         #: The period of the volume average over the volume bars.
         self.volume = VolumeSetting()
         self._volume_average = np.array([], dtype=float)
@@ -319,6 +329,14 @@ class ChartWindow(QWidget):
         self.cross_check.toggled.connect(self.set_crossovers)
         self.gap_check = QCheckBox("Opening gaps")
         self.gap_check.toggled.connect(self.set_gaps)
+        self.div_check = QCheckBox()
+        self.div_check.toggled.connect(
+            lambda on: self.set_divergence(DivergenceSetting(on, self.divergence.lookback)))
+        self.div_lookback = QSpinBox()
+        self.div_lookback.setRange(MIN_LOOKBACK, MAX_LOOKBACK)
+        self.div_lookback.setAccessibleName("Divergence look-back in bars")
+        self.div_lookback.valueChanged.connect(
+            lambda value: self.set_divergence(DivergenceSetting(self.divergence.on, value)))
         self.sar_check = QCheckBox()
         self.sar_check.toggled.connect(lambda on: self.set_sar(SarSetting(on, self.sar.step)))
         self.sar_step = QDoubleSpinBox()
@@ -358,6 +376,7 @@ class ChartWindow(QWidget):
         bands_row.addWidget(self.cross_check)
         bands_row.addWidget(self.gap_check)
         bands_row.addWidget(_group(self.sar_check, self.sar_step))
+        bands_row.addWidget(_group(self.div_check, self.div_lookback))
         panels.addWidget(_group(self.rsi_check, self.rsi_period))
         panels.addWidget(_group(self.macd_check, self.macd_button))
         panels.addWidget(_group(self.atr_check, self.atr_period))
@@ -368,6 +387,7 @@ class ChartWindow(QWidget):
         self._sync_macd_controls()
         self._sync_atr_controls()
         self._sync_sar_controls()
+        self._sync_divergence_controls()
         self._sync_volume_controls()
         self._sync_advanced_button()
         for label in RANGES:
@@ -398,7 +418,7 @@ class ChartWindow(QWidget):
                            self.rsi_check, self.rsi_period, self.band_check, self.cross_check,
                            self.gap_check, self.band_button, self.macd_check, self.macd_button,
                            self.volume_period, self.atr_check, self.atr_period,
-                           self.sar_check, self.sar_step):
+                           self.sar_check, self.sar_step, self.div_check, self.div_lookback):
                 widget.setEnabled(False)
             self._arrange_tab_order()
             return
@@ -503,8 +523,9 @@ class ChartWindow(QWidget):
         self._tips = FocusTips(self)
         self._tipped = [
             self.sma_check, self.ema_check, self.band_check, self.volume_period,
-            self.cross_check, self.gap_check, self.sar_check, self.rsi_check, self.macd_check,
-            self.atr_check, *(getattr(self, name) for name in texts().control_tips),
+            self.cross_check, self.gap_check, self.sar_check, self.div_check, self.rsi_check,
+            self.macd_check, self.atr_check,
+            *(getattr(self, name) for name in texts().control_tips),
         ]
         for widget in self._tipped:
             self._tips.watch(widget)
@@ -516,7 +537,8 @@ class ChartWindow(QWidget):
         tips = {
             self.sma_check: "sma", self.ema_check: "ema", self.band_check: "bollinger",
             self.volume_period: "volume", self.cross_check: "crossover",
-            self.gap_check: "gaps", self.sar_check: "sar", self.rsi_check: "rsi",
+            self.gap_check: "gaps", self.sar_check: "sar", self.div_check: "divergence",
+            self.rsi_check: "rsi",
             self.macd_check: "macd", self.atr_check: "atr",
         }
         by_key = {item.key: item for item in words.explanations}
@@ -570,7 +592,7 @@ class ChartWindow(QWidget):
             self.sma_check, self.ema_check, self.overlay_button, self.volume_period,
             *fold, self.guide_button, self.keys_button,
             self.band_check, self.band_button, self.cross_check, self.gap_check, self.sar_check,
-            self.sar_step,
+            self.sar_step, self.div_check, self.div_lookback,
             self.rsi_check, self.rsi_period, self.macd_check, self.macd_button,
             self.atr_check, self.atr_period,
         ]
@@ -642,7 +664,7 @@ class ChartWindow(QWidget):
         """Every indicator choice currently made in this window."""
         return IndicatorSettings(
             self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume,
-            self.crossovers, self.atr, self.sar, self.gaps)
+            self.crossovers, self.atr, self.sar, self.gaps, self.divergence)
 
     def _restore_indicators(self) -> None:
         """Apply the saved indicator choice without saving it again."""
@@ -664,6 +686,7 @@ class ChartWindow(QWidget):
             self.set_volume(saved.volume)
             self.set_crossovers(saved.crossovers)
             self.set_gaps(saved.gaps)
+            self.set_divergence(saved.divergence)
             self.set_advanced_open(saved.advanced_open)
         finally:
             self._restoring = False
@@ -721,6 +744,7 @@ class ChartWindow(QWidget):
             return
         self._persist()
         self._rsi_values = rsi_line(self.bars, setting.period) if setting.on else None
+        self._draw_divergence()
         if self._rsi_values is not None:
             self._rsi_item.setData(self.bars.x, self._rsi_values)
         self.rsi_plot.setLabel("left", setting.label)
@@ -922,6 +946,8 @@ class ChartWindow(QWidget):
             names.append("SAR")
         if self.gaps:
             names.append("Gaps")
+        if self.divergence.on:
+            names.append("Divergence")
         return names
 
     def _sync_advanced_button(self) -> None:
@@ -1027,6 +1053,65 @@ class ChartWindow(QWidget):
             self.price_plot.addItem(boxes, ignoreBounds=True)
             self._gap_items.append(boxes)
         self.show_bar(self._bar_index)
+
+    def set_divergence(self, setting: DivergenceSetting) -> None:
+        """Mark or unmark the divergences between the price and the RSI.
+
+        A bullish divergence is a lower low in the price with a higher low in the RSI, a
+        bearish one a higher high in the price with a lower high in the RSI. They are found
+        over the whole stored history from the closes and the RSI (with the period of the RSI
+        setting, whether or not its panel is shown), so they are right at any zoom level.
+        Each is a dashed line between the two swings of the price with its name at the
+        second one: green and below the price for bullish, orange and above it for bearish.
+
+        :param setting: Whether to mark the divergences, and the look-back in bars.
+        """
+        self.divergence = setting
+        self._sync_divergence_controls()
+        if self.price_plot is None:
+            return
+        self._persist()
+        self._draw_divergence()
+
+    def _draw_divergence(self) -> None:
+        """(Re)draw the divergence marks for the current settings and show the hover line."""
+        if self.price_plot is None:
+            return
+        for item in self._divergence_items:
+            self.price_plot.removeItem(item)
+        self._divergence_items = []
+        setting = self.divergence
+        self._divergence_marks = (
+            bar_divergences(self.bars, self.rsi.period, setting.lookback) if setting.on else {})
+        bars = self.bars
+        for found in self._divergence_marks.values():
+            bullish = found.kind == BULLISH
+            colour = DIVERGENCE_UP_COLOUR if bullish else DIVERGENCE_DOWN_COLOUR
+            line = pg.PlotDataItem(
+                [bars.x[found.first], bars.x[found.second]],
+                [found.price_first, found.price_second],
+                pen=pg.mkPen(colour, width=2, style=Qt.DashLine))
+            label = pg.TextItem(
+                ("▲ " if bullish else "▼ ") + found.name, color=colour,
+                anchor=(0.5, 0.0) if bullish else (0.5, 1.0))
+            label.setPos(bars.x[found.second], bars.low[found.second] if bullish
+                         else bars.high[found.second])
+            for item in (line, label):
+                self.price_plot.addItem(item, ignoreBounds=True)
+                self._divergence_items.append(item)
+        self._fit_y()
+        self.show_bar(self._bar_index)
+
+    def _sync_divergence_controls(self) -> None:
+        """Make the divergence box and look-back show :attr:`divergence` without handlers."""
+        for widget in (self.div_check, self.div_lookback):
+            widget.blockSignals(True)
+        self.div_check.setText(self.divergence.label)
+        self.div_check.setChecked(self.divergence.on)
+        self.div_lookback.setValue(self.divergence.lookback)
+        for widget in (self.div_check, self.div_lookback):
+            widget.blockSignals(False)
+        self._sync_advanced_button()
 
     def set_sar(self, setting: SarSetting) -> None:
         """Draw or remove the Parabolic SAR dots on the price chart.
@@ -1193,6 +1278,7 @@ class ChartWindow(QWidget):
             + describe_atr(self._atr_values, self.atr.label, i)
             + describe_crossover(self._crossover_marks, i)
             + describe_gap(self._gap_marks, i)
+            + describe_divergence(self._divergence_marks, i, self.rsi.label)
             + describe_sar(self._sar_line, i))
         self.readout.setText(text)
         self._announce(text)
@@ -1244,7 +1330,14 @@ class ChartWindow(QWidget):
             if len(shown):
                 low, high = min(low, shown.min()), max(high, shown.max())
         pad = (high - low) * 0.05 or 1.0
-        self.price_plot.setYRange(low - pad, high + pad, padding=0)
+        room_below = room_above = 0.0
+        for found in self._divergence_marks.values():
+            if mask[found.second]:  # leave room for the name of a visible mark
+                if found.kind == BULLISH:
+                    room_below = (high - low) * 0.06
+                else:
+                    room_above = (high - low) * 0.06
+        self.price_plot.setYRange(low - pad - room_below, high + pad + room_above, padding=0)
         if self._macd_lines:
             shown = np.concatenate([self._macd_lines[k][mask] for k in
                                     ("macd", "signal", "histogram")])

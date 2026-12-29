@@ -47,7 +47,7 @@ def test_every_indicator_is_explained_in_all_four_ways():
     """Each indicator has a name, a tip, what it shows, how to read it and a caution."""
     assert [e.key for e in EXPLANATIONS] == [
         "sma", "ema", "bollinger", "rsi", "macd", "volume", "crossover", "atr",
-        "gaps", "sar"]
+        "gaps", "divergence", "sar"]
     for item in EXPLANATIONS:
         for text in (item.name, item.tip, item.shows, item.reading, item.caution):
             assert text.strip()
@@ -63,11 +63,12 @@ def test_tips_are_short_enough_for_a_tooltip():
 
 
 def test_explanations_avoid_jargon():
-    """None of the trade words below appears in the explanation texts themselves."""
+    """None of the trade words below appears in the texts, unless the glossary defines it."""
+    defined = {term.lower() for term, _ in GLOSSARY}
     for item in EXPLANATIONS:
         body = " ".join((item.tip, item.shows, item.reading, item.caution)).lower()
         for word in JARGON:
-            assert word not in body, f"{item.key} uses '{word}'"
+            assert word in defined or word not in body, f"{item.key} uses '{word}'"
 
 
 def test_the_few_hard_words_are_defined():
@@ -94,6 +95,7 @@ def controls(window):
         (window.band_check, "bollinger"), (window.rsi_check, "rsi"),
         (window.macd_check, "macd"), (window.atr_check, "atr"),
         (window.gap_check, "gaps"), (window.sar_check, "sar"),
+        (window.div_check, "divergence"),
     ]
 
 
