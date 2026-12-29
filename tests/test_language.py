@@ -254,7 +254,9 @@ def tip_controls(window):
             window.rsi_check: "rsi",
             window.macd_check: "macd", window.atr_check: "atr",
             window.adx_check: "adx",
-            window.stoch_check: "stochastic", window.obv_check: "obv"}
+            window.stoch_check: "stochastic", window.obv_check: "obv",
+            window.support_check: "support", window.pivot_check: "pivots",
+            window.fib_check: "fibonacci"}
 
 
 def test_a_chart_without_a_choice_uses_english(qapp):

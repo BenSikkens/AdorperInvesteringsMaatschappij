@@ -54,7 +54,8 @@ def test_dict_round_trip_and_layout():
     data = CHOSEN.to_dict()
     assert set(data) == {"overlays", "panels", "advanced_open"}
     assert set(data["overlays"]) == {
-        "sma", "ema", "bollinger", "crossovers", "sar", "gaps", "divergence", "patterns"}
+        "sma", "ema", "bollinger", "crossovers", "sar", "gaps", "divergence", "patterns", "support",
+        "pivots", "fibonacci"}
     assert set(data["panels"]) == {"rsi", "macd", "volume", "atr", "adx", "stochastic", "obv"}
     assert data["panels"]["macd"] == {"on": True, "fast": 8, "slow": 21, "signal": 5}
     assert IndicatorSettings.from_dict(json.loads(json.dumps(data))) == CHOSEN
