@@ -375,6 +375,7 @@ CONTROL_TIPS: dict[str, str] = {
                   "reacts faster and moves more.",
     "keys_button": "The keys that zoom and move the chart without a mouse. F1 shows them too.",
     "guide_button": "A short explanation, in plain words, of every indicator on this chart.",
+    "settings_button": "Tick the indicators to show in every chart, all on one screen.",
 }
 
 

@@ -828,6 +828,15 @@ python -m aexapp
 
 Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met "AI-mij" en twee knoppen, en geen tabel. "AEX" toont de index en al zijn aandelen; "Start page" (of Esc) gaat terug. "My shortlist" toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de twee knoppen en Enter opent er een. "Update now" staat op elke pagina.
 
+## 57. Het instellingenscherm voor indicatoren
+
+```bash
+python scripts/examples/indicator_screen_demo.py
+python -m aexapp
+```
+
+Het eerste vinkt indicatoren aan op verzonnen koersen en toont wat een open en een nieuwe grafiek laten zien. In de app: druk op "Indicator settings..." op de startpagina, vink "SMA" en "RSI" aan en sluit met Esc; open de grafiek van een aandeel en beide staan erin. Druk bij een open grafiek op zijn knop "Indicator settings..." en vink "MACD" aan: het paneel verschijnt meteen. Vink "RSI" uit in de grafiek zelf: het scherm volgt. Sluit en start de app opnieuw: de keuze is dezelfde.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

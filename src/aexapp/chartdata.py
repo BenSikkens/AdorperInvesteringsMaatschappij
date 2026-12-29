@@ -9,7 +9,7 @@ from __future__ import annotations
 import calendar
 from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 
 import numpy as np
@@ -1314,3 +1314,45 @@ class Bars:
             text += f"  {arrow}{change:.2f}%"
         text += f"  Vol {int(self.volume[i]):,}" if self.volume[i] > 0 else "  Vol -"
         return text
+
+
+#: The indicators drawn over the price chart that can be switched on and off, by the key of
+#: their explanation, in the order the settings screen lists them.
+PRICE_SWITCHES = ("sma", "ema", "bollinger", "crossover", "sar", "gaps", "patterns",
+                  "support", "pivots", "fibonacci", "divergence")
+
+#: The same for the indicators with a panel of their own below the chart.
+PANEL_SWITCHES = ("rsi", "macd", "atr", "adx", "stochastic", "obv")
+
+#: Fields of :class:`IndicatorSettings` that are a plain on/off value, by key.
+_FLAG_FIELDS = {"crossover": "crossovers", "gaps": "gaps", "patterns": "patterns",
+                "support": "support", "pivots": "pivots", "obv": "obv"}
+
+
+def is_on(settings: IndicatorSettings, key: str) -> bool:
+    """Tell whether an indicator is switched on.
+
+    :param settings: The choice.
+    :param key: One of :data:`PRICE_SWITCHES` or :data:`PANEL_SWITCHES`.
+    :returns: Whether it is drawn.
+    """
+    if key in ("sma", "ema"):
+        return getattr(settings.overlays, key)
+    if key in _FLAG_FIELDS:
+        return getattr(settings, _FLAG_FIELDS[key])
+    return getattr(settings, key).on
+
+
+def switched(settings: IndicatorSettings, key: str, on: bool) -> IndicatorSettings:
+    """Return the choice with one indicator switched on or off; its numbers are kept.
+
+    :param settings: The choice.
+    :param key: One of :data:`PRICE_SWITCHES` or :data:`PANEL_SWITCHES`.
+    :param on: Whether it has to be drawn.
+    :returns: A new choice.
+    """
+    if key in ("sma", "ema"):
+        return replace(settings, overlays=replace(settings.overlays, **{key: on}))
+    if key in _FLAG_FIELDS:
+        return replace(settings, **{_FLAG_FIELDS[key]: on})
+    return replace(settings, **{key: replace(getattr(settings, key), on=on)})
