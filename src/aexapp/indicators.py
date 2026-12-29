@@ -36,6 +36,12 @@ Conventions, the same as in most charting programs:
   moves as a percentage of the smoothed true range; ``DX`` is the difference of the two as a
   percentage of their sum; the ADX is the mean of the first ``period`` DX values and then
   Wilder's smoothing of the DX.
+- **Stochastic Oscillator**: the raw value of a day is where the close lies between the
+  lowest low and the highest high of the last ``k_period`` days, from 0 (at the lowest) to 100
+  (at the highest); a day whose range is flat counts as 50. ``%K`` is the simple average of
+  the raw value over ``smooth`` days (the "slow" stochastic; 1 gives the "fast" one) and ``%D``
+  is the simple average of ``%K`` over ``d_period`` days. A missing high, low or close leaves
+  a gap for as long as it is in a window.
 """
 
 from __future__ import annotations
@@ -56,6 +62,7 @@ BOLLINGER_DEVIATIONS = 2.0
 MACD_FAST, MACD_SLOW, MACD_SIGNAL = 12, 26, 9
 ATR_PERIOD = 14
 ADX_PERIOD = 14
+STOCH_K, STOCH_D, STOCH_SMOOTH = 14, 3, 3
 SAR_STEP = 0.02
 SAR_MAX_STEP = 0.20
 VOLUME_PERIOD = 20
@@ -335,6 +342,70 @@ def adx(
             value = (value * (period - 1) + dx) / period
         adx_out[i] = value
     return Adx(adx_out, plus_out, minus_out)
+
+
+@dataclass(frozen=True)
+class Stochastic:
+    """The two Stochastic Oscillator series, each as long as the input.
+
+    :param k: ``%K``: the smoothed position of the close in the recent range, 0 to 100.
+    :param d: ``%D``: the average of ``%K``, the signal line.
+    """
+
+    k: Series
+    d: Series
+
+
+def _window_mean(values: Series, period: int) -> Series:
+    """Average each window of ``period`` values; ``None`` where the window holds a ``None``."""
+    out: Series = [None] * len(values)
+    for i in range(period - 1, len(values)):
+        window = values[i - period + 1:i + 1]
+        if None not in window:
+            out[i] = math.fsum(window) / period  # type: ignore[arg-type]
+    return out
+
+
+def stochastic(
+    highs: Sequence[float | None],
+    lows: Sequence[float | None],
+    closes: Sequence[float | None],
+    k_period: int = STOCH_K,
+    d_period: int = STOCH_D,
+    smooth: int = STOCH_SMOOTH,
+) -> Stochastic:
+    """Stochastic Oscillator with ``%K`` and ``%D``.
+
+    The first ``%K`` is on day ``k_period + smooth - 2`` and the first ``%D`` ``d_period - 1``
+    days later (counting the first day as day 0).
+
+    :param highs: Highest prices, oldest first.
+    :param lows: Lowest prices, same length.
+    :param closes: Closing prices, same length.
+    :param k_period: Days in the range the close is compared with (at least 1).
+    :param d_period: Days ``%D`` averages ``%K`` over (at least 1).
+    :param smooth: Days the raw value is averaged over to get ``%K`` (at least 1).
+    :returns: The two series; ``None`` where there is not enough data.
+    :raises ValueError: If a period is below 1 or the three lists differ in length.
+    """
+    for period in (k_period, d_period, smooth):
+        _check(period)
+    if not len(highs) == len(lows) == len(closes):
+        raise ValueError("highs, lows and closes must have the same length")
+    high, low, close = _clean(highs), _clean(lows), _clean(closes)
+    raw: Series = [None] * len(close)
+    for i in range(k_period - 1, len(close)):
+        highest = high[i - k_period + 1:i + 1]
+        lowest = low[i - k_period + 1:i + 1]
+        if close[i] is None or None in highest or None in lowest:
+            continue
+        top, bottom = max(highest), min(lowest)  # type: ignore[type-var]
+        if top == bottom:
+            raw[i] = 50.0
+        else:
+            raw[i] = min(100.0, max(0.0, 100 * (close[i] - bottom) / (top - bottom)))
+    k = _window_mean(raw, smooth)
+    return Stochastic(k, _window_mean(k, d_period))
 
 
 def psar(

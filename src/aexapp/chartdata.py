@@ -544,6 +544,77 @@ def latest_values(lines: dict[str, np.ndarray]) -> dict[str, float | None]:
     return out
 
 
+#: Shortest and longest period of the Stochastic Oscillator.
+STOCH_MIN_PERIOD = 1
+STOCH_MAX_PERIOD = 100
+#: ``%K`` below the first level is called oversold, above the second overbought.
+STOCH_OVERSOLD = 20.0
+STOCH_OVERBOUGHT = 80.0
+
+
+@dataclass(frozen=True)
+class StochasticSetting:
+    """Whether the Stochastic Oscillator panel is shown, and its three periods.
+
+    :param on: Whether the panel is shown.
+    :param k: Days in the range the close is compared with, 1..100.
+    :param d: Days ``%D`` averages ``%K`` over, 1..100.
+    :param smooth: Days the raw value is smoothed over to get ``%K``, 1..100.
+    """
+
+    on: bool = False
+    k: int = indicators.STOCH_K
+    d: int = indicators.STOCH_D
+    smooth: int = indicators.STOCH_SMOOTH
+
+    def __post_init__(self) -> None:
+        """Keep the periods in range, so a bad value can never reach the maths."""
+        for name in ("k", "d", "smooth"):
+            value = min(STOCH_MAX_PERIOD, max(STOCH_MIN_PERIOD, int(getattr(self, name))))
+            object.__setattr__(self, name, value)
+
+    @property
+    def label(self) -> str:
+        """Text of the checkbox and panel axis, for example ``"Stochastic 14/3/3"``."""
+        return f"Stochastic {self.k}/{self.d}/{self.smooth}"
+
+
+def stochastic_lines(bars: Bars, setting: StochasticSetting) -> dict[str, np.ndarray]:
+    """Compute ``%K`` and ``%D`` over the whole history from highs, lows and closes.
+
+    :param bars: The instrument's history.
+    :param setting: The three periods.
+    :returns: Arrays ``"k"`` and ``"d"``, one value per bar between 0 and 100, ``nan`` where
+        there is none yet; empty when there are no bars.
+    """
+    if not len(bars):
+        return {}
+    result = indicators.stochastic(bars.high.tolist(), bars.low.tolist(), bars.close.tolist(),
+                                   setting.k, setting.d, setting.smooth)
+    return {"k": _to_array(result.k), "d": _to_array(result.d)}
+
+
+def describe_stochastic(lines: dict[str, np.ndarray], label: str, i: int) -> str:
+    """Return ``%K`` and ``%D`` of bar ``i`` for the hover text.
+
+    :param lines: Output of :func:`stochastic_lines`; empty while the panel is off.
+    :param label: Name shown, for example ``"Stochastic 14/3/3"``.
+    :param i: Bar index.
+    :returns: For example ``"  Stochastic 14/3/3 %K 85.2 overbought %D 78.0"`` (``oversold``
+        when %K is below 20), dashes while there is no value, or an empty string when the
+        panel is off.
+    """
+    if not lines or not len(lines["k"]):
+        return ""
+    k, d = lines["k"][i], lines["d"][i]
+    k_text = "-" if np.isnan(k) else f"{k:.1f}"
+    if not np.isnan(k) and k > STOCH_OVERBOUGHT:
+        k_text += " overbought"
+    elif not np.isnan(k) and k < STOCH_OVERSOLD:
+        k_text += " oversold"
+    return f"  {label} %K {k_text} %D {'-' if np.isnan(d) else f'{d:.1f}'}"
+
+
 #: Accepted range of the Parabolic SAR acceleration factor (its start and its step).
 SAR_MIN_STEP = 0.01
 SAR_MAX_STEP = indicators.SAR_MAX_STEP
@@ -834,6 +905,7 @@ class IndicatorSettings:
     :param gaps: Whether opening gaps are marked on the price chart.
     :param divergence: The divergence marks (price against RSI).
     :param adx: The ADX panel.
+    :param stochastic: The Stochastic Oscillator panel.
     """
 
     overlays: Overlays = Overlays()
@@ -848,6 +920,7 @@ class IndicatorSettings:
     gaps: bool = False
     divergence: DivergenceSetting = DivergenceSetting()
     adx: AdxSetting = AdxSetting()
+    stochastic: StochasticSetting = StochasticSetting()
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -872,6 +945,8 @@ class IndicatorSettings:
                 "volume": {"period": self.volume.period},
                 "atr": {"on": self.atr.on, "period": self.atr.period},
                 "adx": {"on": self.adx.on, "period": self.adx.period},
+                "stochastic": {"on": self.stochastic.on, "k": self.stochastic.k,
+                               "d": self.stochastic.d, "smooth": self.stochastic.smooth},
             },
         }
 
@@ -894,6 +969,7 @@ class IndicatorSettings:
         volume = _section(panels, "volume")
         atr = _section(panels, "atr")
         adx = _section(panels, "adx")
+        stoch = _section(panels, "stochastic")
         sar = _section(overlays, "sar")
         div = _section(overlays, "divergence")
         return cls(
@@ -916,6 +992,10 @@ class IndicatorSettings:
             _flag(_section(overlays, "gaps"), "on"),
             DivergenceSetting(_flag(div, "on"), _number(div, "lookback", int, DEFAULT_LOOKBACK)),
             AdxSetting(_flag(adx, "on"), _number(adx, "period", int, indicators.ADX_PERIOD)),
+            StochasticSetting(
+                _flag(stoch, "on"), _number(stoch, "k", int, indicators.STOCH_K),
+                _number(stoch, "d", int, indicators.STOCH_D),
+                _number(stoch, "smooth", int, indicators.STOCH_SMOOTH)),
         )
 
 

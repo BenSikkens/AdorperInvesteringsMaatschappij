@@ -23,9 +23,12 @@ from aexapp.chartdata import (
     MACD_MIN_PERIOD,
     MAX_PERIOD,
     PERIOD_PRESETS,
+    STOCH_MAX_PERIOD,
+    STOCH_MIN_PERIOD,
     BollingerSetting,
     MacdSetting,
     Overlays,
+    StochasticSetting,
 )
 
 
@@ -180,3 +183,48 @@ class MacdDialog(QDialog):
         """
         return MacdSetting(self.on_box.isChecked(), self.fast.value(), self.slow.value(),
                            self.signal.value())
+
+
+class StochasticDialog(QDialog):
+    """Lets the user switch the Stochastic Oscillator panel on or off and set its periods.
+
+    :param setting: The current choice.
+    :param parent: Optional Qt parent.
+    """
+
+    def __init__(self, setting: StochasticSetting, parent: QWidget | None = None) -> None:
+        """Build the form."""
+        super().__init__(parent)
+        self.setWindowTitle("Stochastic Oscillator")
+        self.on_box = QCheckBox("Show Stochastic Oscillator panel")
+        self.on_box.setChecked(setting.on)
+        form = QFormLayout(self)
+        form.addRow(self.on_box)
+        self.k = self._spin(setting.k)
+        self.d = self._spin(setting.d)
+        self.smooth = self._spin(setting.smooth)
+        form.addRow("%K period (days)", self.k)
+        form.addRow("%D period (days)", self.d)
+        form.addRow("Smoothing of %K (days)", self.smooth)
+        form.addRow(QLabel(f"Periods from {STOCH_MIN_PERIOD} to {STOCH_MAX_PERIOD}; "
+                           "a smoothing of 1 gives the fast version."))
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        form.addRow(buttons)
+
+    @staticmethod
+    def _spin(value: int) -> QSpinBox:
+        """Build a spin box for one period."""
+        box = QSpinBox()
+        box.setRange(STOCH_MIN_PERIOD, STOCH_MAX_PERIOD)
+        box.setValue(value)
+        return box
+
+    def setting(self) -> StochasticSetting:
+        """Return the choice made in the dialog.
+
+        :returns: The new settings.
+        """
+        return StochasticSetting(self.on_box.isChecked(), self.k.value(), self.d.value(),
+                                 self.smooth.value())

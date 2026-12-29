@@ -252,7 +252,8 @@ def tip_controls(window):
             window.gap_check: "gaps", window.div_check: "divergence", window.sar_check: "sar",
             window.rsi_check: "rsi",
             window.macd_check: "macd", window.atr_check: "atr",
-            window.adx_check: "adx"}
+            window.adx_check: "adx",
+            window.stoch_check: "stochastic"}
 
 
 def test_a_chart_without_a_choice_uses_english(qapp):

@@ -687,7 +687,7 @@ In de app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 12 indicators en 7 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
+Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 13 indicators en 7 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
 
 In de app:
 
@@ -745,6 +745,22 @@ In de app (`python -m aexapp`), met de echte data:
 3. Beweeg de muis over de grafiek: de regel erboven eindigt met `ADX 14 27.3 strong (+DI ..., -DI ...)`, of `weak` bij 25 of lager. Vroeg in de geschiedenis eindigt hij met `ADX 14 -`.
 4. Verander het getal naast "ADX 14" (bijvoorbeeld naar 7): de lijnen reageren sneller. Het vak blijft tussen 2 en 100. Zoom de prijskaart: het paneel beweegt mee.
 5. Laat de muis op het vakje rusten: de tooltip zegt wat de ADX vertelt. "Indicator guide..." heeft een sectie "ADX (trendsterkte)". Klap "Advanced" in: de knop zegt `Advanced (ADX on) ▸`. Sluit de kaart en open een andere: het paneel en het getal zijn terug.
+
+## 51. Stochastic Oscillator-paneel
+
+```
+.venv/bin/python scripts/examples/stochastic_demo.py pictures/stochastic.png
+```
+
+Offline, verzonnen prijzen. Een aandeel zwaait 140 dagen in golven op en neer. Hij vinkt "Stochastic 14/3/3" aan en print de legenda (`%K: 59.6`, `%D: 71.1`), de hovertekst van een dag bij een top (`Stochastic 14/3/3 %K 92.4 overbought %D 92.1`) en bij een bodem (`... %K 8.3 oversold %D 8.5`), controleert de eerste %K met de hand (33.66, op dag 15 = k + smooth − 2) en toont dat de eerste %D twee dagen later komt, de gestreepte lijnen bij 20 en 80, dat periodes 5/3/1 de eerste %K op dag 4 geven, de opgeslagen keuze en de ingeklapte knop (`Advanced (Stochastic on) ▸`). `pictures/stochastic.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+
+In de app (`python -m aexapp`), met de echte data:
+
+1. Dubbelklik een aandeel, druk "Advanced" en vink "Stochastic 14/3/3" aan. Onderaan verschijnt een paneel met een dikke blauwe lijn (%K), een gestreepte oranje lijn (%D) en gestreepte grijze lijnen bij 20 en 80. Gebruik 1Y om meerdere zwaaien te zien.
+2. Zoek een top in de prijskaart: de blauwe lijn zit dicht bij of boven de bovenste grijze lijn. Bij een dal zit hij dicht bij of onder de onderste. De oranje lijn volgt de blauwe iets later.
+3. Beweeg de muis over de grafiek: de regel erboven eindigt met `Stochastic 14/3/3 %K 85.2 overbought %D 78.0`, of `oversold` onder 20. Vroeg in de geschiedenis eindigt hij met `%K - %D -`.
+4. Druk "Stochastic..." en verander een getal (bijvoorbeeld de %K-periode naar 5, of de afvlakking naar 1): de lijnen reageren sneller. Elk vak blijft tussen 1 en 100 en Cancel verandert niets. Zoom de prijskaart: het paneel beweegt mee.
+5. Laat de muis op het vakje rusten: de tooltip zegt wat de oscillator vertelt. "Indicator guide..." heeft een sectie "Stochastic (positie in de recente bandbreedte)". Klap "Advanced" in: de knop zegt `Advanced (Stochastic on) ▸`. Sluit de kaart en open een andere: het paneel en de getallen zijn terug.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 
