@@ -687,7 +687,7 @@ In de app:
 .venv/bin/python scripts/examples/language_demo.py pictures
 ```
 
-Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 14 indicators en 7 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
+Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij print dat Engels en Nederlands dezelfde 15 indicators en 7 woorden uitleggen, de tooltips van RSI en de gidsknop van een kaart zonder bewaarde taal (Engels), wat de gids en dezelfde tooltips zeggen nadat Nederlands is gekozen in het taalvak van de gids, het instellingenbestand (`{'language': 'nl'}`), een nieuwe kaart die in het Nederlands begint, en dat een onbekende taal in het bestand Engels geeft. `pictures/guide-en.png` en `pictures/guide-nl.png` tonen de gids (maak de folder eerst aan, of laat het argument weg).
 
 In de app:
 
@@ -777,6 +777,22 @@ In de app (`python -m aexapp`), met de echte data:
 3. Controleer er een op het oog. Een doji heeft een open en een close die bijna even hoog liggen. Een hammer heeft een klein lijf bovenin en een lange staart omlaag, na een paar dalende dagen; dezelfde kaars na stijgende dagen is een hanging man. Bij een engulfing-paar bedekt het lijf van de tweede dag het hele lijf van de eerste, in de tegenovergestelde kleur.
 4. Haal het vinkje weg: de tekens verdwijnen en de hovertekst heeft geen patroonnaam.
 5. Laat de muis op het vakje rusten: de tooltip zegt wat de tekens zijn. "Indicator guide..." heeft een sectie "Candlestick patterns". Klap "Advanced" in: de knop zegt `Advanced (Patterns on) ▸`. Sluit de kaart en open een andere: de tekens zijn terug.
+
+## 53. On-Balance Volume-paneel
+
+```
+.venv/bin/python scripts/examples/obv_demo.py pictures/obv.png
+```
+
+Offline, verzonnen prijzen. Een aandeel stijgt 120 dagen in een patroon van twee stijgende dagen en één dalende. In de eerste 60 dagen is de drukke handel op de stijgende dagen, in de volgende 60 op de dalende dagen, zodat de koers blijft klimmen terwijl de lijn omlaag draait. Het script vinkt "On-Balance Volume" aan en print de eerste zeven waarden met de hand en uit de grafiek (`0, 500000, 400000, 900000, 1400000, 1300000, 1800000`, dezelfde), de hovertekst van drie dagen (`OBV 500k`, `OBV 400k`, `OBV 13.80M`), het meningsverschil (de lijn piekt op dag 61 op 17,700,000 met de koers op 126.0; op de laatste dag is de koers 148.0, 22.0 hoger, en de lijn 11,500,000), dat het paneel de tijdas deelt, de opgeslagen keuze (`{'on': True}`) en de ingeklapte knop (`Advanced (OBV on) ▸`), en dat een index zonder volume een leeg paneel krijgt (`OBV (no volume)`). `pictures/obv.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+
+In de app (`python -m aexapp`), met de echte gegevens:
+
+1. Dubbelklik een aandeel, druk "Advanced" en vink "On-Balance Volume" aan. Onderaan verschijnt een paneel met één dikke lijn, die op de eerste dag bij 0 begint, en een dunne grijze lijn bij 0. Gebruik 1Y of 5Y om de vorm te zien.
+2. Kijk recht naar beneden door de grafiek. Als de koers stijgt, stijgt de lijn meestal ook. Zoek een stuk waar de koers een nieuw hoogtepunt haalt en de lijn niet (of andersom): dat is het meningsverschil waar het paneel voor is.
+3. Beweeg de muis over de grafiek: de regel erboven eindigt met `OBV 1.25M` (of `-350k`). Op de eerste dag is het `OBV 0`. De getallen op de as zijn ook kort (`15.0M`).
+4. Zoom de koersgrafiek (1M, daarna Max): het paneel beweegt mee en zijn verticale schaal past bij de dagen in beeld. Open de AEX-index: die heeft geen volume, dus het paneel is leeg en de as zegt `OBV (no volume)`.
+5. Houd de muis op het vakje: de tooltip zegt wat de lijn is. "Indicator guide..." heeft een sectie "On-Balance Volume (lopend saldo van het volume)". Klap "Advanced" in: de knop zegt `Advanced (OBV on) ▸`. Sluit de grafiek en open een andere: het paneel is terug.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

@@ -47,7 +47,7 @@ def test_every_indicator_is_explained_in_all_four_ways():
     """Each indicator has a name, a tip, what it shows, how to read it and a caution."""
     assert [e.key for e in EXPLANATIONS] == [
         "sma", "ema", "bollinger", "rsi", "macd", "volume", "crossover", "atr",
-        "adx", "stochastic", "gaps", "patterns", "divergence", "sar"]
+        "adx", "stochastic", "obv", "gaps", "patterns", "divergence", "sar"]
     for item in EXPLANATIONS:
         for text in (item.name, item.tip, item.shows, item.reading, item.caution):
             assert text.strip()
@@ -94,7 +94,7 @@ def controls(window):
         (window.sma_check, "sma"), (window.ema_check, "ema"),
         (window.band_check, "bollinger"), (window.rsi_check, "rsi"),
         (window.macd_check, "macd"), (window.atr_check, "atr"), (window.adx_check, "adx"),
-        (window.stoch_check, "stochastic"),
+        (window.stoch_check, "stochastic"), (window.obv_check, "obv"),
         (window.gap_check, "gaps"), (window.pattern_check, "patterns"), (window.sar_check, "sar"),
         (window.div_check, "divergence"),
     ]

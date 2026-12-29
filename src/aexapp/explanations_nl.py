@@ -179,6 +179,24 @@ EXPLANATIONS: tuple[Explanation, ...] = (
         "beweegt snel en geeft veel valse signalen, en hij voorspelt de toekomst niet.",
     ),
     Explanation(
+        "obv", "On-Balance Volume (lopend saldo van het volume)",
+        "Een lopend totaal van de verhandelde aandelen. Op een dag dat de koers hoger sluit "
+        "dan de dag ervoor wordt het volume van die dag erbij opgeteld; op een dag dat hij "
+        "lager sluit wordt het eraf getrokken. Het idee is dat echte interesse eerder in het "
+        "volume zichtbaar wordt dan in de koers.",
+        "Een eigen paneel onderaan met een dikke lijn, onder dezelfde data als de "
+        "koersgrafiek. De lijn begint op de eerste dag bij 0. Een dunne grijze lijn markeert "
+        "0. Een index heeft geen volume, dus zijn paneel blijft leeg.",
+        "Een lijn die samen met de koers stijgt, zegt dat er kopers achter de stijging zitten. "
+        "Als de koers een nieuw hoogtepunt haalt maar de lijn niet, of de koers daalt terwijl "
+        "de lijn stijgt, zijn de twee het oneens en is het de moeite waard beter te kijken. "
+        "Alleen de richting en de vorm van de lijn tellen, niet de hoogte, want het "
+        "beginpunt is willekeurig. De regel boven de grafiek geeft de waarde van de dag.",
+        "Elke stijgende dag telt hetzelfde, hoe klein de beweging ook, dus een dag met enorm "
+        "veel volume kan de lijn flink doen schuiven. Hij voorspelt de toekomst niet, en de "
+        "twee lijnen zijn vaak weken oneens voordat er iets gebeurt, of er gebeurt niets.",
+    ),
+    Explanation(
         "gaps", "Opening gaps",
         "Markeert de dagen die openden boven de hoogste koers van de dag ervoor, of onder "
         "de laagste koers. In de strook tussen de twee dagen is niets verhandeld.",

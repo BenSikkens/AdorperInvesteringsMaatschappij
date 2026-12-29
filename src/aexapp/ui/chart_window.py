@@ -65,16 +65,19 @@ from aexapp.chartdata import (
     describe_atr,
     describe_bollinger,
     describe_macd,
+    describe_obv,
     describe_overlays,
     describe_rsi,
     describe_sar,
     describe_stochastic,
     describe_volume,
+    format_volume,
     keep_in_view,
     keyboard_view,
     latest_atr,
     latest_values,
     macd_lines,
+    obv_line,
     overlay_lines,
     rsi_line,
     sar_line,
@@ -122,6 +125,8 @@ MINUS_DI_COLOUR = "#C04000"
 #: Stochastic panel: %K is a thick teal-blue line, %D a thinner dashed vermilion one.
 STOCH_K_COLOUR = "#0072B2"
 STOCH_D_COLOUR = "#D55E00"
+#: On-Balance Volume line colour (dark teal, thick, so the trend is easy to compare with price).
+OBV_COLOUR = "#005F73"
 #: Bollinger Bands: bluish green; thin dotted outer lines, solid middle, light shaded area.
 BAND_COLOUR = "#009E73"
 #: Colour of the volume average line, and of the bars of volume spikes (colour-blind safe).
@@ -180,6 +185,20 @@ def _group(*widgets: QWidget) -> QWidget:
     for widget in widgets:
         row.addWidget(widget)
     return box
+
+
+class VolumeAxis(pg.AxisItem):
+    """A value axis that writes share counts in a short form, such as ``1.50M`` or ``-350k``."""
+
+    def tickStrings(self, values, scale, spacing):
+        """Return the labels of the ticks.
+
+        :param values: Tick positions.
+        :param scale: Axis scale factor (unused; the axis is not scaled).
+        :param spacing: Distance between ticks (unused).
+        :returns: One label per tick.
+        """
+        return [format_volume(float(value)) for value in values]
 
 
 class CandlestickItem(pg.GraphicsObject):
@@ -291,6 +310,9 @@ class ChartWindow(QWidget):
         #: The Stochastic Oscillator panel choice (off until the user turns it on).
         self.stochastic = StochasticSetting()
         self._stoch_lines: dict[str, np.ndarray] = {}
+        #: Whether the On-Balance Volume panel is shown (off until the user turns it on).
+        self.obv = False
+        self._obv_values: np.ndarray | None = None
         #: Whether Golden and Death Crosses are marked on the price chart.
         self.crossovers = False
         self._crossover_marks: dict[int, object] = {}
@@ -410,6 +432,8 @@ class ChartWindow(QWidget):
             on, self.stochastic.k, self.stochastic.d, self.stochastic.smooth)))
         self.stoch_button = QPushButton("Stochastic...")
         self.stoch_button.clicked.connect(self.edit_stochastic)
+        self.obv_check = QCheckBox("On-Balance Volume")
+        self.obv_check.toggled.connect(self.set_obv)
         self.atr_check = QCheckBox()
         self.atr_check.toggled.connect(lambda on: self.set_atr(AtrSetting(on, self.atr.period)))
         self.atr_period = QSpinBox()
@@ -440,6 +464,7 @@ class ChartWindow(QWidget):
         panels.addWidget(_group(self.atr_check, self.atr_period))
         panels.addWidget(_group(self.adx_check, self.adx_period))
         panels.addWidget(_group(self.stoch_check, self.stoch_button))
+        panels.addWidget(self.obv_check)
         self._explain_controls()
         self._sync_overlay_controls()
         self._sync_rsi_controls()
@@ -476,6 +501,7 @@ class ChartWindow(QWidget):
             self.readout.setText(f"No data stored for {symbol}.")
             self.price_plot = self.volume_plot = self.rsi_plot = None
             self.macd_plot = self.atr_plot = self.adx_plot = self.stoch_plot = None
+            self.obv_plot = None
             for widget in (self.sma_check, self.ema_check, self.overlay_button,
                            self.rsi_check, self.rsi_period, self.band_check, self.cross_check,
                            self.gap_check, self.pattern_check, self.band_button, self.macd_check,
@@ -483,7 +509,7 @@ class ChartWindow(QWidget):
                            self.volume_period, self.atr_check, self.atr_period,
                            self.sar_check, self.sar_step, self.div_check, self.div_lookback,
                            self.adx_check, self.adx_period, self.stoch_check,
-                           self.stoch_button):
+                           self.stoch_button, self.obv_check):
                 widget.setEnabled(False)
             self._arrange_tab_order()
             return
@@ -512,6 +538,9 @@ class ChartWindow(QWidget):
                                          axisItems={"bottom": pg.DateAxisItem()})
         self.stoch_plot = self.glw.addPlot(row=6, col=0,
                                            axisItems={"bottom": pg.DateAxisItem()})
+        self.obv_plot = self.glw.addPlot(
+            row=7, col=0,
+            axisItems={"bottom": pg.DateAxisItem(), "left": VolumeAxis("left")})
         self.glw.ci.layout.setRowStretchFactor(0, 4)
         self.glw.ci.layout.setRowStretchFactor(1, 1)
         self.volume_plot.setXLink(self.price_plot)
@@ -520,10 +549,11 @@ class ChartWindow(QWidget):
         self.atr_plot.setXLink(self.price_plot)
         self.adx_plot.setXLink(self.price_plot)
         self.stoch_plot.setXLink(self.price_plot)
+        self.obv_plot.setXLink(self.price_plot)
         self.price_plot.hideAxis("bottom")
         self._arrange_panels()
         for plot in (self.price_plot, self.volume_plot, self.rsi_plot, self.macd_plot,
-                     self.atr_plot, self.adx_plot, self.stoch_plot):
+                     self.atr_plot, self.adx_plot, self.stoch_plot, self.obv_plot):
             plot.showGrid(x=True, y=True, alpha=0.2)
             plot.setMouseEnabled(x=True, y=False)  # pan/zoom in time; y follows the data
             plot.setClipToView(True)
@@ -566,6 +596,10 @@ class ChartWindow(QWidget):
                 pen=pg.mkPen("#888888", width=1, style=Qt.DashLine)), ignoreBounds=True)
         self._stoch_items: list[object] = []
         self.stoch_legend = self.stoch_plot.addLegend(offset=(10, 5), labelTextColor="#000000")
+        self.obv_plot.addItem(pg.InfiniteLine(
+            pos=0, angle=0, movable=False, pen=pg.mkPen("#888888", width=1)), ignoreBounds=True)
+        self._obv_items: list[object] = []
+        self.obv_legend = self.obv_plot.addLegend(offset=(10, 5), labelTextColor="#000000")
 
         self.price_plot.addItem(CandlestickItem(self.bars))
         self.legend = self.price_plot.addLegend(offset=(10, 10), labelTextColor="#000000")
@@ -612,6 +646,7 @@ class ChartWindow(QWidget):
             self.sma_check, self.ema_check, self.band_check, self.volume_period,
             self.cross_check, self.gap_check, self.pattern_check, self.sar_check, self.div_check,
             self.rsi_check, self.macd_check, self.atr_check, self.adx_check, self.stoch_check,
+            self.obv_check,
             *(getattr(self, name) for name in texts().control_tips),
         ]
         for widget in self._tipped:
@@ -628,7 +663,7 @@ class ChartWindow(QWidget):
             self.div_check: "divergence",
             self.rsi_check: "rsi",
             self.macd_check: "macd", self.atr_check: "atr", self.adx_check: "adx",
-            self.stoch_check: "stochastic",
+            self.stoch_check: "stochastic", self.obv_check: "obv",
         }
         by_key = {item.key: item for item in words.explanations}
         for widget, key in tips.items():
@@ -684,7 +719,7 @@ class ChartWindow(QWidget):
             self.sar_check, self.sar_step, self.div_check, self.div_lookback,
             self.rsi_check, self.rsi_period, self.macd_check, self.macd_button,
             self.atr_check, self.atr_period, self.adx_check, self.adx_period,
-            self.stoch_check, self.stoch_button,
+            self.stoch_check, self.stoch_button, self.obv_check,
         ]
 
     @property
@@ -755,7 +790,7 @@ class ChartWindow(QWidget):
         return IndicatorSettings(
             self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume,
             self.crossovers, self.atr, self.sar, self.gaps, self.divergence,
-            self.adx, self.stochastic, self.patterns)
+            self.adx, self.stochastic, self.patterns, self.obv)
 
     def _restore_indicators(self) -> None:
         """Apply the saved indicator choice without saving it again."""
@@ -775,6 +810,7 @@ class ChartWindow(QWidget):
             self.set_atr(saved.atr)
             self.set_adx(saved.adx)
             self.set_stochastic(saved.stochastic)
+            self.set_obv(saved.obv)
             self.set_sar(saved.sar)
             self.set_volume(saved.volume)
             self.set_crossovers(saved.crossovers)
@@ -906,14 +942,14 @@ class ChartWindow(QWidget):
         """
         panels = [(self.rsi_plot, 2, self.rsi.on), (self.macd_plot, 3, self.macd.on),
                   (self.atr_plot, 4, self.atr.on), (self.adx_plot, 5, self.adx.on),
-                  (self.stoch_plot, 6, self.stochastic.on)]
+                  (self.stoch_plot, 6, self.stochastic.on), (self.obv_plot, 7, self.obv)]
         for plot, row, on in panels:
             plot.setVisible(on)
             self.glw.ci.layout.setRowStretchFactor(row, 2 if on else 0)
             plot.setMaximumHeight(16777215 if on else 0)
         shown = [plot for plot, _, on in panels if on] or [self.volume_plot]
         for plot in (self.volume_plot, self.rsi_plot, self.macd_plot, self.atr_plot,
-                     self.adx_plot, self.stoch_plot):
+                     self.adx_plot, self.stoch_plot, self.obv_plot):
             plot.showAxis("bottom", plot is shown[-1])
 
     def set_macd(self, setting: MacdSetting) -> None:
@@ -1057,6 +1093,39 @@ class ChartWindow(QWidget):
         self._fit_y()
         self.show_bar(self._bar_index)
 
+    def set_obv(self, on: bool) -> None:
+        """Show or hide the On-Balance Volume panel at the very bottom.
+
+        OBV adds the day's volume to a running total when the close is above the day before
+        and subtracts it when the close is below. It is computed from the stored closes and
+        volumes of the whole history, so it is right at any zoom level. The panel shares the
+        time axis of the price chart, so a rising price with a falling OBV (or the other way
+        round) can be seen by looking straight down the chart. An instrument without volume
+        (an index) has an empty panel.
+
+        :param on: Whether to show the panel.
+        """
+        self.obv = bool(on)
+        self.obv_check.blockSignals(True)
+        self.obv_check.setChecked(self.obv)
+        self.obv_check.blockSignals(False)
+        self._sync_advanced_button()
+        if self.obv_plot is None:
+            return
+        self._persist()
+        for item in self._obv_items:
+            self.obv_plot.removeItem(item)
+        self._obv_items = []
+        self._obv_values = obv_line(self.bars) if self.obv else None
+        if self._obv_values is not None and self.bars.has_volume:
+            self._obv_items.append(self.obv_plot.plot(
+                self.bars.x, self._obv_values, pen=pg.mkPen(OBV_COLOUR, width=2),
+                connect="finite", name="OBV"))
+        self.obv_plot.setLabel("left", "OBV" if self.bars.has_volume else "OBV (no volume)")
+        self._arrange_panels()
+        self._fit_y()
+        self.show_bar(self._bar_index)
+
     def edit_stochastic(self) -> None:
         """Open the dialog for the Stochastic Oscillator periods and apply it."""
         dialog = StochasticDialog(self.stochastic, self)
@@ -1133,6 +1202,8 @@ class ChartWindow(QWidget):
             names.append("ADX")
         if self.stochastic.on:
             names.append("Stochastic")
+        if self.obv:
+            names.append("OBV")
         if self.crossovers:
             names.append("Crosses")
         if self.sar.on:
@@ -1520,6 +1591,7 @@ class ChartWindow(QWidget):
             + describe_atr(self._atr_values, self.atr.label, i)
             + describe_adx(self._adx_lines, self.adx.label, i)
             + describe_stochastic(self._stoch_lines, self.stochastic.label, i)
+            + describe_obv(self._obv_values, i)
             + describe_crossover(self._crossover_marks, i)
             + describe_gap(self._gap_marks, i)
             + describe_pattern(self._pattern_marks, i)
@@ -1541,7 +1613,7 @@ class ChartWindow(QWidget):
     def _on_mouse_moved(self, pos: QPointF) -> None:
         """Follow the mouse over either plot with a vertical line and the bar's figures."""
         for plot in (self.price_plot, self.volume_plot, self.rsi_plot, self.macd_plot,
-                     self.atr_plot, self.adx_plot, self.stoch_plot):
+                     self.atr_plot, self.adx_plot, self.stoch_plot, self.obv_plot):
             if plot.isVisible() and plot.sceneBoundingRect().contains(pos):
                 x = plot.vb.mapSceneToView(pos).x()
                 i = self.bars.nearest(x)
@@ -1608,6 +1680,13 @@ class ChartWindow(QWidget):
             shown = shown[~np.isnan(shown)]
             top_adx = max(ADX_STRONG, shown.max() if len(shown) else 0.0)
             self.adx_plot.setYRange(0, top_adx * 1.1, padding=0)
+        if self._obv_values is not None:
+            shown = self._obv_values[mask]
+            shown = shown[~np.isnan(shown)]
+            if len(shown):
+                low, high = shown.min(), shown.max()
+                pad = (high - low) * 0.08 or 1.0
+                self.obv_plot.setYRange(low - pad, high + pad, padding=0)
         top = self.bars.volume[mask].max()
         if top > 0:
             self.volume_plot.setYRange(0, top * 1.05, padding=0)
