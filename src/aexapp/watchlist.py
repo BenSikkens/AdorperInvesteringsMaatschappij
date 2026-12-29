@@ -90,6 +90,22 @@ def build_watchlist(
     return [_entry(known[s], rows_by_symbol[s], trend_start, reference) for s in order]
 
 
+def index_members(instruments: Sequence[Instrument]) -> list[tuple[str, list[str]]]:
+    """List the indexes that can be looked at, each with what its overview shows.
+
+    Every index of the instrument list is offered, labelled by its name without the word
+    "Index" ("AEX"). Its overview shows the index itself and then the stocks by name. The
+    list does not yet say which stock belongs to which index, so with a second index it
+    needs a column for that.
+
+    :param instruments: The instrument list.
+    :returns: ``(label, symbols)`` per index, in list order.
+    """
+    stocks = sorted((i for i in instruments if i.type != "index"), key=lambda i: i.name.lower())
+    return [(index.name.removesuffix(" Index"), [index.symbol, *(s.symbol for s in stocks)])
+            for index in instruments if index.type == "index"]
+
+
 def list_choices(repo: PriceRepository) -> list[tuple[str, str]]:
     """List every instrument the user can put on the watchlist.
 

@@ -266,7 +266,7 @@ De eerste listeert elk instrument met zijn aantal rijen en eerste en laatste dag
 .venv/bin/python scripts/examples/watchlist_demo.py watchlist.png
 ```
 
-De eerste opent de app: de tabel verschijnt direct met wat er ook is opgeslagen (leeg bij een eerste run: zie check 31), een voortgangsbalk voert de update uit, en daarna toont de tabel ▲ / ▼ veranderingen, met "Data as of <date>" eronder. Klik een kolomkop om te sorteren; lege cellen blijven onderaan. Zet het netwerk uit en start opnieuw: de opgeslagen rijen blijven zichtbaar en een banner zegt "Data source unavailable". Elke rij heeft een kleine trendlijn van de laatste drie maanden; hover erover om de verandering in woorden te lezen, en klik de "Trend" kop om daarop te sorteren. Het tweede commando print de tabel (met een 3-maanden trend kolom) en bewaart een afbeelding van het venster zonder een display nodig te hebben. De eerste start downloadt de volledige historie van alle instrumenten (ongeveer 15 seconden).
+De eerste opent de app op de startpagina (check 56); druk op "AEX" en de tabel verschijnt direct met wat er ook is opgeslagen (leeg bij een eerste run: zie check 31), een voortgangsbalk voert de update uit, en daarna toont de tabel ▲ / ▼ veranderingen, met "Data as of <date>" eronder. Klik een kolomkop om te sorteren; lege cellen blijven onderaan. Zet het netwerk uit en start opnieuw: de opgeslagen rijen blijven zichtbaar en een banner zegt "Data source unavailable". Elke rij heeft een kleine trendlijn van de laatste drie maanden; hover erover om de verandering in woorden te lezen, en klik de "Trend" kop om daarop te sorteren. Het tweede commando print de tabel (met een 3-maanden trend kolom) en bewaart een afbeelding van het venster zonder een display nodig te hebben. De eerste start downloadt de volledige historie van alle instrumenten (ongeveer 15 seconden).
 
 ## 14b. Weekenden, feestdagen en correcties
 
@@ -310,7 +310,7 @@ In de app, Ctrl-klik (of Shift-klik) twee of drie rijen, en druk dan "Compare se
 .venv/bin/python scripts/examples/watchlist_choice_demo.py
 ```
 
-In de app druk "Edit watchlist...", vink een paar instrumenten uit (of "Select none" en vink de gewenste aan) en druk OK: de tabel toont alleen die. Sluit en start de app opnieuw: dezelfde instrumenten staan er. Om opnieuw te beginnen, verwijder `settings.json` in de datafolder (zie check 7 voor waar hij staat). De demo werkt offline: hij toont aanvankelijk niets opgeslagen, drie instrumenten aangevinkt en opgeslagen, dezelfde drie hersteld door een verse `Settings`, en wat een beschadigd settings bestand doet (alles wordt opnieuw getoond en het bestand wordt bewaard als `settings.json.corrupt`).
+In de app druk "Edit shortlist...", vink een paar instrumenten uit (of "Select none" en vink de gewenste aan) en druk OK: de tabel toont alleen die. De knop staat bij "My shortlist"; zolang de shortlist leeg is heet hij "Choose stocks...". Sluit en start de app opnieuw: dezelfde instrumenten staan er. Om opnieuw te beginnen, verwijder `settings.json` in de datafolder (zie check 7 voor waar hij staat). De demo werkt offline: hij toont aanvankelijk niets opgeslagen, drie instrumenten aangevinkt en opgeslagen, dezelfde drie hersteld door een verse `Settings`, en wat een beschadigd settings bestand doet (alles wordt opnieuw getoond en het bestand wordt bewaard als `settings.json.corrupt`).
 
 ## 19. Software rendering
 
@@ -660,7 +660,7 @@ Offline, met verzonnen koersen. Het drukt de echte Tab-toets door het hoofdvenst
 
 In de echte app (`.venv/bin/python -m aexapp`):
 
-1. Druk herhaaldelijk op Tab in het hoofdvenster. Verwacht: de watchlist, dan "Compare selected" (zodra er rijen geselecteerd zijn), "Update now", "Edit watchlist...", "Export CSV...", dan de vakjes; Tab blijft niet in de tabel hangen (de pijltjestoetsen bewegen tussen cellen). Elke stop toont een markering en de watchlist toont een blauw kader.
+1. Druk op "AEX" of "My shortlist" en daarna herhaaldelijk op Tab. Verwacht: "Start page", de tabel, dan "Compare selected" (zodra er rijen geselecteerd zijn), "Update now", "Edit shortlist...", "Export CSV...", dan de vakjes; Tab blijft niet in de tabel hangen (de pijltjestoetsen bewegen tussen cellen). Elke stop toont een markering en de watchlist toont een blauw kader.
 2. Selecteer een rij, druk op Enter of dubbelklik om de grafiek te openen. Verwacht: het grafiekvenster opent met de focus op de grafiek (blauw kader); Tab gaat langs 1M, 3M, 6M, 1Y, 5Y, Max en daarna naar "SMA 20", "EMA 50" en de andere indicatorbedieningen van het paneel. Spatie op een bereikknop toont dat bereik.
 3. Sluit het grafiekvenster (Alt+F4, of de sluitknop van het venster). Verwacht: het hoofdvenster is weer actief en de focus staat op de bediening die de grafiek opende.
 4. Open "Compare selected" op dezelfde manier: de focus begint op "Relative strength vs AEX", dan de bereikknoppen.
@@ -818,6 +818,15 @@ python -m aexapp
 ```
 
 Het eerste toont waar de naam wordt gebruikt; het tweede opent een venster met de titel "AI-mij - Adorper Investerings Maatschappij". De opgeslagen prijzen en je watchlist zijn dezelfde als eerst, want de datamap is niet verplaatst. Op Windows geeft installeren over een oudere AexApp één regel in de lijst met geïnstalleerde programma's en geen snelkoppeling `AexApp` meer.
+
+## 56. De startpagina
+
+```bash
+python scripts/examples/start_page_demo.py
+python -m aexapp
+```
+
+Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met "AI-mij" en twee knoppen, en geen tabel. "AEX" toont de index en al zijn aandelen; "Start page" (of Esc) gaat terug. "My shortlist" toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de twee knoppen en Enter opent er een. "Update now" staat op elke pagina.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 
