@@ -7,7 +7,7 @@
 | [Architecture](architecture.md) | Understand the layers, the schema and the rules |
 | [Data verification](data-verification.md) | See how the instrument list and Yahoo prices were verified, and spot-check against Euronext |
 | [Building](building.md) | Build the packaged app (PyInstaller one-folder) locally or on GitHub's Windows runner |
-| [Installation how-to](installation-how-to.md) | Check the target PC's specs for task 1 (architecture, RAM, Windows build) |
+| [Installation how-to](installation-how-to.md) | Check the target PC's specs for task 1 (architecture, RAM, Windows build) and install the app from GitHub step by step |
 | [scripts/examples/](../../scripts/examples/README.md) | Runnable examples, one per feature (most work offline; each says if it needs the internet) |
 
 Background and decisions: [AEX-design-decisions.md](../../AEX-design-decisions.md). Contributor rules: [AGENTS.md](../../AGENTS.md).

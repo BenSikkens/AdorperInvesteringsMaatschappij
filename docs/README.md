@@ -15,7 +15,7 @@ Documentation is available in **English** and **Dutch**.
 | [Trying it out](en/trying-it-out.md) / [Uitproberen](nl/trying-it-out.md) | Test what is built by hand, step by step |
 | [Architecture](en/architecture.md) / [Architectuur](nl/architecture.md) | Understand the layers, the schema and the rules |
 | [Building](en/building.md) / [Bouwen](nl/building.md) | Package and install the app |
-| [Installation how-to](en/installation-how-to.md) / [Installatiehandleiding](nl/installation-how-to.md) | Check the target PC's specs for task 1 |
+| [Installation how-to](en/installation-how-to.md) / [Installatiehandleiding](nl/installation-how-to.md) | Check the target PC's specs for task 1 and install the app from GitHub |
 | [Data verification](en/data-verification.md) / [Dataverificatie](nl/data-verification.md) | Spot-check stored prices against the exchange |
 | [scripts/examples/](../scripts/examples/README.md) | Runnable examples, one per feature (most work offline) |
 

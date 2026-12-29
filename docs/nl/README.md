@@ -7,7 +7,7 @@
 | [Architectuur](architecture.md) | Begrijp de lagen, het schema en de regels |
 | [Dataverificatie](data-verification.md) | Zie hoe de instrumentenlijst en Yahoo-prijzen zijn geverifieerd, en steek tegen Euronext na |
 | [Bouwen](building.md) | Bouw de verpakte app (PyInstaller one-folder) lokaal of op GitHub's Windows runner |
-| [Installatiehandleiding](installation-how-to.md) | Controleer de specs van de doel-PC voor taak 1 (architectuur, RAM, Windows-build) |
+| [Installatiehandleiding](installation-how-to.md) | Controleer de specs van de doel-PC voor taak 1 (architectuur, RAM, Windows-build) en installeer de app stap voor stap vanaf GitHub |
 | [scripts/examples/](../../scripts/examples/README.md) | Uitvoerbare voorbeelden, één per functie (de meeste werken offline; elk meldt of het internet nodig heeft) |
 
 Achtergrond en beslissingen: [AEX-design-decisions.md](../../AEX-design-decisions.md). Contributieregels: [AGENTS.md](../../AGENTS.md).

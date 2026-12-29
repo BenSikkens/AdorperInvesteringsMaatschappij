@@ -1,8 +1,10 @@
-# Install and run the target PC check
+# Install the app and check the target PC
 
 This guide explains how to find out whether the legacy Windows 10 PC can run
-the AEX app. It closes task 1 ("Confirm the target PC", in
-`backlog/tasks/`, which is local only).
+the AEX app, and then how to install the app on it when all you have is the
+GitHub repository. The first part closes task 1 ("Confirm the target PC", in
+`backlog/tasks/`, which is local only); the rest covers the installer and what to
+report back (tasks 24, 25 and 32).
 
 ## What you need
 
@@ -68,6 +70,44 @@ If the verdict says PyQt5, that decision is now made. If it says PySide6, the
 next step is a hello-world PySide6 window on this PC to confirm Qt 6 works with
 the installed graphics drivers.
 
+## Get the installer from GitHub
+
+The installer is built by GitHub (the `build` workflow, see [Building](building.md)), so with only the GitHub repository you download it from there. Do this on any PC with a browser; the file is about as large as the program (several hundred MB zipped).
+
+1. Open the repository on GitHub, then the **Actions** tab, then the workflow **build**.
+2. Open the latest run on `main` with a green tick. If the latest run is red, or there is none, press **Run workflow** (branch `main`) and wait about 10 minutes. If it fails, open the run and keep the log of the failing step.
+3. Scroll to **Artifacts** at the bottom and download **AexApp-Setup**. GitHub asks you to sign in to download artifacts, and an artifact expires after 90 days by default, so run the workflow again if it is old.
+4. Unzip it. Inside is `AexApp-Setup-<version>.exe`. Copy it to the target PC.
+
+If the installer is blocked, download the artifact **AexApp-windows** instead: the plain program folder. Unzip it anywhere and start `AexApp.exe`, with no install. That also tells you whether the app runs at all, apart from the installer.
+
+## Install the app
+
+1. Double-click the setup file. Windows may show a blue **SmartScreen** warning because the installer is not signed. Click **More info**, then **Run anyway**. If an antivirus program quarantines the file, write down which one and what it says (task 25).
+2. No administrator password is needed. The app goes to `%LOCALAPPDATA%\Programs\AexApp`, with a Start menu entry **AexApp** and an optional desktop shortcut (unticked).
+3. Leave "Start AexApp" ticked on the last page, or start it from the Start menu.
+
+## First start
+
+- The installer from GitHub has no pre-filled database (the data is for personal use only, see [Building](building.md)), so a welcome screen offers to download the whole history of every instrument. The PC needs internet for this, and it takes a while. Press "Download history" and let the progress bar finish.
+- After that the app works offline on the stored data and catches up on the missing days at every start.
+- Your data is in `%APPDATA%\AexApp`: `prices.db`, `settings.json` and `aexapp.log`. Paste that path into the address bar of Explorer to open it. The installer never touches this folder.
+
+## What to check and report
+
+1. The watchlist opens and fills with prices.
+2. Double-click a stock: a chart window opens with candles and volume.
+3. Press "Advanced" and tick a few indicators: they draw and the window stays responsive.
+4. Close the app and open it again: the choices are still there.
+5. Upgrade: when a newer installer exists, run it over the old one. The stored history is still there.
+6. Uninstall from Settings, Apps, **AexApp**. At the end it asks "Also remove your stored prices, settings and log?" with **No** as the default. Answer No and check that `%APPDATA%\AexApp` is still there.
+
+Report back (this closes tasks 1, 24, 25 and 32):
+
+- The four values from the PC check.
+- Whether a SmartScreen or antivirus warning appeared, and from which product.
+- Whether steps 1 to 4 worked, with any error text or a screenshot.
+
 ## Troubleshooting
 
 **"Execution of scripts is disabled"**
@@ -82,3 +122,12 @@ the installed graphics drivers.
 
   Look for "System Type" (architecture) and "OS Name" (version). Write those
   two values down; RAM is listed under "Total Physical Memory".
+
+**The charts are blank or garbled**
+: Tick "Software rendering (for old graphics drivers)" in the main window and restart the app.
+
+**The app does not start**
+: Start `AexApp.exe` from `%LOCALAPPDATA%\Programs\AexApp`, then read the last lines of `%APPDATA%\AexApp\aexapp.log`. Report them with the Windows build number from the PC check.
+
+**The first download stops or fails**
+: Check the internet connection and press "Update now" in the main window to continue. Yahoo may limit requests; wait a few minutes and try again. The app keeps working on what is stored.
