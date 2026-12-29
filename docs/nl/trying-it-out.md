@@ -837,6 +837,15 @@ python -m aexapp
 
 Het eerste vinkt indicatoren aan op verzonnen koersen en toont wat een open en een nieuwe grafiek laten zien. In de app: druk op "Indicator settings..." op de startpagina, vink "SMA" en "RSI" aan en sluit met Esc; open de grafiek van een aandeel en beide staan erin. Druk bij een open grafiek op zijn knop "Indicator settings..." en vink "MACD" aan: het paneel verschijnt meteen. Vink "RSI" uit in de grafiek zelf: het scherm volgt. Sluit en start de app opnieuw: de keuze is dezelfde.
 
+## 58. Een volle grafiek
+
+```bash
+python scripts/examples/crowded_chart_demo.py
+python -m aexapp
+```
+
+Het eerste zet alle zes panelen aan in een venster van 1000 bij 640 en toont de hoogtes bovenaan en onderaan de schuifbalk, en in een hoog venster. In de app: open een grafiek en vink op "Indicator settings..." elk paneel aan. De koersgrafiek blijft groot; een schuifbalk naast de grafiek toont de andere panelen, net als de pijltjes omhoog en omlaag als de grafiek het blauwe kader heeft. Het muiswiel boven de grafiek zoomt nog steeds. Maak het venster hoger: de schuifbalk verdwijnt als alles past.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

@@ -157,7 +157,8 @@ class ChartPanelsWindow(QMainWindow):
             QShortcut(QKeySequence("Ctrl+2"), self, self._focus_chart),
             QShortcut(QKeySequence("Ctrl+3"), self, self._focus_indicators),
         ]
-        set_tab_order([chart.focus_target, *chart.range_buttons.values(),
+        set_tab_order([chart.focus_target, getattr(chart, "panel_scroll", None),
+                       *chart.range_buttons.values(),
                        *chart.control_chain()])
         for dock in self.docks:
             dock.show()                 # so that saving the arrangement records them as shown

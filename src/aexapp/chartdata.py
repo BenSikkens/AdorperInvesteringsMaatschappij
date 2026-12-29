@@ -63,6 +63,7 @@ CHART_KEYS: tuple[tuple[str, str], ...] = (
     ("+ / -", "zoom in or out"),
     ("Home / End", "jump to the oldest or the newest day"),
     ("Shift + Left / Right", "select the previous or the next day; its figures are read out"),
+    ("Up / Down arrow", "scroll the panels below the chart, when they do not all fit"),
     ("F1", "show this list of keys"),
 )
 

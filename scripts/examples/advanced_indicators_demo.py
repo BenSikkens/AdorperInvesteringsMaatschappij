@@ -101,15 +101,21 @@ def main(folder: Path | None) -> int:
         if folder is not None:
             window.grab().save(str(folder / "folded.png"))
         window.close()
+        window.deleteLater()      # gone before Python shuts down
+        QApplication.processEvents()
 
         second = open_chart(path)
         print(f"4. Next chart (same settings file): button '{second.advanced_button.text()}'")
         second.advanced_button.click()
         second.close()
+        second.deleteLater()      # gone before Python shuts down
+        QApplication.processEvents()
         third = open_chart(path)
         print(f"   after leaving it open: button '{third.advanced_button.text()}', "
               f"controls in view: {visible(third)}")
         third.close()
+        third.deleteLater()      # gone before Python shuts down
+        QApplication.processEvents()
     return 0
 
 

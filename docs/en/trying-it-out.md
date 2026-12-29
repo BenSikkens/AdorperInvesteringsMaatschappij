@@ -837,6 +837,15 @@ python -m aexapp
 
 The first ticks indicators on made-up prices and prints what an open chart and a new one show. In the app: press "Indicator settings..." on the start page, tick "SMA" and "RSI" and close with Esc; open a stock's chart and both are there. With the chart open, press its "Indicator settings..." button and tick "MACD": the panel appears at once. Untick "RSI" in the chart itself: the screen follows. Close and start the app again: the choice is the same.
 
+## 58. A crowded chart
+
+```bash
+python scripts/examples/crowded_chart_demo.py
+python -m aexapp
+```
+
+The first switches on all six panels in a window of 1000 by 640 and prints the heights at the top and bottom of the scroll bar, and in a tall window. In the app: open a chart and tick every panel on "Indicator settings...". The price chart stays large; a scroll bar beside the chart shows the other panels, as do the Up and Down arrows when the chart has the blue frame. The mouse wheel over the chart still zooms. Make the window taller: the scroll bar goes when everything fits.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

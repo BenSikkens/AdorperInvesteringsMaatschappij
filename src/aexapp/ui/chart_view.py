@@ -36,12 +36,24 @@ class ChartView(pg.GraphicsLayoutWidget):
     view_action = Signal(str)
     #: Emitted with -1 or +1 when Shift+Left or Shift+Right selects another day.
     day_step = Signal(int)
+    #: Emitted with -1 or +1 when the up or down arrow asks for the panel above or below.
+    panel_step = Signal(int)
+    #: Emitted when the area changes size.
+    resized = Signal()
 
     def __init__(self, parent=None) -> None:
         """Make the view focusable and give it a focus frame."""
         super().__init__(parent)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setStyleSheet(FOCUS_STYLE)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        """Lay out as usual and then say that the size changed.
+
+        :param event: The resize.
+        """
+        super().resizeEvent(event)
+        self.resized.emit()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
         """Handle the chart keys; pass everything else on.
@@ -53,6 +65,10 @@ class ChartView(pg.GraphicsLayoutWidget):
             return
         if event.modifiers() & Qt.ShiftModifier and event.key() in (Qt.Key_Left, Qt.Key_Right):
             self.day_step.emit(-1 if event.key() == Qt.Key_Left else 1)
+            event.accept()
+            return
+        if event.key() in (Qt.Key_Up, Qt.Key_Down):
+            self.panel_step.emit(-1 if event.key() == Qt.Key_Up else 1)
             event.accept()
             return
         action = KEY_ACTIONS.get(Qt.Key(event.key()))
