@@ -266,7 +266,7 @@ The first lists every instrument with its number of rows and first and last day,
 .venv/bin/python scripts/examples/watchlist_demo.py watchlist.png
 ```
 
-The first opens the app: the table appears at once with whatever is stored (empty on a first run: see check 31), a progress bar runs the update, and afterwards the table shows ▲ / ▼ changes, with "Data as of <date>" underneath. Click a column header to sort; empty cells stay at the bottom. Switch off the network and start again: the stored rows stay visible and a banner says "Data source unavailable". Each row has a small trend line of the last three months; hover over it to read the change in words, and click the "Trend" header to sort by that change. The second command prints the table (with a 3-month trend column) and saves a picture of the window without needing a display. The first start downloads the full history of all instruments (about 15 seconds).
+The first opens the app on the start page (check 56); press "AEX" and the table appears at once with whatever is stored (empty on a first run: see check 31), a progress bar runs the update, and afterwards the table shows ▲ / ▼ changes, with "Data as of <date>" underneath. Click a column header to sort; empty cells stay at the bottom. Switch off the network and start again: the stored rows stay visible and a banner says "Data source unavailable". Each row has a small trend line of the last three months; hover over it to read the change in words, and click the "Trend" header to sort by that change. The second command prints the table (with a 3-month trend column) and saves a picture of the window without needing a display. The first start downloads the full history of all instruments (about 15 seconds).
 
 ## 14b. Weekends, holidays and corrections
 
@@ -310,7 +310,7 @@ In the app, Ctrl-click (or Shift-click) two or three rows, then press "Compare s
 .venv/bin/python scripts/examples/watchlist_choice_demo.py
 ```
 
-In the app press "Edit watchlist...", untick a few instruments (or "Select none" and tick the ones you want) and press OK: the table shows only those. Close and start the app again: the same instruments are there. To start over, delete `settings.json` in the data folder (see check 7 for where it is). The demo works offline: it shows nothing saved at first, three instruments ticked and saved, the same three restored by a fresh `Settings`, and what a damaged settings file does (everything is shown again and the file is kept as `settings.json.corrupt`).
+In the app press "Edit shortlist...", untick a few instruments (or "Select none" and tick the ones you want) and press OK: the table shows only those. The button is on "My shortlist"; while the shortlist is empty it is called "Choose stocks...". Close and start the app again: the same instruments are there. To start over, delete `settings.json` in the data folder (see check 7 for where it is). The demo works offline: it shows nothing saved at first, three instruments ticked and saved, the same three restored by a fresh `Settings`, and what a damaged settings file does (everything is shown again and the file is kept as `settings.json.corrupt`).
 
 ## 19. Software rendering
 
@@ -660,7 +660,7 @@ Offline, with made-up prices. It presses the real Tab key through the main windo
 
 In the real app (`.venv/bin/python -m aexapp`):
 
-1. Press Tab repeatedly in the main window. Expected: the watchlist, then "Compare selected" (once rows are selected), "Update now", "Edit watchlist...", "Export CSV...", then the check boxes; Tab does not get stuck in the table (the arrow keys move between cells). Every stop shows a mark, and the watchlist shows a blue frame.
+1. Press "AEX" or "My shortlist", then press Tab repeatedly. Expected: "Start page", the table, then "Compare selected" (once rows are selected), "Update now", "Edit shortlist...", "Export CSV...", then the check boxes; Tab does not get stuck in the table (the arrow keys move between cells). Every stop shows a mark, and the watchlist shows a blue frame.
 2. Select a row, press Enter or double-click it to open the chart. Expected: the chart window opens with the focus on the chart (blue frame); Tab goes through 1M, 3M, 6M, 1Y, 5Y, Max and then "SMA 20", "EMA 50" and the other indicator controls of the panel. Space on a range button shows that range.
 3. Close the chart window (Alt+F4, or the window's close button). Expected: the main window is active again and the focus is on the control that opened the chart.
 4. Open "Compare selected" the same way: the focus starts on "Relative strength vs AEX", then the range buttons.
@@ -818,6 +818,15 @@ python -m aexapp
 ```
 
 The first prints where the name is used; the second opens a window titled "AI-mij - Adorper Investerings Maatschappij". The stored prices and your watchlist are the same as before, because the data folder has not moved. On Windows, installing over an older AexApp leaves one entry in the list of installed programs and no `AexApp` shortcut.
+
+## 56. The start page
+
+```bash
+python scripts/examples/start_page_demo.py
+python -m aexapp
+```
+
+The first walks through the pages on made-up prices. In the app: it opens with "AI-mij" and two buttons, and no table. "AEX" shows the index and all its stocks; "Start page" (or Esc) goes back. "My shortlist" shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the two buttons and Enter opens one. "Update now" is on every page.
 
 ## Known behaviours to be aware of
 

@@ -77,13 +77,19 @@ def _build_window(repo: PriceRepository, settings: Settings):
     from aexapp.ui.indicator_guide import LanguageChoice
     from aexapp.ui.main_window import (
         ExportChoice,
+        IndexOverview,
         RenderingChoice,
         WatchlistChoice,
     )
+    from aexapp.watchlist import index_members
 
     instruments = load_instruments()
     repo.upsert_instruments(instruments)
     source = YahooDataSource()
+    indexes = [
+        IndexOverview(label, lambda symbols=symbols: build_watchlist(repo, symbols))
+        for label, symbols in index_members(instruments)
+    ]
     return ChartPanelsMainWindow(
         load_entries=lambda: build_watchlist(repo, settings.watchlist),
         update_task=lambda progress, cancel: refresh(
@@ -93,6 +99,7 @@ def _build_window(repo: PriceRepository, settings: Settings):
             export=lambda path, symbols: export_prices(repo, path, symbols)
         ),
         show_welcome=True,
+        indexes=indexes,
         stale_after_days=lambda: settings.stale_after_days,
         load_prices=lambda symbol: repo.get_prices([symbol]),
         watchlist_choice=WatchlistChoice(

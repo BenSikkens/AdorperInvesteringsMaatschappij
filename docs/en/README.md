@@ -16,7 +16,7 @@ Background and decisions: [AEX-design-decisions.md](../../AEX-design-decisions.m
 
 ## What exists today
 
-`python -m aexapp` opens the app: a watchlist with sparklines, candlestick and comparison charts with technical indicators, and a Windows installer can be built from it. The data layer behind it can also be used from Python:
+`python -m aexapp` opens the app on a start page that offers the AEX or your shortlist; behind it are price tables with sparklines, candlestick and comparison charts with technical indicators, and a Windows installer can be built from it. The data layer behind it can also be used from Python:
 
 - **Instrument list** (task 8): the AEX index and its stocks, read from a CSV file.
 - **Yahoo data source** (task 7): daily prices from Yahoo Finance, with typed errors.
@@ -35,6 +35,7 @@ Background and decisions: [AEX-design-decisions.md](../../AEX-design-decisions.m
 - **Pre-filled database** (task 26): `python -m aexapp.seed build` makes a starting database (about 14 MB, 26 instruments, full history); if it is packaged with the app, the first start copies it in when no database exists, so charts work at once and the normal refresh adds the newest days. It never replaces an existing database. Not in the GitHub build (Yahoo data is for personal use). See [building.md](building.md).
 - **Installer** (task 24): `packaging/installer.iss` builds `AI-mij-Setup-<version>.exe` with Inno Setup from the one-folder build (per user, Start menu shortcut, upgrade in place, uninstall keeps your data unless you say Yes). The `build` workflow on GitHub builds and tests it; it has not yet been run on Windows. See [building.md](building.md).
 - **Own name** (task 75): the app is called **AI-mij** (Adorper Investerings Maatschappij) in the window title, the welcome screen, error boxes, the installer and the Start menu. "AEX" still means the index.
+- **Start page** (task 76): the app opens on a page with its name and two choices, "AEX" (the index and all its stocks) and "My shortlist" (only the stocks you chose with "Edit shortlist..."). "Start page" or Esc goes back.
 - **Indicator explanations** (task 58): every indicator checkbox has a tooltip that says in plain words what the indicator shows, on hover and when reached with the Tab key (screen readers get it as the description), and an "Indicator guide..." button opens a short guide to all of them, with what the few hard words mean. See [architecture.md](architecture.md).
 - **Dutch indicator guide and tooltips** (task 70): the "Indicator guide..." window has a language box (English or Nederlands) that switches the whole guide at once, and the tooltips of the indicator controls on that chart switch with it, because they are the same texts. The choice is saved in the settings (`language`, English by default; a missing or unknown value means English) and used by the next chart. The rest of the interface stays English. See [architecture.md](architecture.md).
 - **Advanced indicators folded away** (task 62): the chart shows only the moving averages and an "Advanced" button; Bollinger Bands, RSI and MACD are behind it. Folding keeps the indicators on (the button names them, for example `Advanced (RSI on) ▸`), and whether the section is open is remembered with the other indicator choices.
@@ -71,4 +72,4 @@ Background and decisions: [AEX-design-decisions.md](../../AEX-design-decisions.m
 - **Candlestick chart** (task 16): double-click a row in the watchlist to open a chart window with candles and a volume panel, zoom and pan, and the date, open/high/low/close, change and volume of the bar under the mouse.
 - **Time range selection** (task 17): buttons 1M, 3M, 6M, 1Y, 5Y and Max above the chart jump to that period (counted back from the latest day); the 1Y button is selected on opening, and zooming by hand clears the selection.
 - **Compare stocks rebased to 100** (task 18): select rows in the watchlist (Ctrl-click or Shift-click) and press "Compare selected": one chart with the AEX and the chosen stocks as lines that all start at 100 on the same day, with a legend, end labels and the same range buttons.
-- **Choose what to watch** (task 15): "Edit watchlist..." opens a checklist of all instruments; the choice is saved in `settings.json` and restored on the next start.
+- **Choose what to watch** (task 15): "Edit shortlist..." opens a checklist of all instruments; the choice is saved in `settings.json` and restored on the next start.

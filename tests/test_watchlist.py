@@ -380,7 +380,7 @@ def test_empty_watchlist_explains_itself(qapp, monkeypatch):
     tick(monkeypatch, set())
     window.edit_watchlist()
     assert window.proxy.rowCount() == 0
-    assert "watchlist is empty" in window.as_of_label.text()
+    assert "shortlist is empty" in window.as_of_label.text()
 
 
 def test_edit_button_hidden_without_a_choice_store(qapp):

@@ -1,8 +1,8 @@
-"""Main window: the watchlist table with a data-freshness banner."""
+"""Main window: the start page and the price overviews, with a data-freshness banner."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QPushButton,
+    QStackedWidget,
     QTableView,
     QVBoxLayout,
     QWidget,
@@ -32,6 +33,7 @@ from aexapp.ui.compare_window import CompareWindow
 from aexapp.ui.export_dialog import ExportDialog
 from aexapp.ui.focus_order import focus_frame_style, restore_focus, set_tab_order
 from aexapp.ui.indicator_guide import LanguageChoice
+from aexapp.ui.start_page import SHORTLIST_LABEL, StartPage
 from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
 from aexapp.ui.watchlist_dialog import WatchlistDialog
@@ -45,6 +47,21 @@ from aexapp.ui.watchlist_model import (
 )
 from aexapp.ui.welcome_dialog import WelcomeDialog
 from aexapp.watchlist import WatchlistEntry
+
+#: The overview of the investor's own stocks (an index overview is its position, an ``int``).
+SHORTLIST = "shortlist"
+
+
+@dataclass(frozen=True)
+class IndexOverview:
+    """An index the start page offers.
+
+    :param label: What the choice is called, such as ``"AEX"``.
+    :param load: Returns the rows of the index and all its constituents.
+    """
+
+    label: str
+    load: Callable[[], list[WatchlistEntry]]
 
 
 @dataclass(frozen=True)
@@ -86,12 +103,13 @@ class ExportChoice:
 
 
 class MainWindow(QWidget):
-    """Watchlist table, banner and "data as of" line.
+    """Start page, price table, banner and "data as of" line.
 
     The window knows nothing about the database or the data provider: it is
     given callables that load entries and run the update.
 
-    :param load_entries: Returns the rows to show.
+    :param load_entries: Returns the rows of the shortlist (without a start page: the rows
+        to show).
     :param update_task: The update work for the progress dialog, which returns a
         :class:`~aexapp.refresh.RefreshResult`. ``None`` disables updating.
     :param load_prices: Returns the stored prices of one symbol; a double-click on a
@@ -111,6 +129,8 @@ class MainWindow(QWidget):
     :param parent: Optional Qt parent.
     :param language_choice: Keeps the language of the indicator guide and the chart tooltips;
         ``None`` uses English.
+    :param indexes: The indexes to choose from on the start page. Without any there is no
+        start page and the window shows the shortlist table at once.
     """
 
     def __init__(
@@ -127,6 +147,7 @@ class MainWindow(QWidget):
         today: Callable[[], date] = date.today,
         parent: QWidget | None = None,
         language_choice: LanguageChoice | None = None,
+        indexes: Sequence[IndexOverview] = (),
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
         super().__init__(parent)
@@ -146,6 +167,9 @@ class MainWindow(QWidget):
         self._latest: date | None = None
         self._dialog: UpdateProgressDialog | None = None
         self._running = False
+        self._indexes = list(indexes)
+        #: What is shown: ``None`` the start page, :data:`SHORTLIST` or an index position.
+        self.view: int | str | None = None if self._indexes else SHORTLIST
         #: Open chart windows (kept so they are not garbage-collected).
         self.charts: list[ChartWindow | CompareWindow] = []
         #: Links the time axes of the open chart windows (on by default).
@@ -186,9 +210,38 @@ class MainWindow(QWidget):
             self._enter_shortcuts.append(shortcut)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
 
+        self.start_page = StartPage([index.label for index in self._indexes])
+        self.start_page.index_chosen.connect(self.show_index)
+        self.start_page.shortlist_chosen.connect(self.show_shortlist)
+        self.back_button = QPushButton("\u25c2 Start page")
+        self.back_button.setToolTip("Back to the start page (Esc).")
+        self.back_button.clicked.connect(self.show_start_page)
+        self.heading = QLabel()
+        self.heading.setStyleSheet("font-size: 14pt; font-weight: bold;")
+        for keys in (QKeySequence(Qt.Key_Escape), QKeySequence(QKeySequence.Back)):
+            QShortcut(keys, self).activated.connect(self.show_start_page)
+        # Shown instead of the table while the shortlist has no stocks.
+        self.empty_shortlist = QWidget()
+        empty_note = QLabel("You have not chosen any stocks for your shortlist yet.")
+        empty_note.setAlignment(Qt.AlignHCenter)
+        self.choose_button = QPushButton("Choose stocks...")
+        self.choose_button.clicked.connect(self.edit_watchlist)
+        empty_layout = QVBoxLayout(self.empty_shortlist)
+        empty_layout.addStretch(1)
+        empty_layout.addWidget(empty_note)
+        empty_layout.addWidget(self.choose_button, 0, Qt.AlignHCenter)
+        empty_layout.addStretch(1)
+        self.pages = QStackedWidget()
+        for page in (self.start_page, self.table, self.empty_shortlist):
+            self.pages.addWidget(page)
+
         layout = QVBoxLayout(self)
         layout.addWidget(self.banner)
-        layout.addWidget(self.table)
+        top = QHBoxLayout()
+        top.addWidget(self.back_button)
+        top.addWidget(self.heading, 1)
+        layout.addLayout(top)
+        layout.addWidget(self.pages)
         bottom = QHBoxLayout()
         bottom.addWidget(self.as_of_label, 1)
         self.compare_button = QPushButton("Compare selected")
@@ -207,7 +260,7 @@ class MainWindow(QWidget):
         self.update_button.setVisible(update_task is not None)
         self.update_button.clicked.connect(self.run_update)
         bottom.addWidget(self.update_button)
-        self.edit_button = QPushButton("Edit watchlist...")
+        self.edit_button = QPushButton("Edit shortlist...")
         self.edit_button.clicked.connect(self.edit_watchlist)
         self.edit_button.setVisible(watchlist_choice is not None)
         bottom.addWidget(self.edit_button)
@@ -249,19 +302,95 @@ class MainWindow(QWidget):
         for widget in (self.rendering_box, self.rendering_note):
             widget.setVisible(rendering_choice is not None)
         self.table.selectionModel().selectionChanged.connect(self._update_compare_button)
+        start = [*self.start_page.buttons, self.back_button] if self._indexes else []
         set_tab_order([
-            self.table, self.compare_button, self.update_button, self.edit_button,
+            *start, self.table, self.choose_button, self.compare_button, self.update_button,
+            self.edit_button,
             self.export_button, self.link_box, self.rendering_box,
         ])
+        self._show_view()
+
+    def show_start_page(self) -> None:
+        """Go back to the start page (does nothing without one)."""
+        if self._indexes and self.view is not None:
+            self._go(None)
+
+    def show_index(self, position: int) -> None:
+        """Show an index with all its constituents.
+
+        :param position: Which of the ``indexes`` the window was given.
+        """
+        self._go(position)
+
+    def show_shortlist(self) -> None:
+        """Show the stocks on the investor's shortlist."""
+        self._go(SHORTLIST)
+
+    def _go(self, view: int | str | None) -> None:
+        """Switch to another page and move the keyboard focus onto it.
+
+        :param view: The page, as in :attr:`view`.
+        """
+        self.view = view
+        self.export_note.hide()
+        self.table.clearSelection()
+        self.reload()
+        self._update_compare_button()
+        if view is None:
+            target = self.start_page.buttons[0]
+        elif self.pages.currentWidget() is self.empty_shortlist:
+            target = self.choose_button
+        else:
+            target = self.table
+        target.setFocus(Qt.OtherFocusReason)
+
+    def _shortlist_is_empty(self) -> bool:
+        """Whether the shortlist page has to ask for stocks (only with a start page)."""
+        return (bool(self._indexes) and self.view == SHORTLIST
+                and self._choice is not None and not self._choice.current())
+
+    def _show_view(self) -> None:
+        """Show the page of the current view and only the controls that belong to it."""
+        on_start = self.view is None
+        empty = self._shortlist_is_empty()
+        if on_start:
+            page = self.start_page
+        else:
+            page = self.empty_shortlist if empty else self.table
+        self.pages.setCurrentWidget(page)
+        self.back_button.setVisible(bool(self._indexes) and not on_start)
+        self.heading.setVisible(bool(self._indexes) and not on_start)
+        if isinstance(self.view, int):
+            self.heading.setText(self._indexes[self.view].label)
+        else:
+            self.heading.setText(SHORTLIST_LABEL)
+        table = not on_start and not empty
+        self.compare_button.setVisible(table)
+        self.export_button.setVisible(table and self._export is not None)
+        self.link_box.setVisible(not on_start)
+        # An index shows all its stocks, so there is nothing to edit there.
+        self.edit_button.setVisible(
+            self._choice is not None
+            and (not self._indexes or (self.view == SHORTLIST and not empty)))
 
     def reload(self) -> None:
         """Re-read the stored data and show it."""
-        entries = self._load_entries()
+        self._show_view()
+        if self._shortlist_is_empty():
+            entries = []
+        elif isinstance(self.view, int) or (self.view is None and self._indexes):
+            # The start page has no table; its "data as of" line is about the first index.
+            entries = self._indexes[self.view or 0].load()
+        else:
+            entries = self._load_entries()
         self.model.set_entries(entries)
         self._latest = max((e.as_of for e in entries if e.as_of), default=None)
+        if self._shortlist_is_empty():
+            self.as_of_label.setText("")
+            return
         if not entries and self._choice is not None and self._choice.current() == []:
             self.as_of_label.setText(
-                'Your watchlist is empty. Press "Edit watchlist..." to add instruments.'
+                'Your shortlist is empty. Press "Edit shortlist..." to add stocks.'
             )
             return
         if not entries or all(e.as_of is None for e in entries):
@@ -275,8 +404,8 @@ class MainWindow(QWidget):
         self.as_of_label.setText(f"Data as of {latest.isoformat()} (end-of-day closes)")
 
     def has_no_data(self) -> bool:
-        """Whether the watchlist has rows but none of them has stored prices (a first start)."""
-        entries = self.model.entries()
+        """Whether there are instruments but none has stored prices (a first start)."""
+        entries = self._indexes[0].load() if self._indexes else self.model.entries()
         return bool(entries) and all(e.as_of is None for e in entries)
 
     def start(self) -> None:
@@ -351,14 +480,17 @@ class MainWindow(QWidget):
         """Let the user tick the instruments to watch, save the choice and reload."""
         if self._choice is None:
             return
-        dialog = WatchlistDialog(self._choice.choices(), self._choice.current(), self)
+        current = self._choice.current()
+        if current is None and self._indexes:
+            current = []  # nothing chosen yet, so nothing is ticked
+        dialog = WatchlistDialog(self._choice.choices(), current, self)
         if dialog.exec() != WatchlistDialog.Accepted:
             return
         saved = self._choice.save(dialog.selected_symbols())
         if not saved:
             self.banner.setStyleSheet("background:#fff4ce; color:#5c4400;")
             self.banner.setText(
-                "Your watchlist could not be saved; it will be forgotten when you close "
+                "Your shortlist could not be saved; it will be forgotten when you close "
                 "the app. Details are in the log file."
             )
             self.banner.show()

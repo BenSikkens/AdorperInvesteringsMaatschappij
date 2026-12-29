@@ -95,7 +95,7 @@ If the installer is blocked, download the artifact **AI-mij-windows** instead: t
 
 ## What to check and report
 
-1. The watchlist opens and fills with prices.
+1. The start page opens. Press **AEX**: the table fills with prices.
 2. Double-click a stock: a chart window opens with candles and volume.
 3. Press "Advanced" and tick a few indicators: they draw and the window stays responsive.
 4. Close the app and open it again: the choices are still there.

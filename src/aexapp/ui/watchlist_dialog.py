@@ -34,7 +34,7 @@ class WatchlistDialog(QDialog):
     ) -> None:
         """Build the checklist."""
         super().__init__(parent)
-        self.setWindowTitle("Edit watchlist")
+        self.setWindowTitle("Edit shortlist")
         self.resize(360, 560)
         self.list = QListWidget()
         for symbol, name in choices:
@@ -58,7 +58,7 @@ class WatchlistDialog(QDialog):
         row.addWidget(none_button)
         row.addStretch(1)
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel("Tick the instruments to show in the watchlist."))
+        layout.addWidget(QLabel("Tick the stocks for your shortlist."))
         layout.addLayout(row)
         layout.addWidget(self.list)
         layout.addWidget(buttons)

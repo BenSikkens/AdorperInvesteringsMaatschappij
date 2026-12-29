@@ -360,6 +360,8 @@ def _shoot_here(out: Path, name: str) -> int:
                 day += timedelta(days=1)
             repo.upsert_prices(rows)
         window.reload()
+        if hasattr(window, "show_index"):
+            window.show_index(0)  # past the start page, to the price table
         window.resize(1300, 640)
         window.show()
         qt.processEvents()

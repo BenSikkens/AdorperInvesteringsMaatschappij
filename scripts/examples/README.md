@@ -23,6 +23,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [patterns_demo.py](patterns_demo.py) | The candlestick pattern marks: one of each pattern put into a made-up price (hammer, bullish engulfing, doji, hanging man, shooting star, bearish engulfing) and found from the stored bars alone, the marks drawn after ticking "Candlestick patterns", the hover text of each and of a plain day, the hammer checked by hand against the rule, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 53 |
 | [levels_demo.py](levels_demo.py) | Price levels: the support and resistance, pivot point and Fibonacci lines with their labels, the pivot points and Fibonacci levels checked by hand, a swing chosen by days, each kind switched off alone, the sentence for a screen reader, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 51 |
 | [branding_demo.py](branding_demo.py) | 75 | Where the name AI-mij appears: window title, welcome screen, installer; an optional picture of the welcome screen |
+| [start_page_demo.py](start_page_demo.py) | 76 | From the start page to the AEX, back, and to the shortlist (empty, then chosen), on made-up prices; optional pictures of three pages |
 | [gaps_demo.py](gaps_demo.py) | The opening gap marks: gaps found from the stored bars alone, the boxes drawn after ticking "Opening gaps", the hover text of a gap up, a gap down and a day without a gap, one size checked by hand, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 54 |
 | [sar_demo.py](sar_demo.py) | The Parabolic SAR dots: dots below the price in an uptrend and above it in a downtrend, the flip days with their hover text, one dot checked by hand, a higher acceleration factor putting the dots closer, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 44 |
 | [adx_demo.py](adx_demo.py) | The ADX panel: the legend with the latest values, the hover text of a sideways day (weak) and a day in a steady rise (strong), the first +DI checked by hand, the dashed line at 25, the first ADX arriving on day 2 × period − 1 and earlier with a shorter period, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 46 |
@@ -108,6 +109,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/compare_chart_demo.py
 .venv/bin/python scripts/examples/watchlist_choice_demo.py
 .venv/bin/python scripts/examples/branding_demo.py
+.venv/bin/python scripts/examples/start_page_demo.py
 .venv/bin/python scripts/build.py
 ```
 
