@@ -24,6 +24,9 @@ from PySide6.QtWidgets import (
 )
 
 from aexapp.chartdata import (
+    ADX_MAX_PERIOD,
+    ADX_MIN_PERIOD,
+    ADX_STRONG,
     ATR_MAX_PERIOD,
     ATR_MIN_PERIOD,
     CHART_KEYS,
@@ -36,6 +39,7 @@ from aexapp.chartdata import (
     SAR_MIN_STEP,
     VOLUME_MAX_PERIOD,
     VOLUME_MIN_PERIOD,
+    AdxSetting,
     AtrSetting,
     Bars,
     BollingerSetting,
@@ -46,12 +50,14 @@ from aexapp.chartdata import (
     RsiSetting,
     SarSetting,
     VolumeSetting,
+    adx_lines,
     atr_line,
     bar_crossovers,
     bar_divergences,
     bar_gaps,
     bollinger_lines,
     chart_summary,
+    describe_adx,
     describe_atr,
     describe_bollinger,
     describe_macd,
@@ -62,6 +68,7 @@ from aexapp.chartdata import (
     keep_in_view,
     keyboard_view,
     latest_atr,
+    latest_values,
     macd_lines,
     overlay_lines,
     rsi_line,
@@ -94,6 +101,10 @@ EMA_COLOUR = "#E69F00"
 RSI_COLOUR = "#7b3294"
 #: ATR line colour (brown, distinct from the RSI and the averages).
 ATR_COLOUR = "#8c510a"
+#: ADX panel: a thick dark line for the ADX, green for +DI, orange for -DI (dashed).
+ADX_COLOUR = "#111111"
+PLUS_DI_COLOUR = "#007A5A"
+MINUS_DI_COLOUR = "#C04000"
 #: Bollinger Bands: bluish green; thin dotted outer lines, solid middle, light shaded area.
 BAND_COLOUR = "#009E73"
 #: Colour of the volume average line, and of the bars of volume spikes (colour-blind safe).
@@ -252,6 +263,9 @@ class ChartWindow(QWidget):
         #: The ATR panel choice (off until the user turns it on).
         self.atr = AtrSetting()
         self._atr_values: np.ndarray | None = None
+        #: The ADX panel choice (off until the user turns it on).
+        self.adx = AdxSetting()
+        self._adx_lines: dict[str, np.ndarray] = {}
         #: Whether Golden and Death Crosses are marked on the price chart.
         self.crossovers = False
         self._crossover_marks: dict[int, object] = {}
@@ -272,7 +286,7 @@ class ChartWindow(QWidget):
         self.volume = VolumeSetting()
         self._volume_average = np.array([], dtype=float)
         self._volume_items: list[object] = []
-        #: Whether the "Advanced" controls (Bollinger Bands, RSI, MACD, ATR) are expanded.
+        #: Whether the "Advanced" controls (Bollinger Bands, RSI, MACD, ATR, ADX) are expanded.
         self.advanced_open = False
         self._macd_lines: dict[str, np.ndarray] = {}
         self._bar_index = 0
@@ -294,7 +308,7 @@ class ChartWindow(QWidget):
         self.advanced_button = QPushButton()
         self.advanced_button.setCheckable(True)
         self.advanced_button.setToolTip(
-            "Show or hide the more advanced indicators: Bollinger Bands, RSI, MACD and ATR. "
+            "Show or hide the more advanced indicators: Bollinger Bands, RSI, MACD, ATR and ADX. "
             "Ones that are switched on keep working while hidden."
         )
         self.advanced_button.toggled.connect(self.set_advanced_open)
@@ -353,6 +367,13 @@ class ChartWindow(QWidget):
             on, self.macd.fast, self.macd.slow, self.macd.signal)))
         self.macd_button = QPushButton("MACD...")
         self.macd_button.clicked.connect(self.edit_macd)
+        self.adx_check = QCheckBox()
+        self.adx_check.toggled.connect(lambda on: self.set_adx(AdxSetting(on, self.adx.period)))
+        self.adx_period = QSpinBox()
+        self.adx_period.setRange(ADX_MIN_PERIOD, ADX_MAX_PERIOD)
+        self.adx_period.setAccessibleName("ADX period in days")
+        self.adx_period.valueChanged.connect(
+            lambda value: self.set_adx(AdxSetting(self.adx.on, value)))
         self.atr_check = QCheckBox()
         self.atr_check.toggled.connect(lambda on: self.set_atr(AtrSetting(on, self.atr.period)))
         self.atr_period = QSpinBox()
@@ -380,12 +401,14 @@ class ChartWindow(QWidget):
         panels.addWidget(_group(self.rsi_check, self.rsi_period))
         panels.addWidget(_group(self.macd_check, self.macd_button))
         panels.addWidget(_group(self.atr_check, self.atr_period))
+        panels.addWidget(_group(self.adx_check, self.adx_period))
         self._explain_controls()
         self._sync_overlay_controls()
         self._sync_rsi_controls()
         self._sync_band_controls()
         self._sync_macd_controls()
         self._sync_atr_controls()
+        self._sync_adx_controls()
         self._sync_sar_controls()
         self._sync_divergence_controls()
         self._sync_volume_controls()
@@ -413,12 +436,13 @@ class ChartWindow(QWidget):
         if not len(self.bars):
             self.readout.setText(f"No data stored for {symbol}.")
             self.price_plot = self.volume_plot = self.rsi_plot = None
-            self.macd_plot = self.atr_plot = None
+            self.macd_plot = self.atr_plot = self.adx_plot = None
             for widget in (self.sma_check, self.ema_check, self.overlay_button,
                            self.rsi_check, self.rsi_period, self.band_check, self.cross_check,
                            self.gap_check, self.band_button, self.macd_check, self.macd_button,
                            self.volume_period, self.atr_check, self.atr_period,
-                           self.sar_check, self.sar_step, self.div_check, self.div_lookback):
+                           self.sar_check, self.sar_step, self.div_check, self.div_lookback,
+                           self.adx_check, self.adx_period):
                 widget.setEnabled(False)
             self._arrange_tab_order()
             return
@@ -443,16 +467,19 @@ class ChartWindow(QWidget):
                                           axisItems={"bottom": pg.DateAxisItem()})
         self.atr_plot = self.glw.addPlot(row=4, col=0,
                                          axisItems={"bottom": pg.DateAxisItem()})
+        self.adx_plot = self.glw.addPlot(row=5, col=0,
+                                         axisItems={"bottom": pg.DateAxisItem()})
         self.glw.ci.layout.setRowStretchFactor(0, 4)
         self.glw.ci.layout.setRowStretchFactor(1, 1)
         self.volume_plot.setXLink(self.price_plot)
         self.rsi_plot.setXLink(self.price_plot)
         self.macd_plot.setXLink(self.price_plot)
         self.atr_plot.setXLink(self.price_plot)
+        self.adx_plot.setXLink(self.price_plot)
         self.price_plot.hideAxis("bottom")
         self._arrange_panels()
         for plot in (self.price_plot, self.volume_plot, self.rsi_plot, self.macd_plot,
-                     self.atr_plot):
+                     self.atr_plot, self.adx_plot):
             plot.showGrid(x=True, y=True, alpha=0.2)
             plot.setMouseEnabled(x=True, y=False)  # pan/zoom in time; y follows the data
             plot.setClipToView(True)
@@ -479,6 +506,12 @@ class ChartWindow(QWidget):
         self.atr_plot.setLimits(yMin=0)
         self._atr_items: list[object] = []
         self.atr_legend = self.atr_plot.addLegend(offset=(10, 5), labelTextColor="#000000")
+        self.adx_plot.setLimits(yMin=0)
+        self.adx_plot.addItem(pg.InfiniteLine(
+            pos=ADX_STRONG, angle=0, movable=False,
+            pen=pg.mkPen("#888888", width=1, style=Qt.DashLine)), ignoreBounds=True)
+        self._adx_items: list[object] = []
+        self.adx_legend = self.adx_plot.addLegend(offset=(10, 5), labelTextColor="#000000")
 
         self.price_plot.addItem(CandlestickItem(self.bars))
         self.legend = self.price_plot.addLegend(offset=(10, 10), labelTextColor="#000000")
@@ -524,7 +557,7 @@ class ChartWindow(QWidget):
         self._tipped = [
             self.sma_check, self.ema_check, self.band_check, self.volume_period,
             self.cross_check, self.gap_check, self.sar_check, self.div_check, self.rsi_check,
-            self.macd_check, self.atr_check,
+            self.macd_check, self.atr_check, self.adx_check,
             *(getattr(self, name) for name in texts().control_tips),
         ]
         for widget in self._tipped:
@@ -539,7 +572,7 @@ class ChartWindow(QWidget):
             self.volume_period: "volume", self.cross_check: "crossover",
             self.gap_check: "gaps", self.sar_check: "sar", self.div_check: "divergence",
             self.rsi_check: "rsi",
-            self.macd_check: "macd", self.atr_check: "atr",
+            self.macd_check: "macd", self.atr_check: "atr", self.adx_check: "adx",
         }
         by_key = {item.key: item for item in words.explanations}
         for widget, key in tips.items():
@@ -594,7 +627,7 @@ class ChartWindow(QWidget):
             self.band_check, self.band_button, self.cross_check, self.gap_check, self.sar_check,
             self.sar_step, self.div_check, self.div_lookback,
             self.rsi_check, self.rsi_period, self.macd_check, self.macd_button,
-            self.atr_check, self.atr_period,
+            self.atr_check, self.atr_period, self.adx_check, self.adx_period,
         ]
 
     @property
@@ -664,7 +697,8 @@ class ChartWindow(QWidget):
         """Every indicator choice currently made in this window."""
         return IndicatorSettings(
             self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume,
-            self.crossovers, self.atr, self.sar, self.gaps, self.divergence)
+            self.crossovers, self.atr, self.sar, self.gaps, self.divergence,
+            self.adx)
 
     def _restore_indicators(self) -> None:
         """Apply the saved indicator choice without saving it again."""
@@ -682,6 +716,7 @@ class ChartWindow(QWidget):
             self.set_rsi(saved.rsi)
             self.set_macd(saved.macd)
             self.set_atr(saved.atr)
+            self.set_adx(saved.adx)
             self.set_sar(saved.sar)
             self.set_volume(saved.volume)
             self.set_crossovers(saved.crossovers)
@@ -811,13 +846,14 @@ class ChartWindow(QWidget):
         no stretch and no height, otherwise it would leave a blank strip.
         """
         panels = [(self.rsi_plot, 2, self.rsi.on), (self.macd_plot, 3, self.macd.on),
-                  (self.atr_plot, 4, self.atr.on)]
+                  (self.atr_plot, 4, self.atr.on), (self.adx_plot, 5, self.adx.on)]
         for plot, row, on in panels:
             plot.setVisible(on)
             self.glw.ci.layout.setRowStretchFactor(row, 2 if on else 0)
             plot.setMaximumHeight(16777215 if on else 0)
         shown = [plot for plot, _, on in panels if on] or [self.volume_plot]
-        for plot in (self.volume_plot, self.rsi_plot, self.macd_plot, self.atr_plot):
+        for plot in (self.volume_plot, self.rsi_plot, self.macd_plot, self.atr_plot,
+                     self.adx_plot):
             plot.showAxis("bottom", plot is shown[-1])
 
     def set_macd(self, setting: MacdSetting) -> None:
@@ -893,6 +929,52 @@ class ChartWindow(QWidget):
         self._fit_y()
         self.show_bar(self._bar_index)
 
+    def set_adx(self, setting: AdxSetting) -> None:
+        """Show or hide the ADX panel at the very bottom, and set its period.
+
+        The ADX, ``+DI`` and ``-DI`` are computed from the stored highs, lows and closes of the
+        whole history, so they are right at any zoom level. The panel shares the time axis of
+        the price chart; a dashed line at 25 separates a strong trend from a weak one, and the
+        legend names the latest values.
+
+        :param setting: Whether to show the panel and the ADX period.
+        """
+        self.adx = setting
+        self._sync_adx_controls()
+        if self.adx_plot is None:
+            return
+        self._persist()
+        for item in self._adx_items:
+            self.adx_plot.removeItem(item)
+        self._adx_items = []
+        self._adx_lines = adx_lines(self.bars, setting.period) if setting.on else {}
+        if self._adx_lines:
+            now = latest_values(self._adx_lines)
+            for key, colour, style, width, name in (
+                    ("adx", ADX_COLOUR, Qt.SolidLine, 3, setting.label),
+                    ("plus", PLUS_DI_COLOUR, Qt.DashLine, 1, "+DI"),
+                    ("minus", MINUS_DI_COLOUR, Qt.DotLine, 2, "-DI")):
+                text = name if now[key] is None else f"{name}: {now[key]:.1f}"
+                self._adx_items.append(self.adx_plot.plot(
+                    self.bars.x, self._adx_lines[key],
+                    pen=pg.mkPen(colour, width=width, style=style), connect="finite",
+                    name=text))
+        self.adx_plot.setLabel("left", setting.label)
+        self._arrange_panels()
+        self._fit_y()
+        self.show_bar(self._bar_index)
+
+    def _sync_adx_controls(self) -> None:
+        """Make the ADX checkbox and period box show :attr:`adx` without firing handlers."""
+        for widget in (self.adx_check, self.adx_period):
+            widget.blockSignals(True)
+        self.adx_check.setText(self.adx.label)
+        self.adx_check.setChecked(self.adx.on)
+        self.adx_period.setValue(self.adx.period)
+        for widget in (self.adx_check, self.adx_period):
+            widget.blockSignals(False)
+        self._sync_advanced_button()
+
     def _sync_atr_controls(self) -> None:
         """Make the ATR checkbox and period box show :attr:`atr` without firing handlers."""
         for widget in (self.atr_check, self.atr_period):
@@ -940,6 +1022,8 @@ class ChartWindow(QWidget):
             names.append("MACD")
         if self.atr.on:
             names.append("ATR")
+        if self.adx.on:
+            names.append("ADX")
         if self.crossovers:
             names.append("Crosses")
         if self.sar.on:
@@ -1276,6 +1360,7 @@ class ChartWindow(QWidget):
             + describe_rsi(self._rsi_values, self.rsi.label, i)
             + describe_macd(self._macd_lines, i)
             + describe_atr(self._atr_values, self.atr.label, i)
+            + describe_adx(self._adx_lines, self.adx.label, i)
             + describe_crossover(self._crossover_marks, i)
             + describe_gap(self._gap_marks, i)
             + describe_divergence(self._divergence_marks, i, self.rsi.label)
@@ -1296,7 +1381,7 @@ class ChartWindow(QWidget):
     def _on_mouse_moved(self, pos: QPointF) -> None:
         """Follow the mouse over either plot with a vertical line and the bar's figures."""
         for plot in (self.price_plot, self.volume_plot, self.rsi_plot, self.macd_plot,
-                     self.atr_plot):
+                     self.atr_plot, self.adx_plot):
             if plot.isVisible() and plot.sceneBoundingRect().contains(pos):
                 x = plot.vb.mapSceneToView(pos).x()
                 i = self.bars.nearest(x)
@@ -1351,6 +1436,11 @@ class ChartWindow(QWidget):
             shown = shown[~np.isnan(shown)]
             if len(shown):
                 self.atr_plot.setYRange(0, shown.max() * 1.1 or 1.0, padding=0)
+        if self._adx_lines:
+            shown = np.concatenate([self._adx_lines[k][mask] for k in ("adx", "plus", "minus")])
+            shown = shown[~np.isnan(shown)]
+            top_adx = max(ADX_STRONG, shown.max() if len(shown) else 0.0)
+            self.adx_plot.setYRange(0, top_adx * 1.1, padding=0)
         top = self.bars.volume[mask].max()
         if top > 0:
             self.volume_plot.setYRange(0, top * 1.05, padding=0)

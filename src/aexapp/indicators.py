@@ -28,6 +28,14 @@ Conventions, the same as in most charting programs:
 - **ATR**: Wilder's smoothing of the true range (the largest of high minus low and the
   distance from the previous close to the high and to the low); the first day's true range
   is high minus low, and the first ATR is the mean of the first ``period`` true ranges.
+- **ADX**: Wilder's directional movement system. A day's upward move is today's high minus
+  yesterday's high, its downward move yesterday's low minus today's low; the larger one counts
+  (if it is above zero), the other is zero. The true range and the two moves are smoothed
+  like Wilder's ATR (the first value is the sum of the first ``period`` days, then the previous
+  value minus a ``period``-th of itself plus the new day). ``+DI`` and ``-DI`` are the smoothed
+  moves as a percentage of the smoothed true range; ``DX`` is the difference of the two as a
+  percentage of their sum; the ADX is the mean of the first ``period`` DX values and then
+  Wilder's smoothing of the DX.
 """
 
 from __future__ import annotations
@@ -47,6 +55,7 @@ BOLLINGER_PERIOD = 20
 BOLLINGER_DEVIATIONS = 2.0
 MACD_FAST, MACD_SLOW, MACD_SIGNAL = 12, 26, 9
 ATR_PERIOD = 14
+ADX_PERIOD = 14
 SAR_STEP = 0.02
 SAR_MAX_STEP = 0.20
 VOLUME_PERIOD = 20
@@ -241,6 +250,91 @@ def atr(
             average = (average * (period - 1) + true_range) / period
         out[i] = average
     return out
+
+
+@dataclass(frozen=True)
+class Adx:
+    """The three ADX series, each as long as the input.
+
+    :param adx: The Average Directional Index, 0 to 100: how strong the trend is.
+    :param plus_di: ``+DI``: the strength of the upward moves, as a percentage.
+    :param minus_di: ``-DI``: the strength of the downward moves, as a percentage.
+    """
+
+    adx: Series
+    plus_di: Series
+    minus_di: Series
+
+
+def adx(
+    highs: Sequence[float | None],
+    lows: Sequence[float | None],
+    closes: Sequence[float | None],
+    period: int = ADX_PERIOD,
+) -> Adx:
+    """Average Directional Index with ``+DI`` and ``-DI``, by Wilder's method.
+
+    ``+DI`` and ``-DI`` start on day ``period`` (counting the first day as day 0); the ADX
+    needs ``period`` more days of DX, so it starts on day ``2 * period - 1``. A missing high,
+    low or close restarts the calculation after it.
+
+    :param highs: Highest prices, oldest first.
+    :param lows: Lowest prices, same length.
+    :param closes: Closing prices, same length.
+    :param period: Smoothing period (at least 1).
+    :returns: The three series; ``None`` where there is not enough data.
+    :raises ValueError: If ``period`` is below 1 or the three lists differ in length.
+    """
+    _check(period)
+    if not len(highs) == len(lows) == len(closes):
+        raise ValueError("highs, lows and closes must have the same length")
+    high, low, close = _clean(highs), _clean(lows), _clean(closes)
+    n = len(close)
+    adx_out: Series = [None] * n
+    plus_out: Series = [None] * n
+    minus_out: Series = [None] * n
+    previous = None  # (high, low, close) of the previous complete day
+    start: list[tuple[float, float, float]] = []  # (true range, +DM, -DM) until smoothed
+    smooth: list[float] | None = None
+    dx_values: list[float] = []
+    value = None
+    for i in range(n):
+        if high[i] is None or low[i] is None or close[i] is None:
+            previous, start, smooth, dx_values, value = None, [], None, [], None
+            continue
+        today = (high[i], low[i], close[i])
+        if previous is None:
+            previous = today
+            continue
+        prev_high, prev_low, prev_close = previous
+        previous = today
+        up, down = high[i] - prev_high, prev_low - low[i]
+        plus_dm = up if up > down and up > 0 else 0.0
+        minus_dm = down if down > up and down > 0 else 0.0
+        true_range = max(high[i] - low[i], abs(high[i] - prev_close), abs(low[i] - prev_close))
+        day = (true_range, plus_dm, minus_dm)
+        if smooth is None:
+            start.append(day)
+            if len(start) < period:
+                continue
+            smooth = [math.fsum(item[k] for item in start) for k in range(3)]
+        else:
+            smooth = [old - old / period + new for old, new in zip(smooth, day, strict=True)]
+        if smooth[0] > 0:
+            plus, minus = 100 * smooth[1] / smooth[0], 100 * smooth[2] / smooth[0]
+        else:
+            plus = minus = 0.0
+        plus_out[i], minus_out[i] = plus, minus
+        dx = 100 * abs(plus - minus) / (plus + minus) if plus + minus > 0 else 0.0
+        if value is None:
+            dx_values.append(dx)
+            if len(dx_values) < period:
+                continue
+            value = math.fsum(dx_values) / period
+        else:
+            value = (value * (period - 1) + dx) / period
+        adx_out[i] = value
+    return Adx(adx_out, plus_out, minus_out)
 
 
 def psar(

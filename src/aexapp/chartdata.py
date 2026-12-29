@@ -468,6 +468,82 @@ def latest_atr(values: np.ndarray | None) -> float | None:
     return float(valid[-1]) if len(valid) else None
 
 
+#: Shortest and longest ADX period the chart accepts.
+ADX_MIN_PERIOD = 2
+ADX_MAX_PERIOD = 100
+#: An ADX above this level is called a strong trend, at or below it a weak one.
+ADX_STRONG = 25.0
+
+
+@dataclass(frozen=True)
+class AdxSetting:
+    """Whether the ADX panel is shown, and its period.
+
+    :param on: Whether the panel is shown.
+    :param period: Look-back in trading days; kept within 2..100.
+    """
+
+    on: bool = False
+    period: int = indicators.ADX_PERIOD
+
+    def __post_init__(self) -> None:
+        """Keep the period in the accepted range, so a bad value can never reach the maths."""
+        object.__setattr__(
+            self, "period", min(ADX_MAX_PERIOD, max(ADX_MIN_PERIOD, int(self.period))))
+
+    @property
+    def label(self) -> str:
+        """Text of the checkbox and panel axis, for example ``"ADX 14"``."""
+        return f"ADX {self.period}"
+
+
+def adx_lines(bars: Bars, period: int) -> dict[str, np.ndarray]:
+    """Compute the ADX, ``+DI`` and ``-DI`` over the whole history from highs, lows, closes.
+
+    :param bars: The instrument's history.
+    :param period: ADX period in trading days.
+    :returns: Arrays ``"adx"``, ``"plus"`` and ``"minus"``, one value per bar between 0 and
+        100, ``nan`` where there is none yet; empty when there are no bars.
+    """
+    if not len(bars):
+        return {}
+    result = indicators.adx(bars.high.tolist(), bars.low.tolist(), bars.close.tolist(), period)
+    return {"adx": _to_array(result.adx), "plus": _to_array(result.plus_di),
+            "minus": _to_array(result.minus_di)}
+
+
+def describe_adx(lines: dict[str, np.ndarray], label: str, i: int) -> str:
+    """Return the ADX of bar ``i`` for the hover text.
+
+    :param lines: Output of :func:`adx_lines`; empty while the panel is off.
+    :param label: Name shown, for example ``"ADX 14"``.
+    :param i: Bar index.
+    :returns: For example ``"  ADX 14 27.3 strong (+DI 30.1, -DI 18.2)"`` (``weak`` at or
+        below 25), a dash while there is no ADX yet, or an empty string when the panel is off.
+    """
+    if not lines or not len(lines["adx"]):
+        return ""
+    value = lines["adx"][i]
+    if np.isnan(value):
+        return f"  {label} -"
+    strength = "strong" if value > ADX_STRONG else "weak"
+    return (f"  {label} {value:.1f} {strength} "
+            f"(+DI {lines['plus'][i]:.1f}, -DI {lines['minus'][i]:.1f})")
+
+
+def latest_values(lines: dict[str, np.ndarray]) -> dict[str, float | None]:
+    """Return the last value of each line that is not ``nan``, for the panel's legend.
+
+    :param lines: Output of :func:`adx_lines`.
+    :returns: The newest value of each line, or ``None`` where a line has none.
+    """
+    out: dict[str, float | None] = {}
+    for key, values in lines.items():
+        valid = values[~np.isnan(values)]
+        out[key] = float(valid[-1]) if len(valid) else None
+    return out
+
+
 #: Accepted range of the Parabolic SAR acceleration factor (its start and its step).
 SAR_MIN_STEP = 0.01
 SAR_MAX_STEP = indicators.SAR_MAX_STEP
@@ -757,6 +833,7 @@ class IndicatorSettings:
     :param sar: The Parabolic SAR dots.
     :param gaps: Whether opening gaps are marked on the price chart.
     :param divergence: The divergence marks (price against RSI).
+    :param adx: The ADX panel.
     """
 
     overlays: Overlays = Overlays()
@@ -770,6 +847,7 @@ class IndicatorSettings:
     sar: SarSetting = SarSetting()
     gaps: bool = False
     divergence: DivergenceSetting = DivergenceSetting()
+    adx: AdxSetting = AdxSetting()
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -793,6 +871,7 @@ class IndicatorSettings:
                 "macd": {"on": m.on, "fast": m.fast, "slow": m.slow, "signal": m.signal},
                 "volume": {"period": self.volume.period},
                 "atr": {"on": self.atr.on, "period": self.atr.period},
+                "adx": {"on": self.adx.on, "period": self.adx.period},
             },
         }
 
@@ -814,6 +893,7 @@ class IndicatorSettings:
         macd = _section(panels, "macd")
         volume = _section(panels, "volume")
         atr = _section(panels, "atr")
+        adx = _section(panels, "adx")
         sar = _section(overlays, "sar")
         div = _section(overlays, "divergence")
         return cls(
@@ -835,6 +915,7 @@ class IndicatorSettings:
             SarSetting(_flag(sar, "on"), _number(sar, "step", float, indicators.SAR_STEP)),
             _flag(_section(overlays, "gaps"), "on"),
             DivergenceSetting(_flag(div, "on"), _number(div, "lookback", int, DEFAULT_LOOKBACK)),
+            AdxSetting(_flag(adx, "on"), _number(adx, "period", int, indicators.ADX_PERIOD)),
         )
 
 
