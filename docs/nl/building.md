@@ -29,6 +29,8 @@ Op Windows gebruik je `.venv\Scripts\python` in plaats van `.venv/bin/python`.
 
 Hij geeft `AI-mij.exe` het pictogram `src/aexapp/data/logo/AI-mij.ico` (op Windows), en het installatiescript gebruikt hetzelfde bestand voor het setupprogramma.
 
+De logo-afbeeldingen en het lettertype van de koppen (met zijn licentie) zijn databestanden van het pakket en worden met de rest verzameld.
+
 - Entry script: `packaging/launch.py`, die `aexapp.app.main` aanroept.
 - Bevat de meegeleverde `instruments.csv` en de datafiles van `yfinance`, `certifi` en `curl_cffi` (de certificate bundle is nodig voor HTTPS).
 - Bevat `packaging/seed/prices.db` als `seed/prices.db` wanneer dat bestand bestaat (zie [Een prefilled database](#een-prefilled-database-optioneel)).

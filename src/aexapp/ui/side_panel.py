@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from aexapp.ui.focus_order import FOCUS_COLOUR
+from aexapp import colours
 from aexapp.ui.start_page import press_on_enter
 
 #: How long folding takes, in milliseconds.
@@ -22,9 +22,9 @@ FOLD_MS = 180
 #: Qt's "no maximum width".
 _NO_MAXIMUM = 16777215
 _STYLE = (
-    "QPushButton {border: 1px solid #777777; border-radius: 4px; background: #f4f6fa;"
-    " color: #000000;} "
-    f"QPushButton:focus {{border: 3px solid {FOCUS_COLOUR}; background: #dde6f3;}}"
+    f"QPushButton {{border: 1px solid {colours.BORDER}; border-radius: 4px;"
+    f" background: {colours.BUTTON}; color: {colours.TEXT};}} "
+    f"QPushButton:focus {{border: 3px solid {colours.FOCUS}; background: {colours.FOCUS_FILL};}}"
 )
 
 
@@ -90,7 +90,7 @@ class FoldHandle(QPushButton):
         painter.drawPolygon(QPolygonF([
             middle + QPointF(tip, 0), middle + QPointF(-tip, -8), middle + QPointF(-tip, 8)]))
         if self.words:
-            painter.setPen(Qt.black)
+            painter.setPen(self.palette().buttonText().color())
             painter.translate(0, self.height())
             painter.rotate(-90)
             painter.drawText(0, 0, self.height(), self.width(), Qt.AlignCenter, self.words)

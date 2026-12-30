@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from aexapp.ui.start_page import big_button
+from aexapp.ui.theme import make_heading
 
 
 def choice_text(label: str, stocks: int) -> str:
@@ -52,6 +53,7 @@ class IndexScreen(QWidget):
         super().__init__(parent)
         question = QLabel("Which index do you want to look at?")
         question.setAlignment(Qt.AlignHCenter)
+        make_heading(question)
         #: One button per index, in the order given.
         self.buttons = [big_button(choice_text(label, stocks)) for label, stocks in indexes]
         #: The "Use" box of every index, in the same order.

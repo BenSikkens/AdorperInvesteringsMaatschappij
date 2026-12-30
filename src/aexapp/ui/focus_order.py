@@ -12,6 +12,8 @@ from collections.abc import Iterable
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QAbstractButton, QWidget
 
+from aexapp import colours
+
 try:  # shiboken tells us whether the C++ half of a widget is still alive
     from shiboken6 import isValid
 except ImportError:  # pragma: no cover - always present with PySide6
@@ -20,12 +22,13 @@ except ImportError:  # pragma: no cover - always present with PySide6
         return obj is not None
 
 #: Colour of the frame drawn around the control that has the keyboard focus.
-FOCUS_COLOUR = "#1a56b0"
+FOCUS_COLOUR = colours.FOCUS
 
 #: Range buttons: the chosen one is bold with a dark frame and a light background, and the one
 #: with the keyboard focus gets a blue frame, so the two states can be told apart.
 RANGE_BUTTON_STYLE = (
-    "QPushButton:checked {font-weight:bold; border:2px solid #333333; background:#dde6f3;} "
+    f"QPushButton:checked {{font-weight:bold; border:2px solid {colours.TEXT}; "
+    f"background:{colours.SELECTION};}} "
     f"QPushButton:focus {{border:2px solid {FOCUS_COLOUR};}}"
 )
 

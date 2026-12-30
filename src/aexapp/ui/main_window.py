@@ -39,6 +39,7 @@ from aexapp.ui.indicator_screen import IndicatorScreen, SharedIndicators
 from aexapp.ui.side_panel import SidePanel
 from aexapp.ui.start_page import SHORTLIST_LABEL, StartPage
 from aexapp.ui.status_banner import StatusBanner
+from aexapp.ui.theme import TABLE_STYLE, make_heading
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
 from aexapp.ui.watchlist_dialog import WatchlistDialog
 from aexapp.ui.watchlist_model import (
@@ -276,7 +277,7 @@ class MainWindow(QWidget):
         self.table.horizontalHeader().setDefaultSectionSize(92)
         self.table.setColumnWidth(TREND_COLUMN, 110)
         self.table.setColumnWidth(SIGNAL_COLUMN, 125)
-        self.table.setStyleSheet(focus_frame_style("QTableView"))
+        self.table.setStyleSheet(TABLE_STYLE + focus_frame_style("QTableView"))
         # Tab must leave the table (arrows move between cells), or a keyboard user is trapped.
         self.table.setTabKeyNavigation(False)
         self.table.doubleClicked.connect(self._open_chart)
@@ -307,7 +308,7 @@ class MainWindow(QWidget):
         self.back_button = QPushButton("\u25c2 Start page")
         self.back_button.clicked.connect(self.go_back)
         self.heading = QLabel()
-        self.heading.setStyleSheet("font-size: 14pt; font-weight: bold;")
+        make_heading(self.heading)
         for keys in (QKeySequence(Qt.Key_Escape), QKeySequence(QKeySequence.Back)):
             QShortcut(keys, self).activated.connect(self.go_back)
         # Shown instead of the table while the shortlist has no stocks.
@@ -736,12 +737,10 @@ class MainWindow(QWidget):
         if dialog is not None and isinstance(dialog.report, RefreshResult):
             self.banner.show_result(dialog.report)
         elif dialog is not None and dialog.error:
-            self.banner.setStyleSheet("background:#fde7e9; color:#6b0f1a;")
-            self.banner.setText(
+            self.banner.show_error(
                 "The update failed unexpectedly. Showing stored data. "
                 "Details are in the log file."
             )
-            self.banner.show()
         self.reload()
         if dialog is not None and not dialog.error:
             self.show_staleness()
@@ -772,12 +771,10 @@ class MainWindow(QWidget):
             return
         saved = self._choice.save(dialog.selected_symbols())
         if not saved:
-            self.banner.setStyleSheet("background:#fff4ce; color:#5c4400;")
-            self.banner.setText(
+            self.banner.show_warning(
                 "Your shortlist could not be saved; it will be forgotten when you close "
                 "the app. Details are in the log file."
             )
-            self.banner.show()
         self.reload()
 
     def export_prices(self) -> None:

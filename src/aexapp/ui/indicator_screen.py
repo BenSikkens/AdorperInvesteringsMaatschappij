@@ -16,10 +16,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from aexapp import colours
 from aexapp.chartdata import PANEL_SWITCHES, PRICE_SWITCHES, IndicatorSettings, is_on, switched
 from aexapp.explanations import DEFAULT_LANGUAGE, texts
 from aexapp.ui.chart_window import SAVE_FAILED, IndicatorStore
 from aexapp.ui.focus_tips import FocusTips
+from aexapp.ui.theme import letter_group_title
 
 log = logging.getLogger(__name__)
 
@@ -106,13 +108,14 @@ class IndicatorScreen(QDialog):
                 self.boxes[key] = box
                 column.addWidget(box)
             column.addStretch(1)
+            letter_group_title(group)
             columns.addWidget(group)
 
         note = QLabel("A tick shows the indicator in every chart, at once. The volume chart "
                       "is always shown. Periods and other numbers are set in the chart.")
         note.setWordWrap(True)
         self.save_notice = QLabel(SAVE_FAILED)
-        self.save_notice.setStyleSheet("color:#a4121f;")
+        self.save_notice.setStyleSheet(f"color:{colours.LOSS};")
         self.save_notice.setWordWrap(True)
         self.save_notice.hide()
         buttons = QDialogButtonBox(QDialogButtonBox.Close)

@@ -6,10 +6,11 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout, QW
 
 from aexapp.branding import APP_NAME, SHORT_NAME
 from aexapp.ui.logo import logo_label
+from aexapp.ui.theme import HEADING_CSS, load_fonts
 
 #: What the app does and what happens next, in plain language.
 WELCOME_TEXT = (
-    f"<h2>Welcome to {SHORT_NAME}</h2>"
+    f'<h2 style="{HEADING_CSS}">Welcome to {SHORT_NAME}</h2>'
     f"<p>{SHORT_NAME}, the app of the {APP_NAME}, stores the daily "
     "closing prices of the AEX and DAX indexes and their stocks on this computer, and "
     "shows them as charts: candlesticks with volume, comparisons with the index and "
@@ -37,6 +38,7 @@ class WelcomeDialog(QDialog):
     def __init__(self, parent: QWidget | None = None) -> None:
         """Build the text and the two buttons."""
         super().__init__(parent)
+        load_fonts()
         self.setWindowTitle("Welcome")
         self.setMinimumWidth(420)
         self.text = QLabel(WELCOME_TEXT)

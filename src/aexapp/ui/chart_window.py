@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from aexapp import colours
 from aexapp.chartdata import (
     ADX_MAX_PERIOD,
     ADX_MIN_PERIOD,
@@ -373,7 +374,7 @@ class ChartWindow(QWidget):
         self._store = indicator_store
         self._restoring = False
         self.save_notice = QLabel(SAVE_FAILED)
-        self.save_notice.setStyleSheet("color:#a4121f;")
+        self.save_notice.setStyleSheet(f"color:{colours.LOSS};")
         self.save_notice.setWordWrap(True)
         self.save_notice.hide()
         layout = QVBoxLayout(self)
