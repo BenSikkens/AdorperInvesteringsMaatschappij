@@ -18,7 +18,9 @@ SHORTLIST_LABEL = "My shortlist"
 _BUTTON_STYLE = (
     "QPushButton {font-size: 16pt; padding: 12px; border: 2px solid #777777;"
     " border-radius: 6px; background: #f4f6fa; color: #000000;} "
-    f"QPushButton:focus {{border: 3px solid {FOCUS_COLOUR}; background: #dde6f3;}}"
+    f"QPushButton:focus {{border: 3px solid {FOCUS_COLOUR}; background: #dde6f3;}} "
+    # Dashed as well as grey, so that it does not rest on colour alone.
+    "QPushButton:disabled {border: 2px dashed #8a8a8a; background: transparent; color: #666666;}"
 )
 
 

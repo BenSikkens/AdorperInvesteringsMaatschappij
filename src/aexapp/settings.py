@@ -33,6 +33,7 @@ DEFAULTS: dict[str, Any] = {
     "chart_layout": None,
     "language": DEFAULT_LANGUAGE,
     "startup_skip": [],
+    "unused_indexes": [],
 }
 
 WATCHLIST = "watchlist"
@@ -42,6 +43,7 @@ STALE_AFTER_DAYS = "stale_after_days"
 CHART_LAYOUT = "chart_layout"
 LANGUAGE = "language"
 STARTUP_SKIP = "startup_skip"
+UNUSED_INDEXES = "unused_indexes"
 
 
 class Settings:
@@ -221,6 +223,23 @@ class Settings:
         :returns: ``True`` if the file was saved, ``False`` if saving failed.
         """
         return self.set(STARTUP_SKIP, sorted(skipped))
+
+    @property
+    def unused_indexes(self) -> set[str]:
+        """The tickers of the indexes the user does not use."""
+        value = self.get(UNUSED_INDEXES)
+        if isinstance(value, list) and all(isinstance(s, str) for s in value):
+            return set(value)
+        log.warning("Ignoring invalid unused_indexes setting: %r", value)
+        return set()
+
+    def set_unused_indexes(self, unused: Collection[str]) -> bool:
+        """Store which indexes are not used.
+
+        :param unused: Index tickers that are unticked.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed.
+        """
+        return self.set(UNUSED_INDEXES, sorted(unused))
 
     def _load(self) -> dict[str, Any]:
         """Read the file, tolerating a missing, unreadable or damaged one."""

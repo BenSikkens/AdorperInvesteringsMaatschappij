@@ -28,7 +28,7 @@ Zowel de databron als het register spreken de simpele dataklassen `Instrument` e
 | `aexapp.instruments` | Laadt de instrumentenlijst uit CSV, met bij welke indexen elk aandeel hoort (zie "Meer dan één index") |
 | `aexapp.history` | `load_history` (volledige historie) en `update_history` (alleen dagen missing sinds de laatst opgeslagen dag), beide met voortgang en een faalrapport; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: voert de update uit en zet elke uitkomst (inclusief een crash) om in een `RefreshResult` met een bericht in gewone taal; gooit nooit een fout |
-| `aexapp.download` | Wat wordt opgehaald: `ticked_symbols(indexes, skipped, shortlist)` en `pick(instruments, symbols)`; geen Qt, geen database |
+| `aexapp.download` | Wat wordt gebruikt en opgehaald: `ticked_symbols(indexes, skipped, shortlist)`, `not_offered(indexes, unused, shortlist)` en `pick(instruments, symbols)`; geen Qt, geen database |
 | `aexapp.paths` | Per-gebruiker mappen en bestanden: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` op Windows, `~/Library/Application Support/AexApp` op macOS, `~/.local/share/AexApp` op Linux); de omgevingsvariabele `AEXAPP_DATA_DIR` vervangt die map (zie "Interfacevarianten vergelijken") |
 | `aexapp.panel_layout` | `divide`: hoe de hoogte van een grafiek wordt verdeeld over koers, volume en panelen, en welke panelen getoond worden; zonder Qt |
 | `aexapp.branding` | De namen die de gebruiker ziet: `APP_NAME` (Adorper Investerings Maatschappij), `SHORT_NAME` (AI-mij) en `WINDOW_TITLE`; het pakket en de datamap houden hun oude naam |
@@ -121,6 +121,15 @@ De lijst met indexen heeft een vakje "Download at startup" per index en een voor
 - Een indexoverzicht met instrumenten zonder opgeslagen koersen zegt hoeveel, met een knop "Download" voor die index.
 
 Een aandeel op de shortlist wordt zonder zijn index opgehaald als die index niet is aangevinkt, dus de vergelijking met de index in de details van zijn grafiek eindigt dan op de laatst opgeslagen dag van de index.
+
+## Kiezen welke indexen worden gebruikt
+
+De lijst met indexen heeft ook een vakje "Use" per index. Het instellingenbestand bewaart wat *niet* wordt gebruikt, onder `unused_indexes` (indextickers), zodat elke index wordt gebruikt tot de gebruiker anders zegt. Het staat los van `startup_skip`, dus een index weer aanvinken brengt zijn downloadkeuze terug. `MainWindow` krijgt een `IndexChoice(unused, save)`.
+
+- Een niet-gebruikte index heeft een grijze, gestreepte knop en een grijs downloadvakje. De regel blijft staan, zodat je hem weer kunt aanvinken. Is er geen in gebruik, dan zegt het scherm dat.
+- Hij valt buiten de download bij het starten en buiten "Update now" op de startpagina.
+- De shortlistkiezer laat zijn aandelen weg (`aexapp.download.not_offered`), behalve die een andere gebruikte index ook heeft en die al op de shortlist staan. Aandelen op de shortlist worden getoond en opgehaald als voorheen.
+- Er wordt geen opgeslagen koers gewist.
 
 ## Offline- en faalgedrag
 

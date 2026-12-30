@@ -28,7 +28,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.instruments` | Loads the instrument list from CSV, including which indexes each stock is part of (see "More than one index") |
 | `aexapp.history` | `load_history` (full history) and `update_history` (only days missing since the last stored day), both with progress and a failure report; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: runs the update and turns every outcome (including a crash) into a `RefreshResult` with a plain-language message; never raises |
-| `aexapp.download` | What is downloaded: `ticked_symbols(indexes, skipped, shortlist)` and `pick(instruments, symbols)`; no Qt, no database |
+| `aexapp.download` | What is used and downloaded: `ticked_symbols(indexes, skipped, shortlist)`, `not_offered(indexes, unused, shortlist)` and `pick(instruments, symbols)`; no Qt, no database |
 | `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux); the environment variable `AEXAPP_DATA_DIR` replaces that folder (see "Comparing interface variants") |
 | `aexapp.panel_layout` | `divide`: how the height of a chart is shared between the price, the volume and the panels, and which panels are shown; no Qt |
 | `aexapp.branding` | The names the user sees: `APP_NAME` (Adorper Investerings Maatschappij), `SHORT_NAME` (AI-mij) and `WINDOW_TITLE`; the package and the data folder keep their old names |
@@ -121,6 +121,15 @@ The list of indices has a "Download at startup" box per index and one for the sh
 - An index overview with instruments that have no stored prices says how many, with a "Download" button for that index.
 
 A stock on the shortlist is downloaded without its index when that index is not ticked, so the comparison with the index in its chart details then ends at the index's last stored day.
+
+## Choosing which indices are used
+
+The list of indices also has a "Use" box per index. The settings file keeps what is *not* used, under `unused_indexes` (index tickers), so every index is used until the user says otherwise. It is separate from `startup_skip`, so ticking an index again brings back its download choice. `MainWindow` gets an `IndexChoice(unused, save)`.
+
+- An unused index has a greyed, dashed button and a greyed download box. Its row stays, so it can be ticked again. With none in use the screen says so.
+- It is left out of the download at startup and of "Update now" on the start page.
+- The shortlist picker leaves out its stocks (`aexapp.download.not_offered`), except those another used index has too and those already on the shortlist. Shortlist stocks are shown and downloaded as before.
+- No stored price is deleted.
 
 ## Offline and failure behaviour
 
