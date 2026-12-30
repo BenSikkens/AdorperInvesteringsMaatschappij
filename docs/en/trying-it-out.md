@@ -8,9 +8,9 @@ Hands-on checks for what is built so far. Run everything from the project root a
 .venv/bin/python scripts/examples/demo.py
 ```
 
-It stores the 119 bundled instruments, fetches two weeks of prices for `^AEX`, `ASML.AS`, `SHELL.AS` and `REN.AS`, stores them, and prints the last 5 days of each.
+It stores the 1056 bundled instruments, fetches two weeks of prices for `^AEX`, `ASML.AS`, `SHELL.AS` and `REN.AS`, stores them, and prints the last 5 days of each.
 
-You should see: `Stored 119 instruments`, a "days stored" line per symbol (about 10 to 11 days), and a table of prices. It uses a temporary database, so nothing is kept.
+You should see: `Stored 1056 instruments`, a "days stored" line per symbol (about 10 to 11 days), and a table of prices. It uses a temporary database, so nothing is kept.
 
 To keep the database and inspect it yourself, pass a file name:
 
@@ -143,7 +143,7 @@ Download everything available for every instrument (about 140,000 rows, around 1
 .venv/bin/python -m aexapp.history --db full.db
 ```
 
-Expected: a line per instrument, such as `[1/119] ^AEX ... 8727 days`, and a final `Loaded 119 of 119 instruments, ... daily rows.` Failures are listed at the end and the exit code is 1; one failing instrument does not stop the others. Run it a second time: the row total stays the same, because rows are upserted.
+Expected: a line per instrument, such as `[1/72] ^AEX ... 8727 days`, and a final `Loaded 72 of 72 instruments, ... daily rows.` Failures are listed at the end and the exit code is 1; one failing instrument does not stop the others. Run it a second time: the row total stays the same, because rows are upserted.
 
 The same load, with a deliberately invalid ticker to show failure handling, is in [scripts/examples/history_demo.py](../../scripts/examples/history_demo.py).
 
@@ -988,6 +988,19 @@ The first walks through it on made-up prices. In the app:
 3. Download them, double-click a stock, and compare two stocks: the other line is the AMX.
 4. Close the app and start it again: the AMX is still ticked.
 5. Open the AEX: it has 30 stocks.
+
+## 69. The European indices
+
+```bash
+.venv/bin/python scripts/examples/more_indices_demo.py
+```
+
+The demo lists every index and shows a London price in pence. In the app:
+
+1. Choose "Indices" and scroll: there are seven regions, and only the AEX and DAX are in use.
+2. Tick "Use" for the "CAC 40", open it and download its prices. The stocks are compared with the CAC 40.
+3. Tick "Use" for the "FTSE 100" and download it. Prices are followed by "GBp", and the price axis of a chart says the same.
+4. Tick "Use" for the "Stoxx 600" and start the download. Stop it halfway with the cancel button, then press "Update now": it continues with what is missing.
 
 ## Known behaviours to be aware of
 

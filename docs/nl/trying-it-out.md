@@ -8,9 +8,9 @@ Hands-on checks voor wat er tot nu toe is gebouwd. Voer alles uit vanuit de proj
 .venv/bin/python scripts/examples/demo.py
 ```
 
-Hij slaat de 119 meegeleverde instrumenten op, haalt twee weken prijzen op voor `^AEX`, `ASML.AS`, `SHELL.AS` en `REN.AS`, slaat ze op, en print de laatste 5 dagen van elk.
+Hij slaat de 1056 meegeleverde instrumenten op, haalt twee weken prijzen op voor `^AEX`, `ASML.AS`, `SHELL.AS` en `REN.AS`, slaat ze op, en print de laatste 5 dagen van elk.
 
-Je zou moeten zien: `Stored 119 instruments`, een "days stored" regel per symbool (ongeveer 10 tot 11 dagen), en een tabel met prijzen. Hij gebruikt een tijdelijke database, dus er wordt niets bewaard.
+Je zou moeten zien: `Stored 1056 instruments`, een "days stored" regel per symbool (ongeveer 10 tot 11 dagen), en een tabel met prijzen. Hij gebruikt een tijdelijke database, dus er wordt niets bewaard.
 
 Om de database te bewaren en zelf te inspecteren, geef een bestandsnaam mee:
 
@@ -143,7 +143,7 @@ Download alles wat beschikbaar is voor elk instrument (ongeveer 140.000 rijen, o
 .venv/bin/python -m aexapp.history --db full.db
 ```
 
-Verwacht: een regel per instrument, zoals `[1/119] ^AEX ... 8727 days`, en een laatste `Loaded 119 of 119 instruments, ... daily rows.` Fouten worden aan het eind lijsted en de exit code is 1; één falend instrument stopt de anderen niet. Voer het een tweede keer uit: het rijaantal blijft hetzelfde, omdat rijen worden upserted.
+Verwacht: een regel per instrument, zoals `[1/72] ^AEX ... 8727 days`, en een laatste `Loaded 72 of 72 instruments, ... daily rows.` Fouten worden aan het eind lijsted en de exit code is 1; één falend instrument stopt de anderen niet. Voer het een tweede keer uit: het rijaantal blijft hetzelfde, omdat rijen worden upserted.
 
 Dezelfde load, met een opzettelijk ongeldige ticker om faalsoordeel te tonen, staat in [scripts/examples/history_demo.py](../../scripts/examples/history_demo.py).
 
@@ -988,6 +988,19 @@ Het eerste loopt het door met verzonnen koersen. In de app:
 3. Download ze, dubbelklik een aandeel, en vergelijk twee aandelen: de andere lijn is de AMX.
 4. Sluit de app en start hem opnieuw: de AMX is nog aangevinkt.
 5. Open de AEX: die heeft 30 aandelen.
+
+## 69. De Europese indices
+
+```bash
+.venv/bin/python scripts/examples/more_indices_demo.py
+```
+
+De demo noemt elke index en toont een koers uit Londen in pence. In de app:
+
+1. Kies "Indices" en scroll: er zijn zeven regio's, en alleen de AEX en DAX zijn in gebruik.
+2. Vink "Use" aan voor de "CAC 40", open hem en download de koersen. De aandelen worden met de CAC 40 vergeleken.
+3. Vink "Use" aan voor de "FTSE 100" en download hem. Achter de koersen staat "GBp", en de prijsas van een grafiek zegt hetzelfde.
+4. Vink "Use" aan voor de "Stoxx 600" en start de download. Stop hem halverwege met de annuleerknop en druk dan "Update now": hij gaat verder met wat ontbreekt.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

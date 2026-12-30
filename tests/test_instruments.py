@@ -14,25 +14,51 @@ from aexapp.watchlist import index_members
 HEADER = "symbol,name,type,currency\n"
 
 
+#: How many stocks the bundled list has for every index, in the order of the screen.
+STOCKS = {
+    "^AEX": 30, "^AMX": 25, "ASCX.AS": 20,
+    "^GDAXI": 40, "^MDAXI": 50, "^SDAXI": 70, "^TECDAX": 30,
+    "^BFX": 20, "^FCHI": 40,
+    "^STOXX50E": 50, "^STOXX": 600,
+    "^IBEX": 35, "FTSEMIB.MI": 40, "PSI20.LS": 16,
+    "^ATX": 20, "^ISEQ": 19, "^OMXH25": 25,
+    "^FTSE": 100, "^FTMC": 250, "^SSMI": 20, "^OMX": 30, "^OMXC25": 25, "OBX.OL": 24,
+}
+
+
 def test_bundled_list_has_its_indexes_and_their_stocks():
-    """Ship the AEX, AMX, AMS Next 20 and DAX, each with its full set of stocks."""
+    """Ship every index with its stocks, each stock once."""
     items = load_instruments()
     by_symbol = {i.symbol: i for i in items}
     stocks = [i for i in items if i.type == "stock"]
-    for index, count in (("^AEX", 30), ("^AMX", 25), ("ASCX.AS", 20), ("^GDAXI", 40)):
+    for index, count in STOCKS.items():
         assert by_symbol[index].type == "index"
-        assert len([i for i in stocks if i.member_of == (index,)]) == count
-    assert len(stocks) == 115
-    assert {"SAP.DE", "SIE.DE"} <= set(by_symbol)
+        assert len([i for i in stocks if index in i.member_of]) == count, index
+    assert {i.symbol for i in items if i.type == "index"} == set(STOCKS)
     assert len(by_symbol) == len(items)
     assert all(i.name and i.currency for i in items)
 
 
+def test_a_stock_in_several_indexes_is_listed_once():
+    """One row, compared with its national index first; no second euro line of a company."""
+    by_symbol = {i.symbol: i for i in load_instruments()}
+    assert by_symbol["ASML.AS"].member_of == ("^AEX", "^STOXX50E", "^STOXX")
+    assert by_symbol["AIR.DE"].member_of == ("^GDAXI", "^FCHI", "^STOXX50E", "^STOXX")
+    assert not {"AIR.PA", "MT.PA", "MTS.MC", "STLAP.PA", "STMPA.PA"} & set(by_symbol)
+
+
+def test_london_prices_are_in_pence():
+    """A London share is quoted in pence, its index in pounds."""
+    by_symbol = {i.symbol: i for i in load_instruments()}
+    assert by_symbol["BP.L"].currency == "GBp" and by_symbol["^FTSE"].currency == "GBP"
+    assert by_symbol["NESN.SW"].currency == "CHF"
+
+
 def test_the_new_indexes_are_optional_and_grouped_by_region():
-    """AMX and AMS Next 20 are not used until ticked; only AEX and DAX are pre-filled."""
+    """Only the AEX and DAX are used from the start and pre-filled."""
     items = load_instruments()
-    assert {i.symbol for i in items if i.optional} == {"^AMX", "ASCX.AS"}
-    assert [label for label, _ in index_members(items)] == ["AEX", "AMX", "AMS Next 20", "DAX"]
+    assert {i.symbol for i in items if i.optional} == set(STOCKS) - {"^AEX", "^GDAXI"}
+    assert [symbols[0] for _, symbols in index_members(items)] == list(STOCKS)
     core = core_instruments(items)
     assert [i.symbol for i in core if i.type == "index"] == ["^AEX", "^GDAXI"]
     assert len(core) == 72

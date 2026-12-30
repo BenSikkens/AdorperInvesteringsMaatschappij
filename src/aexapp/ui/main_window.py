@@ -587,7 +587,7 @@ class MainWindow(QWidget):
         self.model.set_entries(entries)
         # Without rows (the list of indices, no shortlist yet) the "data as of" line is
         # about the indices.
-        dated = entries or [e for index in self._indexes for e in index.load()]
+        dated = entries or [e for index in self._used_indexes() for e in index.load()]
         self._latest = max((e.as_of for e in dated if e.as_of), default=None)
         self._show_missing(entries)
         if not dated and self._choice is not None and self._choice.current() == []:
@@ -625,7 +625,7 @@ class MainWindow(QWidget):
 
     def has_no_data(self) -> bool:
         """Whether there are instruments but none has stored prices (a first start)."""
-        entries = ([e for index in self._indexes for e in index.load()] if self._indexes
+        entries = ([e for index in self._used_indexes() for e in index.load()] if self._indexes
                    else self.model.entries())
         return bool(entries) and all(e.as_of is None for e in entries)
 
@@ -648,6 +648,11 @@ class MainWindow(QWidget):
     def _unused(self) -> set[str]:
         """Return the tickers of the indexes that are not used."""
         return set(self._used.unused()) if self._used is not None else set()
+
+    def _used_indexes(self) -> list[IndexOverview]:
+        """Return the indexes in use; the others are not read for a summary of the data."""
+        unused = self._unused()
+        return [i for i in self._indexes if i.symbol not in unused]
 
     def _update_symbols(self) -> list[str]:
         """Return the tickers "Update now" downloads on the current page.
