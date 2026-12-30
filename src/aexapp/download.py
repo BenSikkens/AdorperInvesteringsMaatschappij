@@ -1,7 +1,7 @@
-"""Which instruments to download: the choice made on the index selection screen.
+"""Which indexes are used and which instruments to download: the index selection screen.
 
-No Qt and no database. The choice is kept as what is *not* ticked, so that everything,
-also an index added later, is downloaded until the investor says otherwise.
+No Qt and no database. Both choices are kept as what is *not* ticked, so that everything,
+also an index added later, is used and downloaded until the investor says otherwise.
 """
 
 from __future__ import annotations
@@ -29,6 +29,23 @@ def ticked_symbols(
     if SHORTLIST_KEY not in skipped:
         wanted += shortlist
     return list(dict.fromkeys(wanted))
+
+
+def not_offered(
+    indexes: Mapping[str, Sequence[str]], unused: Collection[str], shortlist: Sequence[str]
+) -> set[str]:
+    """List the tickers the shortlist picker leaves out because their index is not used.
+
+    A ticker stays on offer when a used index has it too, or when it is already on the
+    shortlist. A ticker that is in no index overview is always on offer.
+
+    :param indexes: As for :func:`ticked_symbols`.
+    :param unused: Index tickers that are not used.
+    :param shortlist: The tickers on the shortlist.
+    """
+    hidden = {s for index, symbols in indexes.items() if index in unused for s in symbols}
+    kept = {s for index, symbols in indexes.items() if index not in unused for s in symbols}
+    return hidden - kept - set(shortlist)
 
 
 def pick(instruments: Sequence[Instrument], symbols: Collection[str]) -> list[Instrument]:

@@ -29,10 +29,12 @@ def choice_text(label: str, stocks: int) -> str:
 
 
 class IndexScreen(QWidget):
-    """One button per index, each with a "Download at startup" tick box, and the shortlist's.
+    """One button per index, each with "Use" and "Download at startup" tick boxes.
 
-    The list scrolls when there are more indices than the window holds. The tick boxes are
-    hidden until :meth:`set_skipped` says what is ticked.
+    The shortlist has a "Download at startup" box of its own. The list scrolls when there are
+    more indices than the window holds. The "Use" boxes are hidden until :meth:`set_unused`,
+    and the download boxes until :meth:`set_skipped`, says what is ticked. An index that is
+    not used cannot be opened and its download box is greyed out.
 
     :param indexes: ``(label, number of stocks)`` for every index, in order.
     :param parent: Optional Qt parent.
@@ -42,6 +44,8 @@ class IndexScreen(QWidget):
     index_chosen = Signal(int)
     #: The investor ticked or unticked a box.
     ticks_changed = Signal()
+    #: The investor ticked or unticked a "Use" box.
+    use_changed = Signal()
 
     def __init__(self, indexes: Sequence[tuple[str, int]], parent: QWidget | None = None) -> None:
         """Build the buttons and boxes."""
@@ -50,6 +54,8 @@ class IndexScreen(QWidget):
         question.setAlignment(Qt.AlignHCenter)
         #: One button per index, in the order given.
         self.buttons = [big_button(choice_text(label, stocks)) for label, stocks in indexes]
+        #: The "Use" box of every index, in the same order.
+        self.use_boxes = [self._use_box(label) for label, _ in indexes]
         #: The "Download at startup" box of every index, in the same order.
         self.boxes = [self._box(f"Download at startup the {label}") for label, _ in indexes]
         self.shortlist_box = self._box("Download at startup my shortlist")
@@ -62,8 +68,16 @@ class IndexScreen(QWidget):
         for position, button in enumerate(self.buttons):
             button.clicked.connect(
                 lambda _=False, chosen=position: self.index_chosen.emit(chosen))
-            self._add_row(column, button, self.boxes[position])
-        self._add_row(column, self.shortlist_label, self.shortlist_box)
+            self._add_row(column, button, self.use_boxes[position], self.boxes[position])
+        # As wide as a "Use" box, so the shortlist's download box lines up with the others.
+        self._no_use_box = QWidget()
+        if self.use_boxes:
+            self._no_use_box.setFixedWidth(self.use_boxes[0].sizeHint().width())
+        self._add_row(column, self.shortlist_label, self._no_use_box, self.shortlist_box)
+        #: Says that every index is unticked.
+        self.none_used = QLabel('No index is in use. Tick "Use" to open or download one.')
+        self.none_used.setAlignment(Qt.AlignHCenter)
+        self.none_used.setWordWrap(True)
         column.addStretch(2)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
@@ -72,9 +86,22 @@ class IndexScreen(QWidget):
         self.scroll.setWidget(listed)
         layout = QVBoxLayout(self)
         layout.addWidget(question)
+        layout.addWidget(self.none_used)
         layout.addWidget(self.scroll, 1)
-        for widget in (*self.boxes, self.shortlist_box, self.shortlist_label):
+        for widget in (self.none_used, *self.use_boxes, self._no_use_box, *self.boxes,
+                       self.shortlist_box, self.shortlist_label):
             widget.hide()
+
+    def _use_box(self, label: str) -> QCheckBox:
+        """Make the "Use" box of an index.
+
+        :param label: The index's name, which a screen reader says with it.
+        """
+        box = QCheckBox("Use")
+        box.setAccessibleName(f"Use the {label}")
+        box.setChecked(True)
+        box.toggled.connect(lambda _=False: self._use_toggled())
+        return box
 
     def _box(self, name: str) -> QCheckBox:
         """Make a "Download at startup" box.
@@ -87,14 +114,51 @@ class IndexScreen(QWidget):
         return box
 
     @staticmethod
-    def _add_row(column: QVBoxLayout, choice: QWidget, box: QCheckBox) -> None:
-        """Put a choice and its box on one centred line."""
+    def _add_row(column: QVBoxLayout, choice: QWidget, *boxes: QWidget) -> None:
+        """Put a choice and its boxes on one centred line."""
         row = QHBoxLayout()
         row.addStretch(1)
         row.addWidget(choice)
-        row.addWidget(box)
+        for box in boxes:
+            row.addWidget(box)
         row.addStretch(1)
         column.addLayout(row)
+
+    def set_unused(self, keys: Sequence[str], unused: Collection[str]) -> None:
+        """Show the "Use" boxes, unticked for the indexes that are not used.
+
+        :param keys: The name of every index among the unused ones, in the order of the buttons.
+        :param unused: The indexes that are not used.
+        """
+        for key, box in zip(keys, self.use_boxes, strict=True):
+            box.blockSignals(True)
+            box.setChecked(key not in unused)
+            box.blockSignals(False)
+            box.show()
+        self._no_use_box.show()
+        self._show_use()
+
+    def unused(self, keys: Sequence[str]) -> set[str]:
+        """Return the names of the indexes whose "Use" box is unticked.
+
+        :param keys: As for :meth:`set_unused`.
+        """
+        return {key for key, box in zip(keys, self.use_boxes, strict=True)
+                if not box.isChecked()}
+
+    def _show_use(self) -> None:
+        """Enable what belongs to a used index, and say when none is used."""
+        for button, use, download in zip(
+                self.buttons, self.use_boxes, self.boxes, strict=True):
+            button.setEnabled(use.isChecked())
+            download.setEnabled(use.isChecked())
+        self.none_used.setVisible(
+            bool(self.use_boxes) and not any(b.isChecked() for b in self.use_boxes))
+
+    def _use_toggled(self) -> None:
+        """Apply a ticked or unticked "Use" box and tell the window."""
+        self._show_use()
+        self.use_changed.emit()
 
     def set_skipped(self, keys: Sequence[str], skipped: Collection[str], shortlist: str) -> None:
         """Show the boxes, unticked for what is skipped.
@@ -120,11 +184,18 @@ class IndexScreen(QWidget):
         return {key for key, box in zip([*keys, shortlist], boxes, strict=True)
                 if not box.isChecked()}
 
-    def focus_choice(self, position: int) -> None:
+    def focus_choice(self, position: int | None = None) -> None:
         """Put the keyboard focus on an index and scroll it into view.
 
-        :param position: Which button.
+        An index that is not used gets the focus on its "Use" box instead.
+
+        :param position: Which index; ``None`` takes the first used one, else the first.
         """
-        if self.buttons:
-            self.buttons[position].setFocus(Qt.OtherFocusReason)
-            self.scroll.ensureWidgetVisible(self.buttons[position])
+        if not self.buttons:
+            return
+        if position is None:
+            position = next((n for n, b in enumerate(self.buttons) if b.isEnabled()), 0)
+        button = self.buttons[position]
+        target = button if button.isEnabled() else self.use_boxes[position]
+        target.setFocus(Qt.OtherFocusReason)
+        self.scroll.ensureWidgetVisible(target)

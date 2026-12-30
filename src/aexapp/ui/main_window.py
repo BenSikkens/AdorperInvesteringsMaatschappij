@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 
 from aexapp.branding import WINDOW_TITLE
 from aexapp.chartdata import REFERENCE_SYMBOL
-from aexapp.download import SHORTLIST_KEY, ticked_symbols
+from aexapp.download import SHORTLIST_KEY, not_offered, ticked_symbols
 from aexapp.refresh import RefreshResult
 from aexapp.repository import PriceRow
 from aexapp.staleness import DEFAULT_STALE_AFTER_DAYS, staleness_message
@@ -79,6 +79,18 @@ class IndexOverview:
     def symbol(self) -> str:
         """The ticker of the index, or ``""`` when no tickers were given."""
         return self.symbols[0] if self.symbols else ""
+
+
+@dataclass(frozen=True)
+class IndexChoice:
+    """Callables that let the window leave indexes unused, as the user chose.
+
+    :param unused: Returns the tickers of the indexes that are not used.
+    :param save: Saves them; returns ``False`` if they could not be stored.
+    """
+
+    unused: Callable[[], set[str]]
+    save: Callable[[set[str]], bool]
 
 
 @dataclass(frozen=True)
@@ -167,6 +179,9 @@ class MainWindow(QWidget):
     :param download_choice: Lets the user choose what is downloaded at startup, and downloads
         only that, or what is on screen; used instead of ``update_task``. ``None`` leaves
         out the tick boxes.
+    :param index_choice: Lets the user choose which indexes are used: an unused one cannot be
+        opened, is not downloaded and its stocks are not offered for the shortlist.
+        ``None`` uses every index.
     """
 
     def __init__(
@@ -185,6 +200,7 @@ class MainWindow(QWidget):
         language_choice: LanguageChoice | None = None,
         indexes: Sequence[IndexOverview] = (),
         download_choice: DownloadChoice | None = None,
+        index_choice: IndexChoice | None = None,
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
         super().__init__(parent)
@@ -193,6 +209,7 @@ class MainWindow(QWidget):
         self._load_entries = load_entries
         self._update_task = update_task
         self._download = download_choice
+        self._used = index_choice
         self._can_update = update_task is not None or download_choice is not None
         self._load_prices = load_prices
         self._choice = watchlist_choice
@@ -260,6 +277,10 @@ class MainWindow(QWidget):
         self.start_page.settings_button.setVisible(indicator_store is not None)
         self.index_screen = IndexScreen([(i.label, i.stocks) for i in self._indexes])
         self.index_screen.index_chosen.connect(self.show_index)
+        if index_choice is not None and self._indexes:
+            self.index_screen.set_unused(
+                [i.symbol for i in self._indexes], index_choice.unused())
+            self.index_screen.use_changed.connect(self._use_changed)
         if download_choice is not None and self._indexes:
             self.index_screen.set_skipped(
                 [i.symbol for i in self._indexes], download_choice.skipped(), SHORTLIST_KEY)
@@ -366,8 +387,8 @@ class MainWindow(QWidget):
         self.table.selectionModel().selectionChanged.connect(self._update_compare_button)
         start = [self.start_page.indices_button, self.start_page.settings_button,
                  self.back_button,
-                 *(w for pair in zip(self.index_screen.buttons, self.index_screen.boxes,
-                                     strict=True) for w in pair),
+                 *(w for row in zip(self.index_screen.buttons, self.index_screen.use_boxes,
+                                    self.index_screen.boxes, strict=True) for w in row),
                  self.index_screen.shortlist_box, self.download_button] if self._indexes else []
         set_tab_order([
             *start, self.edit_button, self.table, self.choose_button, self.compare_button,
@@ -436,7 +457,7 @@ class MainWindow(QWidget):
         self.reload()
         self._update_compare_button()
         if view == INDICES:
-            self.index_screen.focus_choice(0)
+            self.index_screen.focus_choice()
             return
         if view is None:
             target = self.start_page.indices_button
@@ -542,9 +563,20 @@ class MainWindow(QWidget):
         return list(self._choice.current() or []) if self._choice is not None else []
 
     def startup_symbols(self) -> list[str]:
-        """Return the tickers to download when the app starts, from the tick boxes."""
-        return ticked_symbols({i.symbol: i.symbols for i in self._indexes},
-                              self._download.skipped(), self._shortlist())
+        """Return the tickers to download when the app starts, from the tick boxes.
+
+        An index that is not used is left out, also when its download box is ticked.
+        """
+        return ticked_symbols(self._members(), self._download.skipped() | self._unused(),
+                              self._shortlist())
+
+    def _members(self) -> dict[str, tuple[str, ...]]:
+        """Return the tickers of every index overview, by the ticker of the index."""
+        return {i.symbol: i.symbols for i in self._indexes}
+
+    def _unused(self) -> set[str]:
+        """Return the tickers of the indexes that are not used."""
+        return set(self._used.unused()) if self._used is not None else set()
 
     def _update_symbols(self) -> list[str]:
         """Return the tickers "Update now" downloads on the current page.
@@ -561,6 +593,13 @@ class MainWindow(QWidget):
         skipped = self.index_screen.skipped([i.symbol for i in self._indexes], SHORTLIST_KEY)
         if not self._download.save(skipped):
             self._warn("Your download choice could not be saved; it will be forgotten when "
+                       "you close the app. Details are in the log file.")
+
+    def _use_changed(self) -> None:
+        """Remember which indexes are used, and say so when that fails."""
+        unused = self.index_screen.unused([i.symbol for i in self._indexes])
+        if not self._used.save(unused):
+            self._warn("Your choice of indices could not be saved; it will be forgotten when "
                        "you close the app. Details are in the log file.")
 
     def _warn(self, text: str) -> None:
@@ -659,7 +698,9 @@ class MainWindow(QWidget):
         current = self._choice.current()
         if current is None and self._indexes:
             current = []  # nothing chosen yet, so nothing is ticked
-        dialog = WatchlistDialog(self._choice.choices(), current, self)
+        hidden = not_offered(self._members(), self._unused(), current or [])
+        choices = [c for c in self._choice.choices() if c[0] not in hidden]
+        dialog = WatchlistDialog(choices, current, self)
         if dialog.exec() != WatchlistDialog.Accepted:
             return
         saved = self._choice.save(dialog.selected_symbols())

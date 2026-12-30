@@ -8,7 +8,7 @@ The goal is a personal desktop app that stores and charts daily data for the AEX
 
 - Personal use only, no redistribution. This keeps the free data options and Euronext's free delayed-data policy usable.
 - Daily (end-of-day) data first. Intraday data is a possible later step.
-- Index scope: the AEX, and since task 37 also the DAX (another index is rows in the instrument list). AMX and AScX are wanted too (confirmed 2026-12-30; not built yet, task 29). The investor chooses which indices they use (task 81, not built yet); AMX and AScX start unticked. The design covers any Euronext Amsterdam index.
+- Index scope: the AEX, and since task 37 also the DAX (another index is rows in the instrument list). AMX and AScX are wanted too (confirmed 2026-12-30; not built yet, task 29). The investor chooses which indices they use (task 81); AMX and AScX will start unticked. The design covers any Euronext Amsterdam index.
 - Not a web app. The front end is a native desktop application.
 
 ## Data sources

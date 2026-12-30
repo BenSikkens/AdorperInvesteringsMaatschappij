@@ -901,6 +901,21 @@ Het eerste toont hoeveel instrumenten elke keuze van de vakjes ophaalt. In de ap
 3. Open een index waarvan je de koersen nooit hebt opgehaald (het makkelijkst met een lege datamap, zie check 7, en een vakje dat voor de eerste download is uitgevinkt): hij zegt dat er geen koersen zijn opgeslagen, en "Download" haalt die index op.
 4. In een indexoverzicht haalt "Update now" die index op, ook als hij is uitgevinkt.
 
+## 63. Kiezen welke indexen je gebruikt
+
+```bash
+python scripts/examples/index_choice_demo.py
+python -m aexapp
+```
+
+Het eerste toont wat kan worden geopend, opgehaald en gekozen naarmate indexen worden uitgevinkt. In de app:
+
+1. Open "Indices" en vink "Use" uit bij "DAX": de knop wordt grijs en gestreept, en het vakje "Download at startup" ernaast wordt grijs.
+2. Ga naar de startpagina en druk op "Edit shortlist...": Duitse aandelen staan er niet bij, behalve die je al had aangevinkt.
+3. Sluit en start de app: de DAX is nog niet in gebruik en wordt niet opgehaald.
+4. Vink "Use" bij "DAX" weer aan, met het netwerk uit: het overzicht toont meteen de opgeslagen koersen.
+5. Vink beide uit: het scherm zegt dat er geen index in gebruik is, en je shortlist werkt nog.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

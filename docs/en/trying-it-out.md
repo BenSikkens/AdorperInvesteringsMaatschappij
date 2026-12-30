@@ -901,6 +901,21 @@ The first shows how many instruments each choice of the boxes downloads. In the 
 3. Open an index whose prices you never downloaded (easiest with an empty data folder, see check 7, and a box unticked before the first download): it says that no prices are stored, and "Download" fetches that index.
 4. In an index overview, "Update now" fetches that index also when it is unticked.
 
+## 63. Choose which indices you use
+
+```bash
+python scripts/examples/index_choice_demo.py
+python -m aexapp
+```
+
+The first shows what can be opened, downloaded and picked as indices are unticked. In the app:
+
+1. Open "Indices" and untick "Use" for "DAX": its button turns grey and dashed, and so does its "Download at startup" box.
+2. Go to the start page and press "Edit shortlist...": German stocks are not listed, except ones you had already ticked.
+3. Close and start the app: the DAX is still unused and is not downloaded.
+4. Tick "Use" for "DAX" again, with the network off: its overview shows the stored prices at once.
+5. Untick both: the screen says that no index is in use, and your shortlist still works.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

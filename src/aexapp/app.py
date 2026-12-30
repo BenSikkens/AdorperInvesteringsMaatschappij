@@ -79,6 +79,7 @@ def _build_window(repo: PriceRepository, settings: Settings):
     from aexapp.ui.main_window import (
         DownloadChoice,
         ExportChoice,
+        IndexChoice,
         IndexOverview,
         RenderingChoice,
         WatchlistChoice,
@@ -103,6 +104,10 @@ def _build_window(repo: PriceRepository, settings: Settings):
             ),
             skipped=lambda: settings.startup_skip,
             save=settings.set_startup_skip,
+        ),
+        index_choice=IndexChoice(
+            unused=lambda: settings.unused_indexes,
+            save=settings.set_unused_indexes,
         ),
         export_choice=ExportChoice(
             export=lambda path, symbols: export_prices(repo, path, symbols)
