@@ -28,6 +28,7 @@ Zowel de databron als het register spreken de simpele dataklassen `Instrument` e
 | `aexapp.instruments` | Laadt de instrumentenlijst uit CSV, met bij welke indexen elk aandeel hoort (zie "Meer dan één index") |
 | `aexapp.history` | `load_history` (volledige historie) en `update_history` (alleen dagen missing sinds de laatst opgeslagen dag), beide met voortgang en een faalrapport; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: voert de update uit en zet elke uitkomst (inclusief een crash) om in een `RefreshResult` met een bericht in gewone taal; gooit nooit een fout |
+| `aexapp.script_parser` | Leest een script van de indicatortaal tot een boom en weigert al het andere (zie "De indicatortaal") |
 | `aexapp.download` | Wat wordt gebruikt en opgehaald: `ticked_symbols(indexes, skipped, shortlist)`, `not_offered(indexes, unused, shortlist)` `pick(instruments, symbols)` en `large_download_question(count)`; geen Qt, geen database |
 | `aexapp.paths` | Per-gebruiker mappen en bestanden: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` op Windows, `~/Library/Application Support/AexApp` op macOS, `~/.local/share/AexApp` op Linux); de omgevingsvariabele `AEXAPP_DATA_DIR` vervangt die map (zie "Interfacevarianten vergelijken") |
 | `aexapp.panel_layout` | `divide`: hoe de hoogte van een grafiek wordt verdeeld over koers, volume en panelen, en welke panelen getoond worden; zonder Qt |
@@ -125,6 +126,12 @@ De lijst met indexen heeft een vakje "Download at startup" per index en een voor
 - Een indexoverzicht met instrumenten zonder opgeslagen koersen zegt hoeveel, met een knop "Download" voor die index.
 
 Een aandeel op de shortlist wordt zonder zijn index opgehaald als die index niet is aangevinkt, dus de vergelijking met de index in de details van zijn grafiek eindigt dan op de laatst opgeslagen dag van de index.
+
+## De indicatortaal
+
+De taal van [indicator-language.md](indicator-language.md) wordt verwerkt door modules zonder Qt en zonder database.
+
+`aexapp.script_parser.parse(source)` leest een script met de `ast`-module van Python, die ontleedt en nooit iets uitvoert, en kopieert het knoop voor knoop naar een eigen kleine boom (`Program`, `Assign`, `Output`, `Number`, `Name`, `Unary`, `Binary`, `Choose`, `Call`). Die kopie is een lijst van wat mag: elke andere constructie van Python geeft `ScriptError` met een gewone melding en de regel. Namen, het aantal waarden van een functie en periodes worden hier ook gecontroleerd, zodat een editor elke fout zonder koersen kan melden. Grenzen aan de lengte, het aantal bewerkingen en de diepte voorkomen dat een script de app bezighoudt.
 
 ## Grote downloads
 

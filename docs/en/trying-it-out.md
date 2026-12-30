@@ -1016,6 +1016,14 @@ The demo lists the new indices, shows a price in yen and the question before a l
 4. Tick "Use" for the "Russell 2000" and press "Update now" in it. The app says how many instruments it will download and asks to go on. Choose "No": nothing is downloaded.
 5. Choose "Yes", stop after a while with the cancel button and press "Update now" again: what has no prices yet is fetched first.
 
+## 71. The indicator language: mistakes
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py
+```
+
+The demo reads the examples of the [specification](indicator-language.md) and a few scripts with a mistake or something that is not allowed. You should see the line number and a plain reason for each of those.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

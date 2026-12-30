@@ -28,6 +28,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.instruments` | Loads the instrument list from CSV, including which indexes each stock is part of (see "More than one index") |
 | `aexapp.history` | `load_history` (full history) and `update_history` (only days missing since the last stored day), both with progress and a failure report; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: runs the update and turns every outcome (including a crash) into a `RefreshResult` with a plain-language message; never raises |
+| `aexapp.script_parser` | Reads a script of the indicator language into a tree, refusing everything else (see "The indicator language") |
 | `aexapp.download` | What is used and downloaded: `ticked_symbols(indexes, skipped, shortlist)`, `not_offered(indexes, unused, shortlist)` and `pick(instruments, symbols)` and `large_download_question(count)`; no Qt, no database |
 | `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux); the environment variable `AEXAPP_DATA_DIR` replaces that folder (see "Comparing interface variants") |
 | `aexapp.panel_layout` | `divide`: how the height of a chart is shared between the price, the volume and the panels, and which panels are shown; no Qt |
@@ -125,6 +126,12 @@ The list of indices has a "Download at startup" box per index and one for the sh
 - An index overview with instruments that have no stored prices says how many, with a "Download" button for that index.
 
 A stock on the shortlist is downloaded without its index when that index is not ticked, so the comparison with the index in its chart details then ends at the index's last stored day.
+
+## The indicator language
+
+The language of [indicator-language.md](indicator-language.md) is handled by modules without Qt and without a database.
+
+`aexapp.script_parser.parse(source)` reads a script with Python's `ast` module, which parses and never runs anything, and copies it node by node into a small tree of its own (`Program`, `Assign`, `Output`, `Number`, `Name`, `Unary`, `Binary`, `Choose`, `Call`). The copy is a list of what is allowed: any other construct of Python raises `ScriptError` with a plain message and the line. Names, the number of values of a function and periods are checked here too, so an editor can report every mistake without prices. Limits on the length, the number of operations and the depth keep a script from keeping the app busy.
 
 ## Large downloads
 

@@ -1016,6 +1016,14 @@ De demo noemt de nieuwe indices, toont een koers in yen en de vraag vóór een g
 4. Vink "Use" aan voor de "Russell 2000" en druk erin op "Update now". De app zegt hoeveel instrumenten hij gaat downloaden en vraagt of hij door moet gaan. Kies "No": er wordt niets gedownload.
 5. Kies "Yes", stop na een tijdje met de annuleerknop en druk opnieuw op "Update now": wat nog geen koersen heeft, wordt eerst opgehaald.
 
+## 71. De indicatortaal: fouten
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py
+```
+
+De demo leest de voorbeelden van de [specificatie](indicator-language.md) en een paar scripts met een fout of iets wat niet mag. Bij elk daarvan hoor je het regelnummer en een gewone reden te zien.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

@@ -20,6 +20,7 @@ Achtergrond en beslissingen: [AEX-design-decisions.md](../../AEX-design-decision
 
 - **Instrumentenlijst** (taak 8): 35 indexen en hun aandelen, gelezen uit een CSV-bestand.
 - **Indicatortaal** (taak 64): een [specificatie](indicator-language.md) van een kleine, veilige taal voor je eigen indicatoren.
+- **Parser van de indicatortaal** (taak 65): `aexapp.script_parser` leest een script en weigert, met het regelnummer, alles wat niet in de taal zit.
 - **Amerikaanse en wereldindices** (taak 83): S&P 500, Dow, Nasdaq 100 en Composite, Russell 2000, VIX, Nikkei, Hang Seng, ASX 200, TSX, Bovespa en Nifty 50, niet aangevinkt tot je ze kiest. Vóór het downloaden van meer dan 500 instrumenten vraagt de app het eerst.
 - **Europese indices** (taak 82): naast de AEX, AMX, AMS Next 20 en DAX nog 19, van MDAX en CAC 40 tot Stoxx 600 en FTSE 250, niet aangevinkt tot je ze kiest. Aandelen in ponden, pence, franken, kronen of złoty tonen hun valuta.
 - **Meer indexen** (taak 29): de lijst met indices is per regio gegroepeerd. AMX en AMS Next 20 (de vroegere AScX) zijn niet aangevinkt tot je "Use" aanvinkt; pas dan worden hun koersen gedownload. De AEX heeft zijn 30 aandelen.
