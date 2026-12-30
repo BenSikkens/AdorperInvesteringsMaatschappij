@@ -723,6 +723,16 @@ As the investor, I want the charts to use the house colours, so that they belong
 - The charts look right with software rendering on.
 - Depends on US-1309.
 
+### US-1311 Shortlist in a folding panel on the right (S, M)
+As the investor, I want my shortlist in a panel on the right of the start page that I can fold away sideways, so that my stocks are beside the rest of the page and out of the way when I do not want to see them.
+- On the start page the logo and the buttons are on the left and "My shortlist" is a panel on the right with name, last close, change and trend; at 1300 by 640 pixels all four are readable without scrolling sideways, also with the 1.5 times larger font.
+- A button on the panel folds it to a narrow strip at the right edge and unfolds it again; folding moves sideways, and the rest of the page takes the freed width.
+- The folded strip shows an arrow and the words "My shortlist", so it can be found, and works with the mouse and with the keyboard alone.
+- Folded or unfolded is remembered for the next start; it is unfolded until I change it.
+- In the panel, opening a chart, comparing, exporting and "Edit shortlist..." work as they do now; with no stocks chosen it says so and offers "Choose stocks...".
+- The list of indices and the index overviews keep the full width and have no panel.
+- Depends on US-1305 and US-1308.
+
 ---
 
 ## Out of scope
