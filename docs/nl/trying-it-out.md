@@ -301,7 +301,7 @@ In de app, dubbelklik een rij: een kaartvenster opent met het laatste jaar candl
 .venv/bin/python scripts/examples/compare_chart_demo.py compare.png
 ```
 
-In de app, Ctrl-klik (of Shift-klik) twee of drie rijen, en druk dan "Compare selected" (hij blijft uitgeschakeld tot een aandeel anders dan de index is geselecteerd). Eén venster opent met de index van je aandelen (dik gestreept zwart; in deze check de AEX) en je aandelen, allemaal startend op 100 op dezelfde dag; de legenda en de ticker aan het eind van elke lijn zeggen welke welke is, en de regel boven de kaart toont de waarde van elke lijn voor de dag onder de muis. Klik 1M ... Max: de lijnen starten opnieuw op 100 aan het begin van die periode. Vóór deze check is de tabel ongesorteerd (AEX eerst, dan op naam) tot je een kop klikt. De demo print, per bereik, de gemeenschappelijke startdag en de eindwaarde van elke lijn, en bewaart een afbeelding.
+In de app, Ctrl-klik (of Shift-klik) twee of drie rijen, en druk dan "Compare selected" (hij blijft uitgeschakeld tot een aandeel anders dan de index is geselecteerd). Eén venster opent met de index van je aandelen (dikke donkere streepjeslijn; in deze check de AEX) en je aandelen, allemaal startend op 100 op dezelfde dag; de legenda en de ticker aan het eind van elke lijn zeggen welke welke is, en de regel boven de kaart toont de waarde van elke lijn voor de dag onder de muis. Klik 1M ... Max: de lijnen starten opnieuw op 100 aan het begin van die periode. Vóór deze check is de tabel ongesorteerd (AEX eerst, dan op naam) tot je een kop klikt. De demo print, per bereik, de gemeenschappelijke startdag en de eindwaarde van elke lijn, en bewaart een afbeelding.
 
 ## 18. Kies wat je followed
 
@@ -958,7 +958,22 @@ Het eerste print hoe leesbaar de kleurparen zijn. In de app:
 2. Selecteer een rij: die wordt lichtgroen, en de pijlen, tekens en trendlijnen blijven leesbaar.
 3. Tab door een scherm: de bediening met de focus heeft een duidelijk kader.
 4. Zet de computer op een donker thema en start de app opnieuw: hij ziet er hetzelfde uit.
-5. Open een grafiek: het venster heeft de huiskleuren; de grafiek zelf is nog wit tot taak 86.
+5. Open een grafiek: het venster en de grafiek hebben de huiskleuren.
+
+## 67. De grafieken in de huiskleuren
+
+```bash
+.venv/bin/python scripts/examples/chart_colours_demo.py
+```
+
+Het eerste toont hoe goed de lijnkleuren afsteken. In de app:
+
+1. Open een grafiek. De achtergrond heeft de lichte krijtkleur en de assen zijn donkergroen.
+2. Stijgende candles zijn hol en dalende gevuld. Dagen met een volumepiek hebben donkere staven, andere dagen lichte.
+3. Zet SMA, EMA, de Bollinger Bands en de RSI aan. Elke lijn staat met naam in een legenda, en de EMA is gestreept.
+4. Beweeg de muis over de grafiek: het gestreepte dradenkruis en het raster zijn te zien. Zet onder "Advanced" steun en weerstand aan: de labels zijn leesbaar.
+5. Selecteer een paar aandelen en kies "Compare selected". De index is een dikke gestreepte lijn en elk aandeel heeft een eigen kleur en streepstijl, ook met "Relative strength" aangevinkt.
+6. Zet software rendering aan en start opnieuw: de grafieken zien er hetzelfde uit, met minder vloeiende lijnen.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

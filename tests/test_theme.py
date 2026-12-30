@@ -65,11 +65,10 @@ def test_the_contrast_rule_and_why_gold_is_not_for_text():
 
 
 def test_the_colours_are_written_down_in_one_place():
-    """No screen writes a colour itself; the chart lines follow with the charts."""
-    charts = {"chart_window.py", "compare_window.py"}
+    """No screen or chart writes a colour itself."""
     found = {
         path.name: re.findall(r"#[0-9a-fA-F]{6}\b|Qt\.(?:black|white)\b", path.read_text("utf-8"))
-        for path in (SOURCE / "ui").glob("*.py") if path.name not in charts
+        for path in (SOURCE / "ui").glob("*.py")
     }
     assert {name: hits for name, hits in found.items() if hits} == {}
 

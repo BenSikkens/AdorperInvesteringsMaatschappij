@@ -14,12 +14,30 @@ from PySide6.QtWidgets import (
 )
 
 from aexapp.chartdata import RANGES, REFERENCE_SYMBOL, Bars, RebasedSeries, range_start, rebase
+from aexapp.colours import (
+    CHART_AXIS,
+    CHART_BACKGROUND,
+    CHART_REFERENCE,
+    COMPARE_PALETTE,
+)
 from aexapp.relative import relative_strength_lines
 from aexapp.repository import PriceRow
 from aexapp.ui.focus_order import RANGE_BUTTON_STYLE, mark_only, set_tab_order
 
-#: Line colours that stay apart for most kinds of colour blindness (Okabe-Ito).
-PALETTE = ("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#6A3D9A")
+#: Dash styles of the compared stocks. A dashed line is left out: that is the index.
+STYLES = (Qt.SolidLine, Qt.DashDotLine, Qt.DotLine, Qt.DashDotDotLine)
+
+
+def line_style(number: int) -> tuple[str, Qt.PenStyle]:
+    """Return the colour and dash style of a compared stock.
+
+    Stocks differ in style as well as colour, so they stay apart for a colour-blind reader.
+
+    :param number: The place of the stock among the lines, from 0; the index does not count.
+    :returns: The colour and the dash style.
+    """
+    return (COMPARE_PALETTE[number % len(COMPARE_PALETTE)], STYLES[number % len(STYLES)])
+
 
 _STYLE_CHECKED = RANGE_BUTTON_STYLE
 
@@ -27,11 +45,11 @@ _STYLE_CHECKED = RANGE_BUTTON_STYLE
 class CompareWindow(QWidget):
     """Lines rebased to 100 on one date, with a legend, end labels and a hover read-out.
 
-    The reference (an index) is drawn as a thick dashed black line, the others in
-    colour, and every line carries its ticker at its end, so lines are never told
-    apart by colour alone. A tick box adds a panel with the relative strength of each
-    stock against that index. The window gets plain price rows and knows nothing
-    about the database.
+    The reference (an index) is drawn as a thick dashed dark line, the others in
+    a colour and dash style of their own, and every line carries its ticker at its end, so
+    lines are never told apart by colour alone. A tick box adds a panel with the relative
+    strength of each stock against that index. The window gets plain price rows and knows
+    nothing about the database.
 
     :param series: ``(symbol, name, rows)`` for each instrument; the reference
         should come first. Instruments without rows are left out and listed.
@@ -57,6 +75,7 @@ class CompareWindow(QWidget):
         #: Each stock's relative strength line against the index (start = 100), by ticker.
         self.relative: dict[str, object] = {}
         self._colours: dict[str, str] = {}
+        self._styles: dict[str, Qt.PenStyle] = {}
         self._rs_items: list[object] = []
         self._rs_on = False
         self._range = "1Y"
@@ -89,7 +108,7 @@ class CompareWindow(QWidget):
         set_tab_order([self.rs_check, *self.range_buttons.values()])
 
         self.glw = pg.GraphicsLayoutWidget()
-        self.glw.setBackground("#ffffff")
+        self.glw.setBackground(CHART_BACKGROUND)
         # The comparison has no chart keys yet, so Tab must not stop on an unmarked chart.
         self.glw.setFocusPolicy(Qt.NoFocus)
         layout.addWidget(self.glw)
@@ -101,23 +120,23 @@ class CompareWindow(QWidget):
         self.rs_plot.setMouseEnabled(x=True, y=False)
         self.rs_plot.vb.setAutoVisible(y=True)
         self.rs_plot.addItem(pg.InfiniteLine(
-            pos=100, angle=0, movable=False, pen=pg.mkPen("#000000", width=1, style=Qt.DashLine)),
+            pos=100, angle=0, movable=False, pen=pg.mkPen(CHART_AXIS, width=1, style=Qt.DashLine)),
             ignoreBounds=True)
         for axis in ("left", "bottom"):
-            self.rs_plot.getAxis(axis).setPen("#333333")
-            self.rs_plot.getAxis(axis).setTextPen("#333333")
+            self.rs_plot.getAxis(axis).setPen(CHART_AXIS)
+            self.rs_plot.getAxis(axis).setTextPen(CHART_AXIS)
         self.glw.ci.layout.setRowStretchFactor(0, 3)
         self.set_relative_strength(False)
         self.plot.showGrid(x=True, y=True, alpha=0.2)
         self.plot.setLabel("left", "Rebased (start = 100)")
         for axis in ("left", "bottom"):
-            self.plot.getAxis(axis).setPen("#333333")
-            self.plot.getAxis(axis).setTextPen("#333333")
+            self.plot.getAxis(axis).setPen(CHART_AXIS)
+            self.plot.getAxis(axis).setTextPen(CHART_AXIS)
         self.plot.setMouseEnabled(x=True, y=False)
         self.plot.vb.setAutoVisible(y=True)  # the value axis follows the visible part
-        self.legend = self.plot.addLegend(offset=(10, 10), labelTextColor="#000000")
+        self.legend = self.plot.addLegend(offset=(10, 10), labelTextColor=CHART_AXIS)
         self._vline = pg.InfiniteLine(angle=90, movable=False,
-                                      pen=pg.mkPen("#888888", style=Qt.DashLine))
+                                      pen=pg.mkPen(CHART_REFERENCE, style=Qt.DashLine))
         self.plot.addItem(self._vline, ignoreBounds=True)
         self._vline.hide()
         self.plot.scene().sigMouseMoved.connect(self._on_mouse_moved)
@@ -155,16 +174,22 @@ class CompareWindow(QWidget):
         if len(self.lines) < 2:
             self._explain_missing()
             return
-        palette = iter(PALETTE * 4)
         self._colours = {}
+        self._styles = {}
+        stocks = 0
         for line in self.lines:
             reference = line.symbol == self.reference
-            pen = (pg.mkPen("#000000", width=3, style=Qt.DashLine) if reference
-                   else pg.mkPen(next(palette), width=2))
+            if reference:
+                pen = pg.mkPen(CHART_AXIS, width=3, style=Qt.DashLine)
+            else:
+                colour, style = line_style(stocks)
+                stocks += 1
+                pen = pg.mkPen(colour, width=2, style=style)
             self._colours[line.symbol] = pen.color().name()
+            self._styles[line.symbol] = pen.style()
             item = self.plot.plot(line.x, line.values, pen=pen, name=line.symbol)
             item.setClipToView(True)
-            label = pg.TextItem(line.symbol, color="#000000" if reference else pen.color(),
+            label = pg.TextItem(line.symbol, color=pen.color(),
                                 anchor=(0, 0.5))
             label.setPos(float(line.x[-1]), float(line.values[-1]))
             self.plot.addItem(label, ignoreBounds=True)
@@ -204,7 +229,8 @@ class CompareWindow(QWidget):
         x = self.lines[0].x
         for symbol, values in self.relative.items():
             colour = self._colours[symbol]
-            line = self.rs_plot.plot(x, values, pen=pg.mkPen(colour, width=2))
+            line = self.rs_plot.plot(x, values, pen=pg.mkPen(colour, width=2,
+                                                      style=self._styles[symbol]))
             line.setClipToView(True)
             label = pg.TextItem(symbol, color=colour, anchor=(0, 0.5))
             label.setPos(float(x[-1]), float(values[-1]))
