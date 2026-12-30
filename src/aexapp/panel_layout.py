@@ -8,6 +8,7 @@ position the user can scroll.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -53,6 +54,23 @@ def _fitting(minimums: Sequence[int], room: int) -> int:
         used += minimum
         count += 1
     return count
+
+
+def least_total(volume_min: int, panel_mins: Sequence[int], dates: int = 0) -> int:
+    """Return the lowest chart height at which :func:`divide` can keep its promises.
+
+    Below it, the price chart cannot keep its share while the volume chart and the tallest
+    panel get their minimum height.
+
+    :param volume_min: Least height of the volume chart.
+    :param panel_mins: Least height of every panel that is switched on.
+    :param dates: Height the dates under the lowest chart need.
+    """
+    below = volume_min + dates + max(panel_mins, default=0)
+    total = math.ceil(below / (1 - PRICE_SHARE))
+    while int(total * (1 - PRICE_SHARE)) < below:    # rounding in divide
+        total += 1
+    return total
 
 
 def divide(total: int, volume_min: int, panel_mins: Sequence[int], first: int = 0,

@@ -12,7 +12,7 @@ from PySide6.QtGui import QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from aexapp.panel_layout import MIN_HEIGHT, PRICE_SHARE, divide  # noqa: E402
+from aexapp.panel_layout import MIN_HEIGHT, PRICE_SHARE, divide, least_total  # noqa: E402
 from aexapp.repository import PriceRow  # noqa: E402
 from aexapp.ui.chart_panels import ChartPanelsWindow  # noqa: E402
 from aexapp.ui.chart_window import ChartWindow  # noqa: E402
@@ -95,6 +95,18 @@ def test_divide_shows_one_panel_however_small_the_chart_is():
     """There is always something to scroll to."""
     assert len(divide(100, 80, [80, 80, 80]).panels) == 1
     assert divide(600, 80, []).panels == ()
+
+
+def test_least_total_is_where_price_volume_and_one_panel_fit():
+    """At that height nothing is below its minimum; one pixel less and something is."""
+    for tallest in (80, 127, 143):
+        total = least_total(90, [80, tallest], dates=40)
+        found = divide(total, 90, [tallest], dates=40)
+        assert found.price >= total * PRICE_SHARE
+        assert found.volume >= 90 and found.panels[0] >= tallest
+        less = divide(total - 1, 90, [tallest], dates=40)
+        assert less.price < (total - 1) * PRICE_SHARE
+    assert least_total(80, []) >= 80
 
 
 @pytest.mark.parametrize("docked", [False, True])
@@ -200,3 +212,23 @@ def test_a_panel_switched_on_is_brought_into_view(qapp):
     QApplication.processEvents()
     assert chart.obv_plot.isVisible()
     window.close()
+
+
+@pytest.mark.parametrize("docked", [False, True])
+def test_a_window_cannot_get_too_low_for_the_price_chart(qapp, docked):
+    """Making the window very low with a large font stops where the price keeps its share."""
+    normal = qapp.font()
+    bigger = qapp.font()
+    bigger.setPointSizeF(normal.pointSizeF() * 1.8)
+    qapp.setFont(bigger)
+    try:
+        window, chart = open_chart(1000, 200, docked=docked)
+        for first in range(chart.panel_scroll.maximum() + 1):
+            chart.panel_scroll.setValue(first)
+            QApplication.processEvents()
+            assert chart.price_plot.size().height() >= PRICE_SHARE * chart._chart_height() - 1
+            for i in shown(chart):
+                assert panels(chart)[i].size().height() >= MIN_HEIGHT - 1
+        window.close()
+    finally:
+        qapp.setFont(normal)
