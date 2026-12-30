@@ -239,13 +239,25 @@ As the investor, I want to be told when a newer app version exists, so that a br
 
 ## E8. Scope extensions
 
-### US-801 Other Amsterdam indices (S, M)
-As the investor, I want AMX and AScX and their constituents, so that I can follow mid and small caps.
-- The index selection screen also lists the AMX and the AScX with their number of stocks; both are unticked until I tick them, so nothing extra is downloaded by itself.
-- Ticking one and opening it offers to download it, and after the download it works as the AEX does: overview, charts, comparison and "against the index" with its own index.
+### US-801 More indices and their stocks (S, L)
+As the investor, I want the other Dutch, European and world indices and their stocks, so that I can follow any market I choose.
+- The index selection screen lists the AEX, the DAX, the AScX and every index in the list below, each with its number of stocks, grouped by region; all but the AEX and DAX are unticked until I tick them, so nothing extra is downloaded by itself.
+- Every index comes with its stocks (the VIX has none); after ticking and downloading, it works as the AEX does: overview, charts, comparison and "against the index" with its own index. A stock in several indices is downloaded once.
 - Adding an index is done by data, not code.
-- Every added ticker is checked against the data source; one that returns no prices is listed with its reason in the data verification document and does not stop the others from downloading.
+- Every added ticker is checked against the data source; one that returns no prices is listed with its reason in the data verification document and does not stop the others from downloading. The document says where each stock list came from and on what date.
+- A price in another currency than the euro is shown with its currency (such as pounds, pence, dollars or yen), never as euros.
+- The pre-filled database stays AEX and DAX only; prices of other indices are downloaded when I first ask for them, with progress, and a stopped download can be continued.
 - The welcome text and the user documentation no longer name the AEX and DAX as the only indices.
+- The list of indices to add:
+  - Netherlands: AMX (^AMX), AScX
+  - Germany: MDAX (^MDAXI), SDAX (^SDAXI), TecDAX (^TECDAX)
+  - Belgium, France: BEL 20 (^BFX), CAC 40 (^FCHI)
+  - Europe-wide: Euro Stoxx 50 (^STOXX50E), Stoxx 600 (^STOXX)
+  - Southern Europe: IBEX 35 (^IBEX), FTSE MIB (FTSEMIB.MI), PSI (PSI20.LS)
+  - Other euro area: ATX (^ATX), ISEQ (^ISEQ), OMX Helsinki 25 (^OMXH25)
+  - Non-euro Europe: FTSE 100 (^FTSE), FTSE 250 (^FTMC), SMI (^SSMI), Stockholm (^OMX), Copenhagen (^OMXC25), Oslo (OBX.OL)
+  - US: S&P 500 (^GSPC), Dow (^DJI), Nasdaq Composite (^IXIC), Nasdaq 100 (^NDX), Russell 2000 (^RUT), VIX (^VIX)
+  - Rest of world: Nikkei (^N225), Hang Seng (^HSI), ASX 200 (^AXJO), TSX (^GSPTSE), Bovespa (^BVSP), Nifty 50 (^NSEI)
 - Depends on US-004 and US-1307.
 
 ### US-802 Intraday data (C, L)
