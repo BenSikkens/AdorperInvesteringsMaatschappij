@@ -24,7 +24,7 @@ dev = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-"aexapp.data" = ["*.csv", "logo/*.png", "logo/*.ico"]
+"aexapp.data" = ["*.csv", "logo/*.png", "logo/*.ico", "fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

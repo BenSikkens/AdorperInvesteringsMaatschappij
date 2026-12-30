@@ -945,6 +945,21 @@ In the app:
 4. With the keyboard only: Tab to the strip and press Enter or Space.
 5. Open "Indices" and an index: they use the whole width and have no strip.
 
+## 66. The house colours
+
+```bash
+python scripts/examples/theme_demo.py
+python -m aexapp
+```
+
+The first prints how readable the colour pairs are. In the app:
+
+1. The windows are chalk white with dark green text, table headings dark green with a gold line, and headings such as "My shortlist" use the lettering of the logo.
+2. Select a row: it turns pale green, and the arrows, signs and trend lines stay readable.
+3. Tab through a screen: the control with the focus has a clear frame.
+4. Switch the computer to a dark theme and start the app again: it looks the same.
+5. Open a chart: the window has the house colours; the chart itself is still white until task 86.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

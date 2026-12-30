@@ -34,6 +34,8 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.branding` | The names the user sees: `APP_NAME` (Adorper Investerings Maatschappij), `SHORT_NAME` (AI-mij) and `WINDOW_TITLE`; the package and the data folder keep their old names |
 | `aexapp.ui.start_page` | `StartPage`: the top of the start page, with the logo, "Indices" and "Indicator settings..."; the shortlist beside it is the price table |
 | `aexapp.ui.side_panel` | `SidePanel`: content docked at the right that folds sideways to a `FoldHandle` strip |
+| `aexapp.colours` | The house colours and what the interface uses them for, with `contrast`; no Qt |
+| `aexapp.ui.theme` | `apply_theme(app)`, `TABLE_STYLE` and the heading lettering |
 | `aexapp.ui.logo` | `logo_label(height)` and `app_icon()`, from the images in `aexapp/data/logo` |
 | `aexapp.ui.index_screen` | `IndexScreen`: one button per index with its number of stocks, in a scroll area |
 | `aexapp.ui.indicator_screen` | `SharedIndicators` (the one indicator choice of all charts) and `IndicatorScreen` (a tick box per indicator) |
@@ -152,6 +154,14 @@ The window has three pages in a `QStackedWidget`: the list of indices, the price
 The design is kept as SVG in `packaging/logo` (`crest.svg`, `name.svg`, `mark.svg`). The app ships images drawn from it, under `src/aexapp/data/logo`: the horizontal logo, the mark in six sizes and `AI-mij.ico`. Qt's SVG support cannot draw the curved motto or clip the shield, and the design's fonts (Marcellus and Jost) are not on the user's computer, so `scripts/make_logo.py` draws them once and the results are committed. Run it again only when the design changes, with a folder holding the two font files.
 
 `app` gives the whole application the mark as window icon. `--self-check` fails when the images are missing, so a build that left them out is caught.
+
+## House colours and headings
+
+`aexapp.colours` is the one place for the colours of the interface; screens and style sheets take them from there, and a test fails when a screen writes a colour itself. The same test file checks that every pair in `TEXT_PAIRS` has a contrast of at least 4.5 to 1. Gold is too faint for text on chalk white, so it is used for lines only.
+
+`ui.theme.apply_theme` sets the Fusion style, a palette with those colours and the light colour scheme, so the app looks the same on every system, also with a dark system theme. Table headings and chosen rows are styled on the table (`TABLE_STYLE`), not with a style sheet on the whole app. Headings use Marcellus, shipped with its licence in `aexapp/data/fonts`; `--self-check` fails when it cannot be read.
+
+The colours of the lines and backgrounds in the charts are still in `chart_window` and `compare_window`.
 
 ## Charts
 

@@ -945,6 +945,21 @@ In de app:
 4. Met alleen het toetsenbord: Tab naar de strook en druk op Enter of spatie.
 5. Open "Indices" en een index: die gebruiken de hele breedte en hebben geen strook.
 
+## 66. De huiskleuren
+
+```bash
+python scripts/examples/theme_demo.py
+python -m aexapp
+```
+
+Het eerste print hoe leesbaar de kleurparen zijn. In de app:
+
+1. De vensters zijn kalkwit met donkergroene tekst, tabelkoppen donkergroen met een gouden lijn, en koppen zoals "My shortlist" gebruiken de letter van het logo.
+2. Selecteer een rij: die wordt lichtgroen, en de pijlen, tekens en trendlijnen blijven leesbaar.
+3. Tab door een scherm: de bediening met de focus heeft een duidelijk kader.
+4. Zet de computer op een donker thema en start de app opnieuw: hij ziet er hetzelfde uit.
+5. Open een grafiek: het venster heeft de huiskleuren; de grafiek zelf is nog wit tot taak 86.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

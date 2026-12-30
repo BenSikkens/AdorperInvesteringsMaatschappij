@@ -34,6 +34,8 @@ Zowel de databron als het register spreken de simpele dataklassen `Instrument` e
 | `aexapp.branding` | De namen die de gebruiker ziet: `APP_NAME` (Adorper Investerings Maatschappij), `SHORT_NAME` (AI-mij) en `WINDOW_TITLE`; het pakket en de datamap houden hun oude naam |
 | `aexapp.ui.start_page` | `StartPage`: de bovenkant van de startpagina, met het logo, "Indices" en "Indicator settings..."; de shortlist ernaast is de koerstabel |
 | `aexapp.ui.side_panel` | `SidePanel`: inhoud rechts vastgezet die zijwaarts wegvouwt tot een `FoldHandle`-strook |
+| `aexapp.colours` | De huiskleuren en waarvoor de interface ze gebruikt, met `contrast`; geen Qt |
+| `aexapp.ui.theme` | `apply_theme(app)`, `TABLE_STYLE` en de letter van de koppen |
 | `aexapp.ui.logo` | `logo_label(height)` en `app_icon()`, uit de afbeeldingen in `aexapp/data/logo` |
 | `aexapp.ui.index_screen` | `IndexScreen`: een knop per index met het aantal aandelen, in een scrollgebied |
 | `aexapp.ui.indicator_screen` | `SharedIndicators` (de ene indicatorkeuze van alle grafieken) en `IndicatorScreen` (een vinkje per indicator) |
@@ -152,6 +154,14 @@ Het venster heeft drie pagina's in een `QStackedWidget`: de lijst met indexen, d
 Het ontwerp staat als SVG in `packaging/logo` (`crest.svg`, `name.svg`, `mark.svg`). De app levert daaruit getekende afbeeldingen mee, onder `src/aexapp/data/logo`: het horizontale logo, het beeldmerk in zes maten en `AI-mij.ico`. De SVG-ondersteuning van Qt kan het gebogen motto niet tekenen en het schild niet bijsnijden, en de lettertypen van het ontwerp (Marcellus en Jost) staan niet op de computer van de gebruiker, dus `scripts/make_logo.py` tekent ze één keer en de resultaten staan in git. Voer het alleen opnieuw uit als het ontwerp verandert, met een map waarin de twee lettertypebestanden staan.
 
 `app` geeft de hele applicatie het beeldmerk als vensterpictogram. `--self-check` faalt als de afbeeldingen ontbreken, zodat een build die ze wegliet wordt opgemerkt.
+
+## Huiskleuren en koppen
+
+`aexapp.colours` is de ene plek voor de kleuren van de interface; schermen en style sheets halen ze daar, en een test faalt als een scherm zelf een kleur schrijft. Hetzelfde testbestand controleert dat elk paar in `TEXT_PAIRS` een contrast van minstens 4,5 op 1 heeft. Goud is te flets voor tekst op kalkwit, dus het wordt alleen voor lijnen gebruikt.
+
+`ui.theme.apply_theme` zet de Fusion-stijl, een palet met die kleuren en het lichte kleurenschema, zodat de app er op elk systeem hetzelfde uitziet, ook met een donker systeemthema. Tabelkoppen en gekozen rijen zijn op de tabel gestijld (`TABLE_STYLE`), niet met een style sheet op de hele app. Koppen gebruiken Marcellus, meegeleverd met de licentie in `aexapp/data/fonts`; `--self-check` faalt als hij niet gelezen kan worden.
+
+De kleuren van de lijnen en achtergronden in de grafieken staan nog in `chart_window` en `compare_window`.
 
 ## Grafieken
 

@@ -14,7 +14,13 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from aexapp.repository import PriceRow  # noqa: E402
 from aexapp.ui.chart_window import ChartWindow  # noqa: E402
 from aexapp.ui.compare_window import CompareWindow  # noqa: E402
-from aexapp.ui.focus_order import focus_frame_style, restore_focus, set_tab_order, tab_stops  # noqa: E402
+from aexapp.ui.focus_order import (  # noqa: E402
+    FOCUS_COLOUR,
+    focus_frame_style,
+    restore_focus,
+    set_tab_order,
+    tab_stops,
+)
 from aexapp.ui.main_window import MainWindow  # noqa: E402
 from aexapp.watchlist import WatchlistEntry  # noqa: E402
 
@@ -124,7 +130,7 @@ def test_focus_style_keeps_the_size_and_names_the_selector():
     """The frame is transparent until the focus arrives, so nothing moves."""
     style = focus_frame_style("QTableView")
     assert "QTableView {border: 2px solid transparent;}" in style
-    assert "QTableView:focus {border: 2px solid #1a56b0;}" in style
+    assert f"QTableView:focus {{border: 2px solid {FOCUS_COLOUR};}}" in style
 
 
 def grab_bytes(widget):

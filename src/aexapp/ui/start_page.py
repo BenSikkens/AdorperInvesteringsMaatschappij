@@ -9,7 +9,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
 
-from aexapp.ui.focus_order import FOCUS_COLOUR
+from aexapp import colours
 from aexapp.ui.logo import logo_label
 
 #: The heading of the investor's own stocks.
@@ -18,11 +18,12 @@ SHORTLIST_LABEL = "My shortlist"
 LOGO_HEIGHT = 230
 
 _BUTTON_STYLE = (
-    "QPushButton {font-size: 16pt; padding: 12px; border: 2px solid #777777;"
-    " border-radius: 6px; background: #f4f6fa; color: #000000;} "
-    f"QPushButton:focus {{border: 3px solid {FOCUS_COLOUR}; background: #dde6f3;}} "
+    f"QPushButton {{font-size: 16pt; padding: 12px; border: 2px solid {colours.BORDER};"
+    f" border-radius: 6px; background: {colours.BUTTON}; color: {colours.TEXT};}} "
+    f"QPushButton:focus {{border: 3px solid {colours.FOCUS}; background: {colours.FOCUS_FILL};}} "
     # Dashed as well as grey, so that it does not rest on colour alone.
-    "QPushButton:disabled {border: 2px dashed #8a8a8a; background: transparent; color: #666666;}"
+    f"QPushButton:disabled {{border: 2px dashed {colours.BORDER}; background: transparent;"
+    f" color: {colours.DISABLED_TEXT};}}"
 )
 
 

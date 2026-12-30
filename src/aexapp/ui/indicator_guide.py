@@ -27,6 +27,7 @@ from aexapp.explanations import (
     normalise_language,
     texts,
 )
+from aexapp.ui.theme import HEADING_CSS, load_fonts
 
 
 @dataclass(frozen=True)
@@ -110,6 +111,8 @@ class IndicatorGuide(QDialog):
         self.language_label.setText(f"{labels.language}:")
         self.language_box.setAccessibleName(labels.language)
         self.buttons.button(QDialogButtonBox.Close).setText(labels.close)
+        load_fonts()
+        self.browser.document().setDefaultStyleSheet(f"h2, h3 {{{HEADING_CSS}}}")
         self.browser.setHtml(guide_html(self.language))
 
     def _language_picked(self, _index: int) -> None:
