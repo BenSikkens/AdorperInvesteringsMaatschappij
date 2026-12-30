@@ -62,6 +62,7 @@ Use pydoc-compatible docstrings (PEP 257) on every module, package, class, funct
 ## Decisions already made (don't re-litigate)
 
 - **Scope:** personal use only, no redistribution. End-of-day data first; intraday is a possible later step. Native desktop app, not a web app, and not a terminal UI.
+- **Indices:** AEX and DAX are built. AMX and AScX are wanted too (task 29), and the investor chooses which indices they use (task 81); neither is built yet.
 - **Data source:** Yahoo Finance via `yfinance`. Indexes `^AEX` and `^GDAXI`; Amsterdam stocks use the `.AS` suffix (e.g. `ASML.AS`), German ones `.DE` (e.g. `SAP.DE`). The bundled constituent list is `src/aexapp/data/instruments.csv` (25 AEX and 40 DAX stocks; the `member_of` column says which index); its source and verification status are in `docs/en/data-verification.md`. Check coverage with `python -m aexapp.checks coverage`. Fallbacks are EODHD or FMP free tiers (untested for these tickers).
 - **Storage:** SQLite behind a `PriceRepository`, using SQLAlchemy Core.
 - **Front end:** Python with PySide6 and pyqtgraph.
@@ -96,7 +97,6 @@ Watchlist table (last price, daily % change, sparkline). Double-click opens a ca
 ## Open questions
 
 - Is the target PC 64-bit, and what are its RAM and Windows 10 build?
-- AMX and AScX as well as the AEX and DAX?
 - Do EODHD and FMP free tiers return `^AEX` and `.AS` tickers?
 
 ## Working notes
