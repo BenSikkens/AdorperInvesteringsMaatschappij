@@ -8,7 +8,7 @@ The goal is a personal desktop app that stores and charts daily data for the AEX
 
 - Personal use only, no redistribution. This keeps the free data options and Euronext's free delayed-data policy usable.
 - Daily (end-of-day) data first. Intraday data is a possible later step.
-- Index scope: the AEX, and since task 37 also the DAX (another index is rows in the instrument list). AMX and AScX are wanted too (confirmed 2026-12-30; not built yet, task 29). The investor chooses which indices they use (task 81); AMX and AScX will start unticked. The design covers any Euronext Amsterdam index.
+- Index scope: the AEX, and since task 37 also the DAX (another index is rows in the instrument list). Widened on 2026-12-30 to AMX, AScX and the main European, US and world indices, each with its stocks (not built yet; tasks 29, 82 and 83 in that order). The investor chooses which indices they use (task 81); new ones start unticked. Prices in other currencies than the euro are shown with their currency. The pre-filled database and installer stay AEX and DAX only.
 - Not a web app. The front end is a native desktop application.
 
 ## Data sources
@@ -36,7 +36,8 @@ Decision: SQLite first, behind a repository class, so the database can later be 
 Capacity is not a concern. SQLite's documented maximum is about 281 TB, and it stays comfortable up to tens or hundreds of GB. Rough estimates (approximate):
 
 - 25 stocks over 25 years of daily data: about 150,000 rows, a few MB.
-- About 100 stocks including AMX and AScX: well under 100 MB.
+- The AEX and DAX (67 instruments): about 39 MB.
+- Every wanted index ticked, several thousand instruments: a few GB and a first download of hours (rough extrapolation, not measured).
 - Minute data for 100 stocks: a few million rows per year.
 
 The main limit is a single writer at a time, which does not matter for one daily job.
@@ -105,6 +106,7 @@ Checks on the target machine:
 Open questions:
 
 - Is the target PC 64-bit, and what are its RAM and exact Windows 10 build?
+- Is there a free, dependable source for the stock lists of the very large indices (Russell 2000, Nasdaq Composite), and does Yahoo tolerate downloading thousands of tickers? Untested.
 - Is end-of-day data enough, or is intraday needed later?
 - Do the free tiers of EODHD and FMP return `^AEX` and `.AS` tickers? Untested.
 

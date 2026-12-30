@@ -239,13 +239,15 @@ As the investor, I want to be told when a newer app version exists, so that a br
 
 ## E8. Scope extensions
 
-### US-801 Other Amsterdam indices (S, M)
-As the investor, I want AMX and AScX and their constituents, so that I can follow mid and small caps.
-- The index selection screen also lists the AMX and the AScX with their number of stocks; both are unticked until I tick them, so nothing extra is downloaded by itself.
-- Ticking one and opening it offers to download it, and after the download it works as the AEX does: overview, charts, comparison and "against the index" with its own index.
-- Adding an index is done by data, not code.
-- Every added ticker is checked against the data source; one that returns no prices is listed with its reason in the data verification document and does not stop the others from downloading.
-- The welcome text and the user documentation no longer name the AEX and DAX as the only indices.
+### US-801 Grouped index screen, AMX and AScX (S, M)
+As the investor, I want the AMX and AScX and their stocks on a screen grouped by region, so that I can follow Dutch mid and small caps and find an index easily when there are many.
+- The index selection screen lists the AEX, the DAX, the AMX (^AMX) and the AScX, each with its number of stocks, grouped by region; it works with the keyboard only and scrolls when the list is longer than the window.
+- The AMX and AScX are unticked until I tick them, so nothing extra is downloaded by itself.
+- The AMX and AScX come with their stocks: after ticking and downloading, it works as the AEX does: overview, charts, comparison and "against the index" with its own index. A stock in several indices is downloaded once.
+- Adding an index and its region is done by data, not code.
+- Every added ticker is checked against the data source; one that returns no prices is listed with its reason in the data verification document and does not stop the others from downloading. The document says where each stock list came from and on what date.
+- A price in another currency than the euro is shown with its currency (such as pounds, pence, dollars or yen), never as euros.
+- The pre-filled database stays AEX and DAX only; prices of other indices are downloaded when I first ask for them. The welcome text and the user documentation no longer name the AEX and DAX as the only indices.
 - Depends on US-004 and US-1307.
 
 ### US-802 Intraday data (C, L)
@@ -265,6 +267,25 @@ As the investor, I want the DAX index and its constituent stocks, so that I can 
 - The UI can show DAX data alongside or instead of AEX data (index picker or separate watchlist).
 - Adding a new index is done by data (CSV), not code.
 - Closing levels for at least 5 sample dates are spot-checked against a German source (e.g. boerse-frankfurt.de).
+
+### US-805 Other European indices and their stocks (S, L)
+As the investor, I want the other European indices and their stocks, so that I can follow companies across Europe.
+- The screen also lists these, grouped by region, all unticked: MDAX (^MDAXI), SDAX (^SDAXI), TecDAX (^TECDAX), BEL 20 (^BFX), CAC 40 (^FCHI), Euro Stoxx 50 (^STOXX50E), Stoxx 600 (^STOXX), IBEX 35 (^IBEX), FTSE MIB (FTSEMIB.MI), PSI (PSI20.LS), ATX (^ATX), ISEQ (^ISEQ), OMX Helsinki 25 (^OMXH25), FTSE 100 (^FTSE), FTSE 250 (^FTMC), SMI (^SSMI), Stockholm (^OMX), Copenhagen (^OMXC25) and Oslo (OBX.OL).
+- Each comes with its stocks: after ticking and downloading, it works as the AEX does: overview, charts, comparison and "against the index" with its own index. A stock in several indices is downloaded once.
+- Every added ticker is checked against the data source; one that returns no prices is listed with its reason in the data verification document and does not stop the others from downloading. The document says where each stock list came from and on what date.
+- Stocks quoted in pounds, pence, francs or kronor show that currency, and a London price in pence is not read as pounds.
+- The pre-filled database stays AEX and DAX only; a large download shows its progress and can be stopped and continued.
+- Depends on US-801.
+
+### US-806 US and world indices and their stocks (S, L)
+As the investor, I want the US and other world indices and their stocks, so that I can follow any market I choose.
+- The screen also lists these, grouped by region, all unticked: S&P 500 (^GSPC), Dow (^DJI), Nasdaq 100 (^NDX), Nasdaq Composite (^IXIC), Russell 2000 (^RUT), VIX (^VIX), Nikkei (^N225), Hang Seng (^HSI), ASX 200 (^AXJO), TSX (^GSPTSE), Bovespa (^BVSP) and Nifty 50 (^NSEI).
+- Each comes with its stocks (the VIX has none): after ticking and downloading, it works as the AEX does: overview, charts, comparison and "against the index" with its own index. A stock in several indices is downloaded once.
+- The Nasdaq Composite and Russell 2000, with thousands of stocks each, are done last; if no free source gives a usable list, the index is offered without stocks and the reason is written down.
+- Every added ticker is checked against the data source; one that returns no prices is listed with its reason in the data verification document and does not stop the others from downloading. The document says where each stock list came from and on what date.
+- Before a download of more than 500 instruments the app says how many it will fetch and asks to go on; it shows progress and can be stopped and continued.
+- The pre-filled database stays AEX and DAX only.
+- Depends on US-801.
 
 ---
 
