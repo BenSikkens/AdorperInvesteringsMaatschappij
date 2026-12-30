@@ -1,4 +1,4 @@
-"""Show the indices grouped by region, and that AMX is only downloaded once it is ticked.
+"""Show the indices grouped by region, what ticking one downloads, and a London price.
 
 Run from the project root::
 
@@ -62,6 +62,15 @@ def main(argv: list[str]) -> int:
             window.show_index(1)
             app.processEvents()
             print(f"Opening the AMX says          : {window.missing_label.text()}")
+            repo.upsert_prices([PriceRow("BP.L", start + timedelta(days=d), 450, 455, 445, 451,
+                                         451, 10) for d in range(30)])
+            ftse = next(n for n, b in enumerate(screen.buttons) if b.text().startswith("FTSE 100"))
+            screen.use_boxes[ftse].setChecked(True)
+            window.show_index(ftse)
+            app.processEvents()
+            row = next(r for r in range(window.proxy.rowCount())
+                       if window.proxy.index(r, 1).data() == "BP.L")
+            print(f"A London price, in pence      : BP {window.proxy.index(row, 2).data()}")
             window.close()
         finally:
             repo.close()

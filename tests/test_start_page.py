@@ -108,11 +108,10 @@ def test_index_members_come_from_the_instrument_list():
     """The bundled list offers every index, each with the index first and then its stocks."""
     instruments = load_instruments()
     found = index_members(instruments)
-    assert [(label, symbols[0], len(symbols)) for label, symbols in found] == [
+    assert [(label, symbols[0], len(symbols)) for label, symbols in found[:4]] == [
         ("AEX", "^AEX", 31), ("AMX", "^AMX", 26), ("AMS Next 20", "ASCX.AS", 21),
         ("DAX", "^GDAXI", 41)]
-    assert sorted(s for _, symbols in found for s in symbols) == sorted(
-        i.symbol for i in instruments)
+    assert {s for _, symbols in found for s in symbols} == {i.symbol for i in instruments}
 
 
 def test_a_second_index_becomes_a_second_choice(qapp):
@@ -293,11 +292,16 @@ def test_the_app_wires_the_start_page(qapp, tmp_path):
         window.reload()
         assert window.view is None
         assert window.view is None and window.heading.text() == "My shortlist"
-        assert [b.text() for b in window.index_screen.buttons] == [
-            "AEX (30 stocks)", "AMX (25 stocks)", "AMS Next 20 (20 stocks)", "DAX (40 stocks)"]
         screen = window.index_screen
-        assert [label.text() for label in screen.region_labels] == ["Netherlands", "Germany"]
-        assert [box.isChecked() for box in screen.use_boxes] == [True, False, False, True]
+        texts = [b.text() for b in screen.buttons]
+        assert texts[:4] == [
+            "AEX (30 stocks)", "AMX (25 stocks)", "AMS Next 20 (20 stocks)", "DAX (40 stocks)"]
+        assert len(texts) == 23 and "CAC 40 (40 stocks)" in texts
+        assert [label.text() for label in screen.region_labels] == [
+            "Netherlands", "Germany", "Belgium and France", "Europe-wide", "Southern Europe",
+            "Other euro area", "Non-euro Europe"]
+        assert [box.isChecked() for box in screen.use_boxes[:4]] == [True, False, False, True]
+        assert not any(box.isChecked() for box in screen.use_boxes[4:])
         window.show_index(0)
         assert window.proxy.rowCount() == 31
         window.show_index(3)

@@ -15,7 +15,8 @@ Each instrument is fetched with one request. A failure on one instrument is
 recorded and the others still run.
 
 Run from the command line with ``python -m aexapp.history`` (full load) or
-``python -m aexapp.history --update`` (incremental update).
+``python -m aexapp.history --update`` (incremental update); both take the AEX and DAX
+unless ``--all`` is given.
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from aexapp.datasource import DataSource, DataSourceError, EmptyResultError, YahooDataSource
-from aexapp.instruments import load_instruments
+from aexapp.instruments import core_instruments, load_instruments
 from aexapp.logsetup import LEVELS, configure_logging
 from aexapp.repository import Instrument, PriceRepository, PriceRow
 
@@ -345,7 +346,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
     parser = argparse.ArgumentParser(
         prog="python -m aexapp.history",
-        description="Download the full daily history of every instrument.",
+        description="Download the full daily history of the AEX and DAX and their stocks.",
     )
     parser.add_argument(
         "--update", action="store_true", help="fetch only days missing since the last stored day"
@@ -354,12 +355,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--log-level", choices=LEVELS, help="log level (default: INFO or $AEXAPP_LOG_LEVEL)"
     )
     parser.add_argument("--db", type=Path, help="SQLite file (default: per-user data folder)")
+    parser.add_argument(
+        "--all", action="store_true",
+        help="also the optional indexes and their stocks (about a thousand instruments)")
     parser.add_argument("--instruments", type=Path, help="CSV file (default: bundled list)")
     args = parser.parse_args(argv)
     log_path = configure_logging(args.log_level)
 
     repo = PriceRepository.at_path(args.db) if args.db else PriceRepository()
     instruments = load_instruments(args.instruments)
+    if not (args.all or args.instruments):
+        instruments = core_instruments(instruments)
 
     def show(done: int, total: int, symbol: str, result: InstrumentResult | None) -> None:
         if result is None:

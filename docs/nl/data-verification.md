@@ -4,7 +4,7 @@ Hoe we weten dat de instrumentenlijst en de Yahoo-prijzen vertrouwd kunnen worde
 
 ## 1. Welke aandelen in de AEX, AMX en AMS Next 20 zitten
 
-De meegeleverde lijst is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): de AEX, AMX en AMS Next 20 met hun aandelen, en de DAX (zie sectie 4).
+De meegeleverde lijst is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): de AEX, AMX en AMS Next 20 met hun aandelen, en de DAX (zie sectie 4); de andere Europese indexen staan in sectie 5.
 
 | Index (ticker) | Aandelen | Bron en datum |
 |---|---|---|
@@ -108,3 +108,52 @@ Spot-check van de index op 2026-12-30 tegen [finanzen.net](https://www.finanzen.
 | 2026-12-28 | 26454.58 |
 
 De pagina weigert geautomatiseerde verzoeken, dus de waarden zijn gelezen uit de samenvatting van een zoekmachine; open de pagina om ze te bevestigen. [boerse.de](https://www.boerse.de/historische-kurse/Dax/DE0008469008) toont andere cijfers voor dezelfde dagen (26485 op 2026-12-28), waarschijnlijk uit een andere koersfeed. De DAX-aandelen zijn niet gecontroleerd.
+
+## 5. De andere Europese indexen
+
+De aandelen komen uit Wikipedia, gelezen op 30 december 2026. Deze lijsten zijn **niet** officieel en zijn **niet** met de indexaanbieders vergeleken. De datum is wanneer het artikel het laatst is gewijzigd, en dat is niet altijd wanneer de lijst het laatst is gecontroleerd; de oudste lopen het waarschijnlijkst achter.
+
+| Index (ticker) | Aandelen | Wikipedia-artikel | Gewijzigd op |
+|---|---|---|---|
+| MDAX (`^MDAXI`) | 50 | [MDAX](https://de.wikipedia.org/wiki/MDAX) (Duits) | 7 november 2026 |
+| SDAX (`^SDAXI`) | 70 | [SDAX](https://de.wikipedia.org/wiki/SDAX) (Duits) | 7 november 2026 |
+| TecDAX (`^TECDAX`) | 30 | [TecDAX](https://de.wikipedia.org/wiki/TecDAX) (Duits) | 7 november 2026 |
+| BEL 20 (`^BFX`) | 20 | [BEL 20](https://en.wikipedia.org/wiki/BEL_20) | 18 oktober 2026 |
+| CAC 40 (`^FCHI`) | 40 | [CAC 40](https://en.wikipedia.org/wiki/CAC_40) | 28 december 2026 |
+| Euro Stoxx 50 (`^STOXX50E`) | 50 | [EURO STOXX 50](https://en.wikipedia.org/wiki/EURO_STOXX_50) | 28 december 2026 |
+| Stoxx 600 (`^STOXX`) | 600 | [STOXX Europe 600](https://en.wikipedia.org/wiki/STOXX_Europe_600) | 26 december 2026 |
+| IBEX 35 (`^IBEX`) | 35 | [IBEX 35](https://en.wikipedia.org/wiki/IBEX_35) | 12 augustus 2026 |
+| FTSE MIB (`FTSEMIB.MI`) | 40 | [FTSE MIB](https://en.wikipedia.org/wiki/FTSE_MIB) | 26 december 2026 |
+| PSI (`PSI20.LS`) | 16 | [PSI-20](https://en.wikipedia.org/wiki/PSI-20) | 17 december 2026 |
+| ATX (`^ATX`) | 20 | [Austrian Traded Index](https://en.wikipedia.org/wiki/Austrian_Traded_Index) | 28 mei 2026 |
+| ISEQ (`^ISEQ`) | 19 | [ISEQ 20](https://en.wikipedia.org/wiki/ISEQ_20) | 3 juli 2026 |
+| OMX Helsinki 25 (`^OMXH25`) | 25 | [OMX Helsinki 25](https://en.wikipedia.org/wiki/OMX_Helsinki_25) | 25 oktober 2026 |
+| FTSE 100 (`^FTSE`) | 100 | [FTSE 100](https://en.wikipedia.org/wiki/FTSE_100_Index) | 26 december 2026 |
+| FTSE 250 (`^FTMC`) | 250 | [FTSE 250](https://en.wikipedia.org/wiki/FTSE_250_Index) | 18 december 2026 |
+| SMI (`^SSMI`) | 20 | [Swiss Market Index](https://en.wikipedia.org/wiki/Swiss_Market_Index) | 17 oktober 2026 |
+| OMX Stockholm 30 (`^OMX`) | 30 | [OMX Stockholm 30](https://en.wikipedia.org/wiki/OMX_Stockholm_30) | 28 mei 2026 |
+| OMX Copenhagen 25 (`^OMXC25`) | 25 | [OMX Copenhagen 25](https://en.wikipedia.org/wiki/OMX_Copenhagen_25) | 26 december 2026 |
+| OBX (`OBX.OL`) | 24 | [OBX](https://en.wikipedia.org/wiki/OBX_Index) | 28 mei 2026 |
+
+Elke ticker is op 30 december 2026 bij Yahoo opgevraagd, met zijn valuta. Waar een artikel alleen een naam geeft, is de ticker met de zoekfunctie van Yahoo gevonden en met de bedrijfsnaam vergeleken.
+
+Weggelaten, omdat Yahoo geen koersen gaf:
+
+| Aandeel | Index | Geprobeerde ticker | Reden |
+|---|---|---|---|
+| Irish Continental Group | ISEQ | `IR5B.IR` | Yahoo heeft geen koersen voor de notering in Dublin |
+| Golden Ocean Group | OBX | `GOGL.OL` | Niet meer genoteerd |
+
+Gemaakte keuzes:
+
+- **ISEQ:** `^ISEQ` is de index van alle Ierse aandelen; de lijst bevat de aandelen van de ISEQ 20, de grootste.
+- **Stockholm:** `^OMX` is de OMX Stockholm 30.
+- **Een aandeel in meerdere indexen** is één regel, wordt één keer gedownload en wordt eerst met zijn nationale index vergeleken. Een bedrijf met een tweede notering in euro's gebruikt er één van: Airbus `AIR.DE`, ArcelorMittal `MT.AS`, Stellantis `STLAM.MI`, STMicroelectronics `STMMI.MI`.
+- **Een andere valuta betekent een andere notering:** Shell is `SHELL.AS` in euro's in de AEX en `SHEL.L` in pence in de FTSE 100.
+- **Vergelijken over valuta's heen:** de Stoxx 600 is een euro-index met aandelen in ponden, franken en kronen. De "vs index"-cijfers vergelijken koersveranderingen zonder om te rekenen, dus voor die aandelen zit er geen wisselkoers in.
+
+Resultaat van de dekkingsrun op 30 december 2026 met alle 1056 instrumenten (5 jaar): elke ticker geeft iets terug, **maar de index AMS Next 20 heeft geen bruikbare historie**:
+
+- `ASCX.AS` geeft voor elke recente periode alleen de nieuwste dag. Als alles wordt gevraagd, geeft hij 2005 tot 18 december 2015 en daarna niets tot nu. De grafiek van de index heeft dat gat, en de "vs AMS Next 20"-cijfers van zijn aandelen blijven leeg tot de app genoeg dagen heeft opgeslagen. De aandelen zelf zijn compleet. `ASCXG.AS` en `ASCXN.AS`, de rendementsvarianten, zijn niet beter.
+- Elke andere index heeft een volledige historie. `^OMXC25` mist 35 dagen.
+- Sommige aandelen missen een paar dagen, vooral waar hun beurs gesloten was op een dag dat de andere aandelen van hun index handelden.
