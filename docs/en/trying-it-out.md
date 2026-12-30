@@ -301,7 +301,7 @@ In the app, double-click a row: a chart window opens with the last year of candl
 .venv/bin/python scripts/examples/compare_chart_demo.py compare.png
 ```
 
-In the app, Ctrl-click (or Shift-click) two or three rows, then press "Compare selected" (it stays disabled until a stock other than the index is selected). One window opens with the index of your stocks (thick dashed black; the AEX in this check) and your stocks, all starting at 100 on the same day; the legend and the ticker at each line's end say which is which, and the line above the chart shows every line's value for the day under the mouse. Click 1M ... Max: the lines restart at 100 at the start of that period. Before this check the table is unsorted (AEX first, then by name) until you click a header. The demo prints, per range, the common start day and the end value of each line, and saves a picture.
+In the app, Ctrl-click (or Shift-click) two or three rows, then press "Compare selected" (it stays disabled until a stock other than the index is selected). One window opens with the index of your stocks (thick dashed dark line; the AEX in this check) and your stocks, all starting at 100 on the same day; the legend and the ticker at each line's end say which is which, and the line above the chart shows every line's value for the day under the mouse. Click 1M ... Max: the lines restart at 100 at the start of that period. Before this check the table is unsorted (AEX first, then by name) until you click a header. The demo prints, per range, the common start day and the end value of each line, and saves a picture.
 
 ## 18. Choose what to watch
 
@@ -958,7 +958,22 @@ The first prints how readable the colour pairs are. In the app:
 2. Select a row: it turns pale green, and the arrows, signs and trend lines stay readable.
 3. Tab through a screen: the control with the focus has a clear frame.
 4. Switch the computer to a dark theme and start the app again: it looks the same.
-5. Open a chart: the window has the house colours; the chart itself is still white until task 86.
+5. Open a chart: the window and the chart have the house colours.
+
+## 67. The charts in the house colours
+
+```bash
+.venv/bin/python scripts/examples/chart_colours_demo.py
+```
+
+The first prints how well the line colours stand out. In the app:
+
+1. Open a chart. The background is the light chalk colour and the axes are dark green.
+2. Rising candles are hollow and falling ones filled. Days with a volume spike have dark bars, other days light ones.
+3. Switch on SMA, EMA, the Bollinger Bands and the RSI. Each line is named in a legend, and the EMA is dashed.
+4. Move the mouse over the chart: the dashed crosshair and the grid can be seen. Switch on support and resistance under "Advanced": the labels are readable.
+5. Select a few stocks and choose "Compare selected". The index is a thick dashed line and each stock has its own colour and dash style, also with "Relative strength" ticked.
+6. Switch on software rendering and restart: the charts look the same, with less smooth lines.
 
 ## Known behaviours to be aware of
 

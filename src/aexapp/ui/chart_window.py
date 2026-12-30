@@ -93,6 +93,48 @@ from aexapp.chartdata import (
     volume_average,
     volume_spikes,
 )
+from aexapp.colours import (
+    ADX_COLOUR,
+    ATR_COLOUR,
+    BAND_COLOUR,
+    BAND_FILL_ALPHA,
+    CHART_AXIS,
+    CHART_BACKGROUND,
+    CHART_INK,
+    CHART_REFERENCE,
+    DEATH_COLOUR,
+    DIVERGENCE_DOWN_COLOUR,
+    DIVERGENCE_UP_COLOUR,
+    DOWN_COLOUR,
+    EMA_COLOUR,
+    GAP_DOWN_COLOUR,
+    GAP_UP_COLOUR,
+    GOLDEN_COLOUR,
+    HISTOGRAM_DOWN,
+    HISTOGRAM_UP,
+    LEVEL_FIB_COLOUR,
+    LEVEL_PIVOT_COLOUR,
+    LEVEL_RESISTANCE_COLOUR,
+    LEVEL_SUPPORT_COLOUR,
+    MACD_COLOUR,
+    MINUS_DI_COLOUR,
+    OBV_COLOUR,
+    PATTERN_DOWN_COLOUR,
+    PATTERN_NEUTRAL_COLOUR,
+    PATTERN_UP_COLOUR,
+    PLUS_DI_COLOUR,
+    RSI_COLOUR,
+    SAR_DOWN_COLOUR,
+    SAR_UP_COLOUR,
+    SIGNAL_COLOUR,
+    SMA_COLOUR,
+    SPIKE_COLOUR,
+    STOCH_D_COLOUR,
+    STOCH_K_COLOUR,
+    UP_COLOUR,
+    VOLUME_AVG_COLOUR,
+    VOLUME_COLOUR,
+)
 from aexapp.crossover import GOLDEN, describe_crossover
 from aexapp.divergence import BULLISH, MAX_LOOKBACK, MIN_LOOKBACK, describe_divergence
 from aexapp.explanations import normalise_language, texts
@@ -118,60 +160,6 @@ from aexapp.ui.indicator_guide import IndicatorGuide, LanguageChoice
 log = logging.getLogger(__name__)
 
 DAY = 86400.0
-UP_COLOUR = "#0b6b2d"
-DOWN_COLOUR = "#a4121f"
-#: Moving average lines: solid blue for the SMA, dashed orange for the EMA (colour-blind safe,
-#: and told apart by dash style and legend label as well).
-SMA_COLOUR = "#0072B2"
-EMA_COLOUR = "#E69F00"
-#: RSI line colour (purple, distinct from the average lines).
-RSI_COLOUR = "#7b3294"
-#: ATR line colour (brown, distinct from the RSI and the averages).
-ATR_COLOUR = "#8c510a"
-#: ADX panel: a thick dark line for the ADX, green for +DI, orange for -DI (dashed).
-ADX_COLOUR = "#111111"
-PLUS_DI_COLOUR = "#007A5A"
-MINUS_DI_COLOUR = "#C04000"
-#: Stochastic panel: %K is a thick teal-blue line, %D a thinner dashed vermilion one.
-STOCH_K_COLOUR = "#0072B2"
-STOCH_D_COLOUR = "#D55E00"
-#: On-Balance Volume line colour (dark teal, thick, so the trend is easy to compare with price).
-OBV_COLOUR = "#005F73"
-#: Price levels: support green and resistance orange as for the patterns, pivot points dotted
-#: and Fibonacci levels dash-dotted purple, so the kinds differ by line style and label.
-LEVEL_SUPPORT_COLOUR = "#007A5A"
-LEVEL_RESISTANCE_COLOUR = "#C04000"
-LEVEL_PIVOT_COLOUR = "#333333"
-LEVEL_FIB_COLOUR = "#7b3294"
-#: Bollinger Bands: bluish green; thin dotted outer lines, solid middle, light shaded area.
-BAND_COLOUR = "#009E73"
-#: Colour of the volume average line, and of the bars of volume spikes (colour-blind safe).
-VOLUME_AVG_COLOUR = "#111111"
-SPIKE_COLOUR = "#D55E00"
-#: Colours of the Golden Cross and Death Cross marks (colour-blind safe).
-GOLDEN_COLOUR = "#007A5A"
-DEATH_COLOUR = "#C04000"
-#: Parabolic SAR dots: green below the price (uptrend), orange above it (downtrend).
-SAR_UP_COLOUR = "#007A5A"
-SAR_DOWN_COLOUR = "#C04000"
-#: Opening gaps: a green box above the previous candle (gap up), an orange one below it (down).
-GAP_UP_COLOUR = "#007A5A"
-GAP_DOWN_COLOUR = "#C04000"
-#: Candlestick patterns: green triangle below the candle (bullish), orange above it (bearish),
-#: a grey diamond above it for a doji (neutral).
-PATTERN_UP_COLOUR = "#007A5A"
-PATTERN_DOWN_COLOUR = "#C04000"
-PATTERN_NEUTRAL_COLOUR = "#555555"
-#: Divergence marks: green for bullish (price falls, RSI does not), orange for bearish.
-DIVERGENCE_UP_COLOUR = "#007A5A"
-DIVERGENCE_DOWN_COLOUR = "#C04000"
-#: MACD panel: dark blue MACD line, dashed orange signal line, grey-blue histogram.
-MACD_COLOUR = "#0072B2"
-SIGNAL_COLOUR = "#E69F00"
-HISTOGRAM_UP = "#0b6b2d"
-HISTOGRAM_DOWN = "#a4121f"
-
-
 @dataclass(frozen=True)
 class IndicatorStore:
     """Callables that let a chart restore and save the user's indicator choice.
@@ -245,7 +233,7 @@ class CandlestickItem(pg.GraphicsObject):
             pen = pg.mkPen(colour, width=1)
             pen.setCosmetic(True)
             painter.setPen(pen)
-            painter.setBrush(pg.mkBrush("#ffffff") if rising else pg.mkBrush(colour))
+            painter.setBrush(pg.mkBrush(CHART_BACKGROUND) if rising else pg.mkBrush(colour))
             painter.drawLine(QPointF(x, lo), QPointF(x, h))
             painter.drawRect(QRectF(x - half, o, 2 * half, c - o))
         painter.end()
@@ -571,7 +559,7 @@ class ChartWindow(QWidget):
         self.glw.setAccessibleDescription(self._base_description)
         self.glw.view_action.connect(self.apply_view_action)
         self.glw.day_step.connect(self.step_day)
-        self.glw.setBackground("#ffffff")
+        self.glw.setBackground(CHART_BACKGROUND)
         self.glw.panel_step.connect(self.scroll_panels)
         self.glw.resized.connect(self._lay_out_panels)
         #: Scrolls the panels below the chart; hidden while they all fit.
@@ -618,8 +606,8 @@ class ChartWindow(QWidget):
             plot.setMouseEnabled(x=True, y=False)  # pan/zoom in time; y follows the data
             plot.setClipToView(True)
             for axis in ("left", "bottom"):
-                plot.getAxis(axis).setPen("#333333")
-                plot.getAxis(axis).setTextPen("#333333")
+                plot.getAxis(axis).setPen(CHART_AXIS)
+                plot.getAxis(axis).setTextPen(CHART_AXIS)
         # A "(x0.001)" added to a panel's title would make it longer than the panel is high.
         for plot in (self.volume_plot, self.rsi_plot, self.macd_plot, self.atr_plot,
                      self.adx_plot, self.stoch_plot, self.obv_plot):
@@ -647,27 +635,29 @@ class ChartWindow(QWidget):
         for level in (RSI_OVERSOLD, RSI_OVERBOUGHT):
             self.rsi_plot.addItem(pg.InfiniteLine(
                 pos=level, angle=0, movable=False,
-                pen=pg.mkPen("#888888", width=1, style=Qt.DashLine)), ignoreBounds=True)
+                pen=pg.mkPen(CHART_REFERENCE, width=1, style=Qt.DashLine)), ignoreBounds=True)
         self._rsi_item = self.rsi_plot.plot(
             pen=pg.mkPen(RSI_COLOUR, width=2), connect="finite")
+        self.rsi_legend = self.rsi_plot.addLegend(offset=(10, 5), labelTextColor=CHART_AXIS)
         self.macd_plot.addItem(pg.InfiniteLine(
-            pos=0, angle=0, movable=False, pen=pg.mkPen("#888888", width=1)), ignoreBounds=True)
+            pos=0, angle=0, movable=False, pen=pg.mkPen(CHART_REFERENCE, width=1)),
+            ignoreBounds=True)
         self._macd_items: list[object] = []
         self.macd_legend = self.macd_plot.addLegend(
-            offset=(10, 5), labelTextColor="#000000", colCount=3)
+            offset=(10, 5), labelTextColor=CHART_AXIS, colCount=3)
         # The plots keep their own margins; a gap between rows would also count hidden ones.
         self.glw.ci.layout.setVerticalSpacing(0)
         self.atr_plot.setLimits(yMin=0)
         self._atr_items: list[object] = []
         self.atr_legend = self.atr_plot.addLegend(
-            offset=(10, 5), labelTextColor="#000000", colCount=3)
+            offset=(10, 5), labelTextColor=CHART_AXIS, colCount=3)
         self.adx_plot.setLimits(yMin=0)
         self.adx_plot.addItem(pg.InfiniteLine(
             pos=ADX_STRONG, angle=0, movable=False,
-            pen=pg.mkPen("#888888", width=1, style=Qt.DashLine)), ignoreBounds=True)
+            pen=pg.mkPen(CHART_REFERENCE, width=1, style=Qt.DashLine)), ignoreBounds=True)
         self._adx_items: list[object] = []
         self.adx_legend = self.adx_plot.addLegend(
-            offset=(10, 5), labelTextColor="#000000", colCount=3)
+            offset=(10, 5), labelTextColor=CHART_AXIS, colCount=3)
         self.stoch_plot.setYRange(0, 100, padding=0)
         self.stoch_plot.setLimits(yMin=0, yMax=100)
         self.stoch_plot.getAxis("left").setTicks([[(0, "0"), (20, "20"), (50, "50"),
@@ -675,30 +665,31 @@ class ChartWindow(QWidget):
         for level in (STOCH_OVERSOLD, STOCH_OVERBOUGHT):
             self.stoch_plot.addItem(pg.InfiniteLine(
                 pos=level, angle=0, movable=False,
-                pen=pg.mkPen("#888888", width=1, style=Qt.DashLine)), ignoreBounds=True)
+                pen=pg.mkPen(CHART_REFERENCE, width=1, style=Qt.DashLine)), ignoreBounds=True)
         self._stoch_items: list[object] = []
         self.stoch_legend = self.stoch_plot.addLegend(
-            offset=(10, 5), labelTextColor="#000000", colCount=3)
+            offset=(10, 5), labelTextColor=CHART_AXIS, colCount=3)
         self.obv_plot.addItem(pg.InfiniteLine(
-            pos=0, angle=0, movable=False, pen=pg.mkPen("#888888", width=1)), ignoreBounds=True)
+            pos=0, angle=0, movable=False, pen=pg.mkPen(CHART_REFERENCE, width=1)),
+            ignoreBounds=True)
         self._obv_items: list[object] = []
         self.obv_legend = self.obv_plot.addLegend(
-            offset=(10, 5), labelTextColor="#000000", colCount=3)
+            offset=(10, 5), labelTextColor=CHART_AXIS, colCount=3)
 
         self.price_plot.addItem(CandlestickItem(self.bars))
-        self.legend = self.price_plot.addLegend(offset=(10, 10), labelTextColor="#000000")
+        self.legend = self.price_plot.addLegend(offset=(10, 10), labelTextColor=CHART_AXIS)
         self.legend.setVisible(False)
         if not self.bars.has_volume:
             self.volume_plot.setLabel("left", "Volume (none)")
             self.volume_period.setEnabled(False)
         self.volume_legend = self.volume_plot.addLegend(
-            offset=(10, 5), labelTextColor="#000000")
+            offset=(10, 5), labelTextColor=CHART_AXIS)
         self._restoring = True      # the first draw must not overwrite the saved choice
         self.set_volume(self.volume)
         self._restoring = False
 
         self._vline = pg.InfiniteLine(angle=90, movable=False,
-                                      pen=pg.mkPen("#888888", style=Qt.DashLine))
+                                      pen=pg.mkPen(CHART_REFERENCE, style=Qt.DashLine))
         self.price_plot.addItem(self._vline, ignoreBounds=True)
         self._vline.hide()
         self.price_plot.scene().sigMouseMoved.connect(self._on_mouse_moved)
@@ -997,6 +988,11 @@ class ChartWindow(QWidget):
         self._draw_divergence()
         if self._rsi_values is not None:
             self._rsi_item.setData(self.bars.x, self._rsi_values)
+            known = self._rsi_values[~np.isnan(self._rsi_values)]
+            self.rsi_legend.clear()
+            self.rsi_legend.addItem(
+                self._rsi_item,
+                f"{setting.label}: {known[-1]:.1f}" if len(known) else setting.label)
         self.rsi_plot.setLabel("left", setting.label)
         self._arrange_panels()
         self.show_bar(self._bar_index)
@@ -1043,8 +1039,9 @@ class ChartWindow(QWidget):
             # the curve data, so it needs all of it or it would only cover the first view.
             curves[key].setClipToView(False)
             self._band_items.append(curves[key])
-        fill = pg.FillBetweenItem(curves["upper"], curves["lower"],
-                                  brush=pg.mkBrush(0, 158, 115, 45))
+        shade = pg.mkColor(BAND_COLOUR)
+        shade.setAlpha(BAND_FILL_ALPHA)
+        fill = pg.FillBetweenItem(curves["upper"], curves["lower"], brush=pg.mkBrush(shade))
         self.price_plot.addItem(fill)
         self._band_items.append(fill)
 
@@ -1575,7 +1572,8 @@ class ChartWindow(QWidget):
             xs = [bars.x[p.index] for p in found]
             ys = [self._pattern_y(p) for p in found]
             dots = pg.ScatterPlotItem(x=xs, y=ys, symbol=symbol, size=9,
-                                      brush=pg.mkBrush(colour), pen=pg.mkPen("#ffffff", width=1))
+                                      brush=pg.mkBrush(colour),
+                                      pen=pg.mkPen(CHART_BACKGROUND, width=1))
             self.price_plot.addItem(dots, ignoreBounds=True)
             self._pattern_items.append(dots)
         self._fit_y()
@@ -1593,10 +1591,12 @@ class ChartWindow(QWidget):
         :param position: Where along the chart the label sits, 0 (left) to 1 (right).
         :param width: Line width in pixels.
         """
+        label_fill = pg.mkColor(CHART_BACKGROUND)
+        label_fill.setAlpha(210)    # readable, while the candles still show through
         line = pg.InfiniteLine(
             pos=value, angle=0, movable=False, pen=pg.mkPen(colour, width=width, style=style),
             label=text,
-            labelOpts={"position": position, "color": colour, "fill": (255, 255, 255, 200),
+            labelOpts={"position": position, "color": colour, "fill": label_fill,
                        "anchors": [(0, 1), (0, 1)] if position < 0.5 else [(1, 1), (1, 1)]})
         self.price_plot.addItem(line, ignoreBounds=True)
         items.append(line)
@@ -1802,7 +1802,7 @@ class ChartWindow(QWidget):
                     continue
                 brushes = [pg.mkBrush(SAR_UP_COLOUR if up else SAR_DOWN_COLOUR)
                            for up in line.up[mask]]
-                pen = pg.mkPen("#000000", width=1.5) if symbol == "d" else pg.mkPen(None)
+                pen = pg.mkPen(CHART_INK, width=1.5) if symbol == "d" else pg.mkPen(None)
                 dots = pg.ScatterPlotItem(
                     self.bars.x[mask], line.values[mask], symbol=symbol, size=size,
                     pen=pen, brush=brushes)
@@ -1843,7 +1843,7 @@ class ChartWindow(QWidget):
         if bars.has_volume:
             self._volume_average = volume_average(bars, setting.period)
             spike = volume_spikes(bars, self._volume_average)
-            for mask, colour in ((~spike, "#7a8aa0"), (spike, SPIKE_COLOUR)):
+            for mask, colour in ((~spike, VOLUME_COLOUR), (spike, SPIKE_COLOUR)):
                 if mask.any():
                     item = pg.BarGraphItem(x=bars.x[mask], height=bars.volume[mask],
                                            width=DAY * 0.6, brush=colour, pen=None)
