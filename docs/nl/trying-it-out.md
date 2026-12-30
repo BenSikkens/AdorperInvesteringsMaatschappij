@@ -826,7 +826,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met "AI-mij", "Indicator settings..." en de knop "Indices", en daaronder "My shortlist". "Indices" toont de AEX en de DAX met hun aantal aandelen; "AEX" daar toont de index en al zijn aandelen. "Indices" (of Esc) gaat terug naar de lijst, en "Start page" (of Esc) vandaar naar de startpagina. De shortlist toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
+Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met het bedrijfslogo, "Indicator settings..." en de knop "Indices", en daaronder "My shortlist". "Indices" toont de AEX en de DAX met hun aantal aandelen; "AEX" daar toont de index en al zijn aandelen. "Indices" (of Esc) gaat terug naar de lijst, en "Start page" (of Esc) vandaar naar de startpagina. De shortlist toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
 
 ## 57. Het instellingenscherm voor indicatoren
 
@@ -915,6 +915,20 @@ Het eerste toont wat kan worden geopend, opgehaald en gekozen naarmate indexen w
 3. Sluit en start de app: de DAX is nog niet in gebruik en wordt niet opgehaald.
 4. Vink "Use" bij "DAX" weer aan, met het netwerk uit: het overzicht toont meteen de opgeslagen koersen.
 5. Vink beide uit: het scherm zegt dat er geen index in gebruik is, en je shortlist werkt nog.
+
+## 64. Het logo en het pictogram
+
+```bash
+python scripts/examples/logo_demo.py
+python -m aexapp
+```
+
+In de app:
+
+1. De startpagina toont het wapenschild met het motto "VAST OP DE WIERDE" en de bedrijfsnaam ernaast, met rechts "Indices" en "Indicator settings..." en daaronder je shortlist.
+2. Het venster en de taakbalk dragen het schild met de grafiek en het water. Bij uitvoeren vanuit de broncode kan Windows op de taakbalk het pictogram van Python tonen.
+3. Op Windows, na installeren: het setupprogramma, de Startmenu-vermelding en de snelkoppeling op het bureaublad hebben hetzelfde schild.
+4. Met een schermlezer wordt het logo als de bedrijfsnaam voorgelezen.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

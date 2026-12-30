@@ -1,4 +1,4 @@
-"""The top of the start page: the name of the app and the ways further.
+"""The top of the start page: the company logo and the ways further.
 
 The shortlist below it is the main window's price table.
 """
@@ -7,13 +7,15 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
-from aexapp.branding import APP_NAME, SHORT_NAME
 from aexapp.ui.focus_order import FOCUS_COLOUR
+from aexapp.ui.logo import logo_label
 
 #: The heading of the investor's own stocks.
 SHORTLIST_LABEL = "My shortlist"
+#: Height of the logo, in pixels.
+LOGO_HEIGHT = 170
 
 _BUTTON_STYLE = (
     "QPushButton {font-size: 16pt; padding: 12px; border: 2px solid #777777;"
@@ -50,7 +52,7 @@ def big_button(text: str, width: int = 320) -> QPushButton:
 
 
 class StartPage(QWidget):
-    """The name of the app, a button for the indices and one for the indicator settings.
+    """The logo, a button for the indices and one for the indicator settings.
 
     It is kept low, so that the shortlist under it has most of the window.
 
@@ -63,12 +65,10 @@ class StartPage(QWidget):
     settings_chosen = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        """Build the title and the buttons."""
+        """Build the logo and the buttons."""
         super().__init__(parent)
-        title = QLabel(SHORT_NAME)
-        title.setStyleSheet("font-size: 24pt; font-weight: bold;")
-        name = QLabel(APP_NAME)
-        name.setStyleSheet("font-size: 14pt;")
+        #: The crest and the company name.
+        self.logo = logo_label(LOGO_HEIGHT)
         self.indices_button = big_button("Indices", 220)
         self.settings_button = QPushButton("Indicator settings...")
         self.settings_button.setToolTip("Choose which indicators the charts show.")
@@ -78,12 +78,18 @@ class StartPage(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        for widget in (title, name):
-            widget.setAlignment(Qt.AlignHCenter)
-            layout.addWidget(widget)
+        # As high as the logo and no more: spare height goes to the shortlist.
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+        # The buttons stand beside the logo, to leave the height to the shortlist.
+        buttons = QVBoxLayout()
+        buttons.addStretch(1)
+        buttons.addWidget(self.indices_button)
+        buttons.addWidget(self.settings_button)
+        buttons.addStretch(1)
         row = QHBoxLayout()
         row.addStretch(1)
-        row.addWidget(self.indices_button)
-        row.addWidget(self.settings_button)
+        row.addWidget(self.logo)
+        row.addSpacing(48)
+        row.addLayout(buttons)
         row.addStretch(1)
         layout.addLayout(row)

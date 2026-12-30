@@ -29,6 +29,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [dax_demo.py](dax_demo.py) | 37 | The AEX and DAX overviews, their "vs" column headers, a mixed shortlist on the start page and the two comparisons, on made-up prices; optional pictures |
 | [startup_download_demo.py](startup_download_demo.py) | 80 | What is downloaded at startup for a few choices of the boxes, and an index without prices with its Download button, with made-up prices and a download that only notes what was asked; optional pictures |
 | [index_choice_demo.py](index_choice_demo.py) | 81 | What can be opened, downloaded and picked for the shortlist as indices are unticked, with made-up prices; optional pictures |
+| [logo_demo.py](logo_demo.py) | 84 | The logo on the start page and welcome screen and the sizes of the app's icon, with made-up prices; optional pictures |
 | [gaps_demo.py](gaps_demo.py) | The opening gap marks: gaps found from the stored bars alone, the boxes drawn after ticking "Opening gaps", the hover text of a gap up, a gap down and a day without a gap, one size checked by hand, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 54 |
 | [sar_demo.py](sar_demo.py) | The Parabolic SAR dots: dots below the price in an uptrend and above it in a downtrend, the flip days with their hover text, one dot checked by hand, a higher acceleration factor putting the dots closer, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 44 |
 | [adx_demo.py](adx_demo.py) | The ADX panel: the legend with the latest values, the hover text of a sideways day (weak) and a day in a steady rise (strong), the first +DI checked by hand, the dashed line at 25, the first ADX arriving on day 2 × period − 1 and earlier with a shorter period, the saved choice and the folded "Advanced" button; optional picture (made-up prices, offline) | 46 |
@@ -120,6 +121,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/dax_demo.py
 .venv/bin/python scripts/examples/startup_download_demo.py
 .venv/bin/python scripts/examples/index_choice_demo.py
+.venv/bin/python scripts/examples/logo_demo.py
 .venv/bin/python scripts/build.py
 ```
 

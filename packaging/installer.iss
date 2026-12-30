@@ -36,6 +36,8 @@ OutputBaseFilename={#AppName}-Setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+; The small mark on the setup program; shortcuts and the uninstall entry take the program's icon.
+SetupIconFile=..\src\aexapp\data\logo\AI-mij.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName} ({#AppFullName})
 CloseApplications=yes

@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout, QWidget
 
 from aexapp.branding import APP_NAME, SHORT_NAME
+from aexapp.ui.logo import logo_label
 
 #: What the app does and what happens next, in plain language.
 WELCOME_TEXT = (
@@ -49,5 +50,7 @@ class WelcomeDialog(QDialog):
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
+        self.logo = logo_label(110)
+        layout.addWidget(self.logo)
         layout.addWidget(self.text)
         layout.addWidget(buttons)

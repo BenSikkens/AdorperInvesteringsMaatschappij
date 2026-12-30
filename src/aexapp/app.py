@@ -22,6 +22,7 @@ from aexapp.repository import PriceRepository, PriceRow
 from aexapp.seed import install_seed, seed_path
 from aexapp.settings import Settings
 from aexapp.ui.error_dialog import CANNOT_START, install_exception_hook, show_error
+from aexapp.ui.logo import app_icon, logo_label
 from aexapp.watchlist import build_watchlist, list_choices
 
 log = logging.getLogger(__name__)
@@ -47,6 +48,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     apply_rendering(settings.software_rendering or "--software-rendering" in args)
     app = QApplication(sys.argv[:1])
     app.setApplicationName(SHORT_NAME)
+    app.setWindowIcon(app_icon())
     install_exception_hook(log_path)
     try:
         install_seed(default_db_path())  # first start only; never raises
@@ -168,6 +170,9 @@ def self_check() -> int:
             PriceRow("TEST", date(2026, 1, 1) + timedelta(days=i), 1, 2, 0.5, 1.5, 1.5, 100)
             for i in range(5)
         ])
+        if app_icon().isNull() or logo_label(100).pixmap().isNull():
+            log.error("The logo images are missing")
+            return 1
         return 0 if rows == len(instruments) and rows > 0 and len(chart.bars) == 5 else 1
     except Exception:  # noqa: BLE001 - the exit code is the report
         log.exception("Self-check failed")
