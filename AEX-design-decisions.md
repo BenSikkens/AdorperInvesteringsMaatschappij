@@ -8,7 +8,7 @@ The goal is a personal desktop app that stores and charts daily data for the AEX
 
 - Personal use only, no redistribution. This keeps the free data options and Euronext's free delayed-data policy usable.
 - Daily (end-of-day) data first. Intraday data is a possible later step.
-- Index scope: the AEX, and since task 37 also the DAX (another index is rows in the instrument list). Widened on 2026-12-30 to AMX, AMS Next 20 (the former AScX) and the main European, US and world indices, each with its stocks (AMX and AMS Next 20 built in task 29, the European ones in task 82; US and world in task 83). The investor chooses which indices they use (task 81); new ones start unticked. Prices in other currencies than the euro are shown with their currency. The pre-filled database and installer stay AEX and DAX only.
+- Index scope: the AEX, and since task 37 also the DAX (another index is rows in the instrument list). Widened on 2026-12-30 to AMX, AMS Next 20 (the former AScX) and the main European, US and world indices, each with its stocks (AMX and AMS Next 20 built in task 29, the European ones in task 82; US and world built in task 83). The investor chooses which indices they use (task 81); new ones start unticked. Prices in other currencies than the euro are shown with their currency. The pre-filled database and installer stay AEX and DAX only.
 - Not a web app. The front end is a native desktop application.
 
 ## Data sources
@@ -106,7 +106,7 @@ Checks on the target machine:
 Open questions:
 
 - Is the target PC 64-bit, and what are its RAM and exact Windows 10 build?
-- Is there a free, dependable source for the stock lists of the very large indices (Russell 2000, Nasdaq Composite), and does Yahoo tolerate downloading thousands of tickers? Untested.
+- The very large indices: the Nasdaq Composite list comes from Nasdaq's symbol directory; for the Russell 2000 only a third party's list was found (`docs/en/data-verification.md`, section 6). Whether Yahoo tolerates downloading the history of thousands of tickers in one go is untested.
 - Is end-of-day data enough, or is intraday needed later?
 - Do the free tiers of EODHD and FMP return `^AEX` and `.AS` tickers? Untested.
 

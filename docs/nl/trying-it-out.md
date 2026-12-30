@@ -8,9 +8,9 @@ Hands-on checks voor wat er tot nu toe is gebouwd. Voer alles uit vanuit de proj
 .venv/bin/python scripts/examples/demo.py
 ```
 
-Hij slaat de 1056 meegeleverde instrumenten op, haalt twee weken prijzen op voor `^AEX`, `ASML.AS`, `SHELL.AS` en `REN.AS`, slaat ze op, en print de laatste 5 dagen van elk.
+Hij slaat de 6373 meegeleverde instrumenten op, haalt twee weken prijzen op voor `^AEX`, `ASML.AS`, `SHELL.AS` en `REN.AS`, slaat ze op, en print de laatste 5 dagen van elk.
 
-Je zou moeten zien: `Stored 1056 instruments`, een "days stored" regel per symbool (ongeveer 10 tot 11 dagen), en een tabel met prijzen. Hij gebruikt een tijdelijke database, dus er wordt niets bewaard.
+Je zou moeten zien: `Stored 6373 instruments`, een "days stored" regel per symbool (ongeveer 10 tot 11 dagen), en een tabel met prijzen. Hij gebruikt een tijdelijke database, dus er wordt niets bewaard.
 
 Om de database te bewaren en zelf te inspecteren, geef een bestandsnaam mee:
 
@@ -1001,6 +1001,20 @@ De demo noemt elke index en toont een koers uit Londen in pence. In de app:
 2. Vink "Use" aan voor de "CAC 40", open hem en download de koersen. De aandelen worden met de CAC 40 vergeleken.
 3. Vink "Use" aan voor de "FTSE 100" en download hem. Achter de koersen staat "GBp", en de prijsas van een grafiek zegt hetzelfde.
 4. Vink "Use" aan voor de "Stoxx 600" en start de download. Stop hem halverwege met de annuleerknop en druk dan "Update now": hij gaat verder met wat ontbreekt.
+
+## 70. Amerikaanse en wereldindices
+
+```bash
+.venv/bin/python scripts/examples/world_indices_demo.py
+```
+
+De demo noemt de nieuwe indices, toont een koers in yen en de vraag vóór een grote download. In de app:
+
+1. Kies "Indices" en scroll naar "United States" en "Rest of the world". Niets daar is in gebruik.
+2. Vink "Use" aan voor de "Dow Jones", open hem en download de koersen. `AAPL` wordt daar met de Dow Jones vergeleken, en elders met de S&P 500.
+3. Vink "Use" aan voor de "Nikkei 225" en download hem. Achter de koersen staat "JPY".
+4. Vink "Use" aan voor de "Russell 2000" en druk erin op "Update now". De app zegt hoeveel instrumenten hij gaat downloaden en vraagt of hij door moet gaan. Kies "No": er wordt niets gedownload.
+5. Kies "Yes", stop na een tijdje met de annuleerknop en druk opnieuw op "Update now": wat nog geen koersen heeft, wordt eerst opgehaald.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

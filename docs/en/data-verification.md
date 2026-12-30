@@ -4,7 +4,7 @@ How we know the instrument list and the Yahoo prices can be trusted (task 2). Re
 
 ## 1. Which stocks are in the AEX, AMX and AMS Next 20
 
-The bundled list is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): the AEX, AMX and AMS Next 20 with their stocks, and the DAX (see section 4); the other European indices are in section 5.
+The bundled list is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): the AEX, AMX and AMS Next 20 with their stocks, and the DAX (see section 4); the other European indices are in section 5, the US and world indices in section 6.
 
 | Index (ticker) | Stocks | Source and date |
 |---|---|---|
@@ -157,3 +157,40 @@ Result of the coverage run on 30 December 2026 with all 1056 instruments (5 year
 - `ASCX.AS` gives only the newest day for any recent period. Asked for everything, it gives 2005 to 18 December 2015 and nothing from then until now. The index chart has that hole, and the "vs AMS Next 20" figures of its stocks stay empty until enough days have been stored by the app. Its stocks themselves are complete. `ASCXG.AS` and `ASCXN.AS`, the return variants, are no better.
 - Every other index has a full history. `^OMXC25` misses 35 days.
 - Some stocks miss a few days, mostly where their exchange was closed on a day that the other stocks of their index traded.
+
+## 6. The US and world indices
+
+Read on 31 December 2026. Only the Nikkei, Bovespa and Nasdaq lists come from the exchange or index provider itself. The others are from Wikipedia or a third party, are **not** official and have **not** been compared with the index providers. The date is that of the list: for Wikipedia, when the article last changed.
+
+| Index (ticker) | Stocks | Source | Dated |
+|---|---|---|---|
+| S&P 500 (`^GSPC`) | 503 | [Wikipedia](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies) | 23 December 2026 |
+| Dow Jones (`^DJI`) | 30 | [Wikipedia](https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average) | 28 December 2026 |
+| Nasdaq 100 (`^NDX`) | 101 | [Wikipedia](https://en.wikipedia.org/wiki/Nasdaq-100) | 24 November 2026 |
+| Nasdaq Composite (`^IXIC`) | 3348 | [Nasdaq Trader symbol directory](https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt) | 30 December 2026 |
+| Russell 2000 (`^RUT`) | 1935 | [whichindex.com](https://whichindex.com/indexes/russell-2000/), a third party | 30 November 2026 |
+| VIX (`^VIX`) | 0 | The VIX has no stocks | |
+| Nikkei 225 (`^N225`) | 225 | [Nikkei](https://indexes.nikkei.co.jp/en/nkave/index/component?idx=nk225) | 31 December 2026 |
+| Hang Seng (`^HSI`) | 85 | [Wikipedia](https://en.wikipedia.org/wiki/Hang_Seng_Index) | 30 December 2026 |
+| ASX 200 (`^AXJO`) | 194 | [Wikipedia](https://en.wikipedia.org/wiki/S%26P/ASX_200) | 8 December 2026 |
+| TSX Composite (`^GSPTSE`) | 212 | [Wikipedia](https://en.wikipedia.org/wiki/S%26P/TSX_Composite_Index) | 16 October 2026 |
+| Bovespa (`^BVSP`) | 76 | [B3](https://www.b3.com.br/en_us/market-data-and-indices/indices/broad-indices/indice-ibovespa-ibovespa-composition-index-portfolio.htm) | 30 December 2026 |
+| Nifty 50 (`^NSEI`) | 50 | [Wikipedia](https://en.wikipedia.org/wiki/NIFTY_50) | 1 December 2026 |
+
+How the lists were made:
+
+- **Dow and Nasdaq 100:** the articles give company names only. The tickers were matched on the name against the S&P 500 list and the Nasdaq symbol directory, the ones that did not match by hand.
+- **Nasdaq Composite:** the directory lists what is quoted on Nasdaq, not the index. Kept are common stocks, ordinary shares and depositary shares; left out are funds, test issues, preferred shares, warrants, units, rights and notes. This is close to the index but not the same.
+- **Russell 2000:** FTSE Russell publishes no free list that was found, and the fund managers' files could not be downloaded. The list is what a third-party site makes of the holdings of the iShares Russell 2000 ETF (IWM) as of 30 November 2026. It is the weakest of these sources.
+- **A stock in several indices** is one row, downloaded once, and compared with the first of these that has it: S&P 500, Dow, Nasdaq 100, Russell 2000, Nasdaq Composite.
+- **Another listing of a company** is its own row: ASML is `ASML.AS` in euros in the AEX and `ASML` in dollars in the Nasdaq 100.
+
+Every ticker was asked for at Yahoo on 31 December 2026 (one month of prices). The currency of the stocks outside the United States was asked for too; the US listings are taken to be in dollars. All 12 indices have a full five-year history. The history of the individual stocks was **not** checked for holes.
+
+Left out, because Yahoo returned no recent prices, mostly after a takeover or delisting:
+
+| Index | Tickers | Reason |
+|---|---|---|
+| Russell 2000 | `ADRO`, `PDLI`, `SBT`, `THRD` and three lines without a usable ticker | No prices |
+| ASX 200 | `ASK.AX`, `IFL.AX`, `MFG.AX`, `NSR.AX`, `QUB.AX`, `XYX.AX` | No prices, or none after October 2026 |
+| TSX Composite | `ARX.TO`, `BLX.TO`, `HWX.TO`, `IIP-UN.TO`, `LB.TO`, `OLA.TO`, `SES.TO`, `TXG.TO` | No prices, or none after November 2026 |

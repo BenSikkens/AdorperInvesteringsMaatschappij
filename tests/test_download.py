@@ -7,9 +7,14 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
-from aexapp.download import SHORTLIST_KEY, pick, ticked_symbols  # noqa: E402
+from aexapp.download import (  # noqa: E402
+    SHORTLIST_KEY,
+    large_download_question,
+    pick,
+    ticked_symbols,
+)
 from aexapp.repository import Instrument, PriceRepository, PriceRow  # noqa: E402
 from aexapp.settings import Settings  # noqa: E402
 from aexapp.ui.main_window import (  # noqa: E402
@@ -249,3 +254,33 @@ def test_the_app_downloads_only_the_ticked_instruments(qapp, tmp_path, monkeypat
         window.close()
     finally:
         repository.close()
+
+
+@pytest.mark.parametrize(("answer", "downloads"), [
+    (QMessageBox.Yes, 1),
+    (QMessageBox.No, 0),
+])
+def test_a_large_download_is_asked_about_first(qapp, repo, monkeypatch, answer, downloads):
+    """Above the limit the app names the number and downloads only after a yes."""
+    give_prices(repo, *AEX)
+    monkeypatch.setattr("aexapp.download.MANY_INSTRUMENTS", 2)
+    asked = []
+    monkeypatch.setattr(
+        QMessageBox, "question",
+        lambda parent, title, text, *rest: asked.append(text) or answer)
+    choices = Choices(("^GDAXI", SHORTLIST_KEY))
+    window = make_window(repo, choices)
+    window.run_update()
+    finish(window)
+    assert f"{len(AEX)} instruments" in asked[0]
+    assert choices.downloads == [AEX] * downloads
+    assert ("Nothing was downloaded" in window.banner.text()) is not bool(downloads)
+    assert window.update_button.isEnabled()
+    window.close()
+
+
+def test_only_more_than_the_limit_is_asked_about():
+    """500 instruments just start; one more is asked about, with the number."""
+    assert large_download_question(500) is None
+    assert "501 instruments" in large_download_question(501)
+    assert "5,000 instruments" in large_download_question(5000)

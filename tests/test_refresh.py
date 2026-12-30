@@ -157,3 +157,13 @@ def test_banner_shows_message_only_when_not_ok(repo):
     banner.show_result(go(Source(), repo))
     assert banner.isHidden() and banner.text() == ""
     assert app is not None
+
+
+def test_a_stopped_download_continues_where_it_stopped(repo):
+    """Instruments without prices come first the next time, then the ones furthest behind."""
+    source = Source()
+    go(source, repo, cancel=lambda: len(source.requested) == 2)
+    repo.upsert_prices([PriceRow("^AEX", date(2026, 12, 24), 1.0, 2.0, 0.5, 1.5, 1.5, 1)])
+    source.requested.clear()
+    go(source, repo, end=date(2026, 12, 30))
+    assert source.requested == ["B.AS", "C.AS", "D.AS", "A.AS", "^AEX"]

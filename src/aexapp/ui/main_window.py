@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QMessageBox,
     QPushButton,
     QStackedWidget,
     QTableView,
@@ -24,7 +25,12 @@ from PySide6.QtWidgets import (
 
 from aexapp.branding import WINDOW_TITLE
 from aexapp.chartdata import REFERENCE_SYMBOL
-from aexapp.download import SHORTLIST_KEY, not_offered, ticked_symbols
+from aexapp.download import (
+    SHORTLIST_KEY,
+    large_download_question,
+    not_offered,
+    ticked_symbols,
+)
 from aexapp.refresh import RefreshResult
 from aexapp.repository import PriceRow
 from aexapp.staleness import DEFAULT_STALE_AFTER_DAYS, staleness_message
@@ -708,6 +714,8 @@ class MainWindow(QWidget):
         """Download the missing prices with a progress bar the user can cancel.
 
         Does nothing while an update is already running or when there is no update task.
+        A large download is asked about first, see
+        :func:`aexapp.download.large_download_question`.
 
         :param initial: Whether this is the first download of all history (wording only).
         :param symbols: With a download choice, the tickers to download; ``None`` takes
@@ -722,6 +730,8 @@ class MainWindow(QWidget):
                 self._warn('Nothing is ticked to download. Tick an index under "Indices", or '
                            'open an index and press "Update now".')
                 return
+            if not self._agrees_to_download(len(symbols)):
+                return
             task = self._download.task(symbols)
         initial = initial is True or self.has_no_data()  # the button passes ``checked``
         self._running = True
@@ -730,6 +740,30 @@ class MainWindow(QWidget):
         self._dialog = UpdateProgressDialog(task, self, initial=initial)
         self._dialog.finished_update.connect(self._on_update_finished)
         self._dialog.start()
+
+    def _agrees_to_download(self, count: int) -> bool:
+        """Ask before a large download and say so in the banner when it is declined.
+
+        :param count: How many instruments would be downloaded.
+        :returns: Whether to go on; ``True`` without asking for a small download.
+        """
+        question = large_download_question(count)
+        if question is None:
+            return True
+        answer = QMessageBox.question(
+            self,
+            "Large download",
+            question,
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer == QMessageBox.Yes:
+            return True
+        self._warn(
+            f"Nothing was downloaded. To download fewer than {count:,} instruments, "
+            'untick indexes under "Indices".'
+        )
+        return False
 
     @property
     def update_running(self) -> bool:

@@ -71,6 +71,7 @@ def refresh(
 ) -> RefreshResult:
     """Update prices and describe the outcome; never raises.
 
+    The instruments furthest behind are fetched first.
     A fully successful update is recorded as the "last successful update".
     If the source is unavailable the stored data stays untouched and usable.
 
@@ -91,7 +92,7 @@ def refresh(
         report = update_history(
             source,
             repo,
-            instruments,
+            _most_behind_first(repo, instruments),
             progress=progress,
             cancel=cancel,
             give_up_after=GIVE_UP_AFTER,
@@ -111,6 +112,17 @@ def refresh(
             "Details are in the log file."
         )
         return RefreshResult(Status.ERROR, message, report, last_update, latest)
+
+
+def _most_behind_first(
+    repo: PriceRepository, instruments: Sequence[Instrument]
+) -> list[Instrument]:
+    """Put instruments without prices first, then the ones stored longest ago.
+
+    A stopped download then continues where it stopped. Instruments that are equally
+    far behind keep their order.
+    """
+    return sorted(instruments, key=lambda item: repo.get_last_date(item.symbol) or date.min)
 
 
 def _classify(report: LoadReport) -> Status:

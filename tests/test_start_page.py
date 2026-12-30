@@ -125,6 +125,13 @@ def test_a_second_index_becomes_a_second_choice(qapp):
         "AEX (2 stocks)", "DAX (0 stocks)"]
 
 
+def test_an_ampersand_in_an_index_name_is_shown(qapp):
+    """"S&P 500" keeps its "&": Qt would otherwise read it as a shortcut for the "P"."""
+    window = MainWindow(list, indexes=[IndexOverview("S&P 500", list, 503)])
+    assert window.index_screen.buttons[0].text() == "S&&P 500 (503 stocks)"
+    window.close()
+
+
 def columns(window):
     """Return the headings of the columns on screen.
 
@@ -296,10 +303,10 @@ def test_the_app_wires_the_start_page(qapp, tmp_path):
         texts = [b.text() for b in screen.buttons]
         assert texts[:4] == [
             "AEX (30 stocks)", "AMX (25 stocks)", "AMS Next 20 (20 stocks)", "DAX (40 stocks)"]
-        assert len(texts) == 23 and "CAC 40 (40 stocks)" in texts
+        assert len(texts) == 35 and "CAC 40 (40 stocks)" in texts
         assert [label.text() for label in screen.region_labels] == [
             "Netherlands", "Germany", "Belgium and France", "Europe-wide", "Southern Europe",
-            "Other euro area", "Non-euro Europe"]
+            "Other euro area", "Non-euro Europe", "United States", "Rest of the world"]
         assert [box.isChecked() for box in screen.use_boxes[:4]] == [True, False, False, True]
         assert not any(box.isChecked() for box in screen.use_boxes[4:])
         window.show_index(0)

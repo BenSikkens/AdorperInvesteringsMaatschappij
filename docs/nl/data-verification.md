@@ -4,7 +4,7 @@ Hoe we weten dat de instrumentenlijst en de Yahoo-prijzen vertrouwd kunnen worde
 
 ## 1. Welke aandelen in de AEX, AMX en AMS Next 20 zitten
 
-De meegeleverde lijst is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): de AEX, AMX en AMS Next 20 met hun aandelen, en de DAX (zie sectie 4); de andere Europese indexen staan in sectie 5.
+De meegeleverde lijst is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): de AEX, AMX en AMS Next 20 met hun aandelen, en de DAX (zie sectie 4); de andere Europese indexen staan in sectie 5, de Amerikaanse en wereldindices in sectie 6.
 
 | Index (ticker) | Aandelen | Bron en datum |
 |---|---|---|
@@ -157,3 +157,40 @@ Resultaat van de dekkingsrun op 30 december 2026 met alle 1056 instrumenten (5 j
 - `ASCX.AS` geeft voor elke recente periode alleen de nieuwste dag. Als alles wordt gevraagd, geeft hij 2005 tot 18 december 2015 en daarna niets tot nu. De grafiek van de index heeft dat gat, en de "vs AMS Next 20"-cijfers van zijn aandelen blijven leeg tot de app genoeg dagen heeft opgeslagen. De aandelen zelf zijn compleet. `ASCXG.AS` en `ASCXN.AS`, de rendementsvarianten, zijn niet beter.
 - Elke andere index heeft een volledige historie. `^OMXC25` mist 35 dagen.
 - Sommige aandelen missen een paar dagen, vooral waar hun beurs gesloten was op een dag dat de andere aandelen van hun index handelden.
+
+## 6. De Amerikaanse en wereldindices
+
+Gelezen op 31 december 2026. Alleen de lijsten van de Nikkei, Bovespa en Nasdaq komen van de beurs of de indexaanbieder zelf. De andere komen van Wikipedia of van een derde partij, zijn **niet** officieel en zijn **niet** met de indexaanbieders vergeleken. De datum is die van de lijst: voor Wikipedia de dag waarop het artikel voor het laatst is gewijzigd.
+
+| Index (ticker) | Stocks | Bron | Datum |
+|---|---|---|---|
+| S&P 500 (`^GSPC`) | 503 | [Wikipedia](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies) | 23 december 2026 |
+| Dow Jones (`^DJI`) | 30 | [Wikipedia](https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average) | 28 december 2026 |
+| Nasdaq 100 (`^NDX`) | 101 | [Wikipedia](https://en.wikipedia.org/wiki/Nasdaq-100) | 24 november 2026 |
+| Nasdaq Composite (`^IXIC`) | 3348 | [Symboollijst van Nasdaq Trader](https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt) | 30 december 2026 |
+| Russell 2000 (`^RUT`) | 1935 | [whichindex.com](https://whichindex.com/indexes/russell-2000/), een derde partij | 30 november 2026 |
+| VIX (`^VIX`) | 0 | De VIX heeft geen aandelen | |
+| Nikkei 225 (`^N225`) | 225 | [Nikkei](https://indexes.nikkei.co.jp/en/nkave/index/component?idx=nk225) | 31 december 2026 |
+| Hang Seng (`^HSI`) | 85 | [Wikipedia](https://en.wikipedia.org/wiki/Hang_Seng_Index) | 30 december 2026 |
+| ASX 200 (`^AXJO`) | 194 | [Wikipedia](https://en.wikipedia.org/wiki/S%26P/ASX_200) | 8 december 2026 |
+| TSX Composite (`^GSPTSE`) | 212 | [Wikipedia](https://en.wikipedia.org/wiki/S%26P/TSX_Composite_Index) | 16 oktober 2026 |
+| Bovespa (`^BVSP`) | 76 | [B3](https://www.b3.com.br/en_us/market-data-and-indices/indices/broad-indices/indice-ibovespa-ibovespa-composition-index-portfolio.htm) | 30 december 2026 |
+| Nifty 50 (`^NSEI`) | 50 | [Wikipedia](https://en.wikipedia.org/wiki/NIFTY_50) | 1 december 2026 |
+
+Zo zijn de lijsten gemaakt:
+
+- **Dow en Nasdaq 100:** de artikelen geven alleen bedrijfsnamen. De tickers zijn op naam gezocht in de lijst van de S&P 500 en de symboollijst van Nasdaq, en met de hand waar dat niet lukte.
+- **Nasdaq Composite:** de symboollijst noemt wat op Nasdaq genoteerd is, niet de index. Gewone aandelen en certificaten (depositary shares) zijn gehouden; fondsen, testnoteringen, preferente aandelen, warrants, units, claimrechten en obligaties niet. Dit ligt dicht bij de index maar is niet hetzelfde.
+- **Russell 2000:** van FTSE Russell is geen gratis lijst gevonden, en de bestanden van de fondsbeheerders konden niet worden gedownload. De lijst is wat een site van een derde partij maakt van de posities van de iShares Russell 2000 ETF (IWM) per 30 november 2026. Dit is de zwakste van deze bronnen.
+- **Een aandeel in meerdere indices** is één regel, wordt één keer gedownload en wordt vergeleken met de eerste van deze die het heeft: S&P 500, Dow, Nasdaq 100, Russell 2000, Nasdaq Composite.
+- **Een andere notering van een bedrijf** is een eigen regel: ASML is `ASML.AS` in euro's in de AEX en `ASML` in dollars in de Nasdaq 100.
+
+Elke ticker is op 31 december 2026 bij Yahoo opgevraagd (een maand aan koersen). Van de aandelen buiten de Verenigde Staten is ook de valuta opgevraagd; de Amerikaanse noteringen worden als dollars aangenomen. Alle 12 indices hebben een volledige historie van vijf jaar. De historie van de afzonderlijke aandelen is **niet** op gaten gecontroleerd.
+
+Weggelaten omdat Yahoo geen recente koersen gaf, meestal na een overname of beëindigde notering:
+
+| Index | Tickers | Reden |
+|---|---|---|
+| Russell 2000 | `ADRO`, `PDLI`, `SBT`, `THRD` en drie regels zonder bruikbare ticker | Geen koersen |
+| ASX 200 | `ASK.AX`, `IFL.AX`, `MFG.AX`, `NSR.AX`, `QUB.AX`, `XYX.AX` | Geen koersen, of geen na oktober 2026 |
+| TSX Composite | `ARX.TO`, `BLX.TO`, `HWX.TO`, `IIP-UN.TO`, `LB.TO`, `OLA.TO`, `SES.TO`, `TXG.TO` | Geen koersen, of geen na november 2026 |
