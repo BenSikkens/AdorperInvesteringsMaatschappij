@@ -27,28 +27,34 @@ _STYLE_CHECKED = RANGE_BUTTON_STYLE
 class CompareWindow(QWidget):
     """Lines rebased to 100 on one date, with a legend, end labels and a hover read-out.
 
-    The reference (the AEX) is drawn as a thick dashed black line, the others in
+    The reference (an index) is drawn as a thick dashed black line, the others in
     colour, and every line carries its ticker at its end, so lines are never told
     apart by colour alone. A tick box adds a panel with the relative strength of each
-    stock against the AEX. The window gets plain price rows and knows nothing
+    stock against that index. The window gets plain price rows and knows nothing
     about the database.
 
     :param series: ``(symbol, name, rows)`` for each instrument; the reference
         should come first. Instruments without rows are left out and listed.
     :param parent: Optional Qt parent.
+    :param reference: Ticker of the index among ``series``.
+    :param reference_label: What that index is called.
     """
 
     def __init__(self, series: list[tuple[str, str, list[PriceRow]]],
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, reference: str = REFERENCE_SYMBOL,
+                 reference_label: str = "AEX") -> None:
         """Build the plot and range buttons."""
         super().__init__(parent)
+        #: Ticker and name of the index the other lines are measured against.
+        self.reference = reference
+        self.reference_label = reference_label
         self.setWindowTitle("Compare: " + ", ".join(symbol for symbol, _, _ in series))
         self.resize(1000, 600)
         self._names = {symbol: name for symbol, name, _ in series}
         self.missing = [symbol for symbol, _, rows in series if not rows]
         self._bars = {symbol: Bars.from_rows(rows) for symbol, _, rows in series if rows}
         self.lines: list[RebasedSeries] = []
-        #: Each stock's relative strength line against the AEX (start = 100), by ticker.
+        #: Each stock's relative strength line against the index (start = 100), by ticker.
         self.relative: dict[str, object] = {}
         self._colours: dict[str, str] = {}
         self._rs_items: list[object] = []
@@ -59,10 +65,11 @@ class CompareWindow(QWidget):
 
         self.readout = QLabel()
         self.readout.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.rs_check = QCheckBox("Relative strength vs AEX")
+        self.rs_check = QCheckBox(f"Relative strength vs {reference_label}")
         self.rs_check.setToolTip(
-            "Shows each stock divided by the AEX, starting at 100. A line that rises means "
-            "the stock is doing better than the AEX; a line that falls, worse."
+            f"Shows each stock divided by the {reference_label}, starting at 100. A line that "
+            f"rises means the stock is doing better than the {reference_label}; a line that "
+            "falls, worse."
         )
         self.rs_check.setAccessibleDescription(self.rs_check.toolTip())
         self.rs_check.toggled.connect(self.set_relative_strength)
@@ -90,7 +97,7 @@ class CompareWindow(QWidget):
         self.rs_plot = self.glw.addPlot(row=1, col=0, axisItems={"bottom": pg.DateAxisItem()})
         self.rs_plot.setXLink(self.plot)
         self.rs_plot.showGrid(x=True, y=True, alpha=0.2)
-        self.rs_plot.setLabel("left", "vs AEX (start = 100)")
+        self.rs_plot.setLabel("left", f"vs {reference_label} (start = 100)")
         self.rs_plot.setMouseEnabled(x=True, y=False)
         self.rs_plot.vb.setAutoVisible(y=True)
         self.rs_plot.addItem(pg.InfiniteLine(
@@ -151,7 +158,7 @@ class CompareWindow(QWidget):
         palette = iter(PALETTE * 4)
         self._colours = {}
         for line in self.lines:
-            reference = line.symbol == REFERENCE_SYMBOL
+            reference = line.symbol == self.reference
             pen = (pg.mkPen("#000000", width=3, style=Qt.DashLine) if reference
                    else pg.mkPen(next(palette), width=2))
             self._colours[line.symbol] = pen.color().name()
@@ -175,7 +182,7 @@ class CompareWindow(QWidget):
     def set_relative_strength(self, on: bool) -> None:
         """Show or hide the relative strength panel under the main chart.
 
-        :param on: ``True`` to show each stock's line against the AEX.
+        :param on: ``True`` to show each stock's line against the index.
         """
         self._rs_on = bool(on)
         self.rs_check.blockSignals(True)
@@ -189,11 +196,11 @@ class CompareWindow(QWidget):
             self.show_day(len(self.lines[0].dates) - 1)
 
     def _draw_relative_strength(self) -> None:
-        """Compute and draw each stock's line against the AEX for :attr:`lines`."""
+        """Compute and draw each stock's line against the index for :attr:`lines`."""
         for item in self._rs_items:
             self.rs_plot.removeItem(item)
         self._rs_items = []
-        self.relative = relative_strength_lines(self.lines)
+        self.relative = relative_strength_lines(self.lines, self.reference)
         x = self.lines[0].x
         for symbol, values in self.relative.items():
             colour = self._colours[symbol]
@@ -223,7 +230,7 @@ class CompareWindow(QWidget):
         for line in self.lines:
             parts.append(f"{line.symbol} {line.values[i]:,.1f}")
         if self._rs_on:
-            parts.append("| vs AEX:")
+            parts.append(f"| vs {self.reference_label}:")
             parts.extend(f"{symbol} {values[i]:,.1f}" for symbol, values in self.relative.items())
         text = "   ".join(parts)
         if self.missing:

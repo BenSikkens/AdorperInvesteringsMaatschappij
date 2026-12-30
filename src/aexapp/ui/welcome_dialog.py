@@ -10,8 +10,9 @@ from aexapp.branding import APP_NAME, SHORT_NAME
 WELCOME_TEXT = (
     f"<h2>Welcome to {SHORT_NAME}</h2>"
     f"<p>{SHORT_NAME}, the app of the {APP_NAME}, stores the daily "
-    "closing prices of the AEX index and its stocks on this computer, and shows them "
-    "as charts: candlesticks with volume, comparisons with the AEX and technical "
+    "closing prices of the AEX and DAX indexes and their stocks on this computer, and "
+    "shows them as charts: candlesticks with volume, comparisons with the index and "
+    "technical "
     "indicators.</p>"
     "<p>There is no data yet. The app now downloads the full price history of every "
     "instrument from Yahoo Finance. This needs an internet connection and takes a "

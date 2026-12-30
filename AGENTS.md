@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Personal desktop app that stores and charts daily data for the AEX index and its constituent stocks. It must run on a legacy Windows 10 PC. The data layer is built (instrument list, Yahoo data source, SQLite repository, history load and update, settings, pre-filled seed database), and so is the UI (watchlist, candlestick and comparison charts, technical indicators). A Windows installer script exists but has not yet been run on Windows. Task status lives in `backlog/tasks/` (local only, gitignored), and the story list is in [BACKLOG.md](BACKLOG.md). Full rationale is in [AEX-design-decisions.md](AEX-design-decisions.md); read it before making architecture choices.
+Personal desktop app that stores and charts daily data for the AEX and DAX indexes and their constituent stocks. It must run on a legacy Windows 10 PC. The data layer is built (instrument list, Yahoo data source, SQLite repository, history load and update, settings, pre-filled seed database), and so is the UI (watchlist, candlestick and comparison charts, technical indicators). A Windows installer script exists but has not yet been run on Windows. Task status lives in `backlog/tasks/` (local only, gitignored), and the story list is in [BACKLOG.md](BACKLOG.md). Full rationale is in [AEX-design-decisions.md](AEX-design-decisions.md); read it before making architecture choices.
 
 The app is called **AI-mij** (Adorper Investerings Maatschappij); visible names come from `aexapp.branding`. The package `aexapp` and the data folder `AexApp` keep their old names on purpose.
 
@@ -62,7 +62,7 @@ Use pydoc-compatible docstrings (PEP 257) on every module, package, class, funct
 ## Decisions already made (don't re-litigate)
 
 - **Scope:** personal use only, no redistribution. End-of-day data first; intraday is a possible later step. Native desktop app, not a web app, and not a terminal UI.
-- **Data source:** Yahoo Finance via `yfinance`. Index `^AEX`; Amsterdam stocks use the `.AS` suffix (e.g. `ASML.AS`). The bundled constituent list is `src/aexapp/data/instruments.csv` (25 stocks plus `^AEX`); its source and verification status are in `docs/en/data-verification.md`. Check coverage with `python -m aexapp.checks coverage`. Fallbacks are EODHD or FMP free tiers (untested for these tickers).
+- **Data source:** Yahoo Finance via `yfinance`. Indexes `^AEX` and `^GDAXI`; Amsterdam stocks use the `.AS` suffix (e.g. `ASML.AS`), German ones `.DE` (e.g. `SAP.DE`). The bundled constituent list is `src/aexapp/data/instruments.csv` (25 AEX and 40 DAX stocks; the `member_of` column says which index); its source and verification status are in `docs/en/data-verification.md`. Check coverage with `python -m aexapp.checks coverage`. Fallbacks are EODHD or FMP free tiers (untested for these tickers).
 - **Storage:** SQLite behind a `PriceRepository`, using SQLAlchemy Core.
 - **Front end:** Python with PySide6 and pyqtgraph.
 - **Packaging:** PyInstaller one-folder mode, wrapped in an Inno Setup installer.
@@ -84,7 +84,7 @@ Use pydoc-compatible docstrings (PEP 257) on every module, package, class, funct
 
 ## UI plan
 
-Watchlist table (last price, daily % change, sparkline). Double-click opens a candlestick chart with volume. Multi-stock comparison as lines rebased to 100 with the AEX as reference. Charts can open in separate windows or docks with linked time axes. Provide a pyqtgraph software-rendering setting for old graphics drivers.
+Watchlist table (last price, daily % change, sparkline). Double-click opens a candlestick chart with volume. Multi-stock comparison as lines rebased to 100 with the index of the stocks as reference. Charts can open in separate windows or docks with linked time axes. Provide a pyqtgraph software-rendering setting for old graphics drivers.
 
 ## Windows target constraints
 
@@ -96,7 +96,7 @@ Watchlist table (last price, daily % change, sparkline). Double-click opens a ca
 ## Open questions
 
 - Is the target PC 64-bit, and what are its RAM and Windows 10 build?
-- AEX only, or AMX and AScX as well?
+- AMX and AScX as well as the AEX and DAX?
 - Do EODHD and FMP free tiers return `^AEX` and `.AS` tickers?
 
 ## Working notes

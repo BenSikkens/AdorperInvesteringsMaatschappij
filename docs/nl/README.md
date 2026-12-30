@@ -16,9 +16,9 @@ Achtergrond en beslissingen: [AEX-design-decisions.md](../../AEX-design-decision
 
 ## Wat er vandaag bestaat
 
-`python -m aexapp` opent de app op een startpagina met de keuze tussen de AEX en je shortlist; daarachter zitten koerstabellen met sparklines, candlestick- en vergelijkingskaarten met technische indicatoren, en er kan een Windows-installer van worden gebouwd. De datalaag erachter kan ook vanuit Python worden gebruikt:
+`python -m aexapp` opent de app op een startpagina met de keuze tussen de AEX, de DAX en je shortlist; daarachter zitten koerstabellen met sparklines, candlestick- en vergelijkingskaarten met technische indicatoren, en er kan een Windows-installer van worden gebouwd. De datalaag erachter kan ook vanuit Python worden gebruikt:
 
-- **Instrumentenlijst** (taak 8): de AEX-index en zijn aandelen, gelezen uit een CSV-bestand.
+- **Instrumentenlijst** (taak 8): de AEX- en DAX-index en hun aandelen, gelezen uit een CSV-bestand.
 - **Yahoo-databron** (taak 7): dagelijkse prijzen van Yahoo Finance, met getypeerde fouten.
 - **Prijzensregister** (taak 6): SQLite-opslag van instrumenten en dagelijkse prijzen.
 - **Initiële historie-laden** (taak 9): `python -m aexapp.history` downloadt de volledige historie van elk instrument.
@@ -38,6 +38,7 @@ Achtergrond en beslissingen: [AEX-design-decisions.md](../../AEX-design-decision
 - **Startpagina** (taak 76): de app opent op een pagina met zijn naam en twee keuzes, "AEX" (de index en al zijn aandelen) en "My shortlist" (alleen de aandelen die je met "Edit shortlist..." koos). "Start page" of Esc gaat terug.
 - **Instellingenscherm voor indicatoren** (taak 77): "Indicator settings..." op de startpagina en in elke grafiek toont alle indicatoren met een vinkje, de lijnen op de koersgrafiek en de panelen eronder. Een vinkje werkt meteen in elke open grafiek en in latere, het scherm en de bediening van de grafiek komen altijd overeen, en de keuze wordt onthouden.
 - **Leesbare volle grafiek** (taak 74): met veel indicatorpanelen aan houdt de koersgrafiek minstens 40% van de hoogte en is elke getoonde grafiek minstens 80 pixels hoog. Panelen die niet passen bereik je met een schuifbalk naast de grafiek, of met de pijltjes omhoog en omlaag.
+- **DAX** (taak 37): de startpagina biedt ook "DAX", met de index en zijn 40 aandelen. Elk aandeel wordt met zijn eigen index vergeleken ("vs DAX" in de DAX-tabel, "vs index" in een shortlist met beide). Welk aandeel bij welke index hoort staat in de instrumentenlijst, dus een volgende index vraagt alleen nieuwe regels daar.
 - **Uitleg bij de indicators** (taak 58): elk indicator-selectievakje heeft een tooltip die in gewone woorden zegt wat de indicator toont, bij hoveren en wanneer je er met de Tab-toets komt (schermlezers krijgen hem als beschrijving), en een knop "Indicator guide..." opent een korte gids over alle indicators, met wat de weinige moeilijke woorden betekenen. Zie [architecture.md](architecture.md).
 - **Nederlandse indicatorgids en tooltips** (taak 70): het venster "Indicator guide..." heeft een taalvak (English of Nederlands) dat de hele gids meteen omschakelt, en de tooltips van de indicatorbediening van die kaart schakelen mee, omdat het dezelfde teksten zijn. De keuze wordt in de instellingen bewaard (`language`, standaard Engels; een ontbrekende of onbekende waarde betekent Engels) en door de volgende kaart gebruikt. De rest van de interface blijft Engels. Zie [architecture.md](architecture.md).
 - **Geavanceerde indicators weggevouwen** (taak 62): de kaart toont alleen de voortschrijdende gemiddelden en een knop "Advanced"; Bollinger Bands, RSI en MACD zitten erachter. Wegvouwen laat de indicators aan staan (de knop noemt ze, bijvoorbeeld `Advanced (RSI on) ▸`), en of de sectie open is wordt met de andere indicatorkeuzes onthouden.

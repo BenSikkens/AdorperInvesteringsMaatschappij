@@ -81,17 +81,19 @@ def _build_window(repo: PriceRepository, settings: Settings):
         RenderingChoice,
         WatchlistChoice,
     )
-    from aexapp.watchlist import index_members
+    from aexapp.watchlist import benchmarks_for, index_members
 
     instruments = load_instruments()
     repo.upsert_instruments(instruments)
     source = YahooDataSource()
     indexes = [
-        IndexOverview(label, lambda symbols=symbols: build_watchlist(repo, symbols))
+        IndexOverview(label, lambda symbols=symbols: build_watchlist(
+            repo, symbols, benchmarks_for(instruments, symbols[0])))
         for label, symbols in index_members(instruments)
     ]
     return ChartPanelsMainWindow(
-        load_entries=lambda: build_watchlist(repo, settings.watchlist),
+        load_entries=lambda: build_watchlist(
+            repo, settings.watchlist, benchmarks_for(instruments)),
         update_task=lambda progress, cancel: refresh(
             source, repo, instruments, progress=progress, cancel=cancel
         ),

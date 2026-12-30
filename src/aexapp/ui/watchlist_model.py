@@ -59,11 +59,11 @@ HEADER_TIPS = {
     _LOW: "Lowest close of the last 252 trading days (about a year).",
     _DRAWDOWN: "How far the last close is below the 52-week high, in percent. "
                "0.00% means it closed at its high.",
-    _REL_1M: "How much better (up arrow) or worse (down arrow) the stock did than the AEX "
-             "over the last month, in percent. Dash: not enough history, or this is the AEX.",
-    _REL_3M: "How much better (up arrow) or worse (down arrow) the stock did than the AEX "
+    _REL_1M: "How much better (up arrow) or worse (down arrow) the stock did than {index} "
+             "over the last month, in percent. Dash: not enough history, or this is an index.",
+    _REL_3M: "How much better (up arrow) or worse (down arrow) the stock did than {index} "
              "over the last 3 months, in percent.",
-    _REL_1Y: "How much better (up arrow) or worse (down arrow) the stock did than the AEX "
+    _REL_1Y: "How much better (up arrow) or worse (down arrow) the stock did than {index} "
              "over the last year, in percent.",
     _SIGNAL: "Shows a Golden Cross (up arrow) or Death Cross (down arrow) when one happened "
              "in the last 10 trading days: the faster average of the closing price moved "
@@ -174,10 +174,24 @@ class WatchlistModel(QAbstractTableModel):
     def headerData(self, section, orientation, role=Qt.DisplayRole):  # noqa: N802
         """Return column titles."""
         if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+            if section in _RELATIVE_COLUMNS:
+                return f"vs {self._benchmark() or 'index'} {_RELATIVE_COLUMNS[section]}"
             return COLUMNS[section]
         if orientation == Qt.Horizontal and role == Qt.ToolTipRole:
-            return HEADER_TIPS.get(section)
+            tip = HEADER_TIPS.get(section)
+            label = self._benchmark()
+            return tip and tip.replace("{index}", f"the {label}" if label else "its index")
         return None
+
+    def _benchmark(self) -> str:
+        """Return the index all stocks in the table are compared with, or ``""``.
+
+        A table without stocks counts as the AEX's.
+        """
+        labels = {e.benchmark for e in self._entries if e.benchmark}
+        if len(labels) > 1:
+            return ""
+        return labels.pop() if labels else "AEX"
 
     def data(self, index: QModelIndex, role=Qt.DisplayRole):
         """Return display text, sort values and alignment for a cell."""
@@ -197,7 +211,9 @@ class WatchlistModel(QAbstractTableModel):
         if role == Qt.ToolTipRole and col in _RELATIVE_COLUMNS:
             label = _RELATIVE_COLUMNS[col]
             found = entry.relative.get(label)
-            return None if found is None else describe_relative(entry.name, label, found)
+            if found is None:
+                return None
+            return describe_relative(entry.name, label, found, entry.benchmark)
         if role == Qt.ToolTipRole and col == _SIGNAL and entry.crossover is not None:
             return explain_crossover(entry.name, entry.crossover, entry.crossover_age)
         if role == Qt.ToolTipRole and col == _DRAWDOWN and entry.drawdown_pct is not None:

@@ -35,11 +35,11 @@ def test_the_main_window_shows_both_names(qapp):
 
 
 def test_the_welcome_screen_shows_both_names(qapp):
-    """The first thing a new user reads names the app, and still says it follows the AEX."""
+    """The first thing a new user reads names the app, and still says which indexes it follows."""
     welcome = WelcomeDialog()
     text = welcome.text.text()
     assert branding.APP_NAME in text and branding.SHORT_NAME in text
-    assert "AEX index" in text
+    assert "AEX and DAX indexes" in text
 
 
 def test_error_boxes_carry_the_short_name(qapp, monkeypatch, tmp_path):

@@ -16,9 +16,9 @@ Background and decisions: [AEX-design-decisions.md](../../AEX-design-decisions.m
 
 ## What exists today
 
-`python -m aexapp` opens the app on a start page that offers the AEX or your shortlist; behind it are price tables with sparklines, candlestick and comparison charts with technical indicators, and a Windows installer can be built from it. The data layer behind it can also be used from Python:
+`python -m aexapp` opens the app on a start page that offers the AEX, the DAX or your shortlist; behind it are price tables with sparklines, candlestick and comparison charts with technical indicators, and a Windows installer can be built from it. The data layer behind it can also be used from Python:
 
-- **Instrument list** (task 8): the AEX index and its stocks, read from a CSV file.
+- **Instrument list** (task 8): the AEX and DAX indexes and their stocks, read from a CSV file.
 - **Yahoo data source** (task 7): daily prices from Yahoo Finance, with typed errors.
 - **Price repository** (task 6): SQLite storage of instruments and daily prices.
 - **Initial history load** (task 9): `python -m aexapp.history` downloads the full history of every instrument.
@@ -38,6 +38,7 @@ Background and decisions: [AEX-design-decisions.md](../../AEX-design-decisions.m
 - **Start page** (task 76): the app opens on a page with its name and two choices, "AEX" (the index and all its stocks) and "My shortlist" (only the stocks you chose with "Edit shortlist..."). "Start page" or Esc goes back.
 - **Indicator settings screen** (task 77): "Indicator settings..." on the start page and in every chart lists all indicators with a tick box, the lines on the price chart and the panels below it. A tick applies at once to every open chart and to later ones, the screen and the chart controls always agree, and the choice is remembered.
 - **Readable crowded chart** (task 74): with many indicator panels on, the price chart keeps at least 40% of the height and every chart shown is at least 80 pixels high. Panels that do not fit are reached with a scroll bar beside the chart, or the Up and Down arrows.
+- **DAX** (task 37): the start page also offers "DAX", with the index and its 40 stocks. Every stock is compared with its own index ("vs DAX" in the DAX table, "vs index" in a shortlist that mixes both). Which stock belongs to which index is in the instrument list, so another index needs only new rows there.
 - **Indicator explanations** (task 58): every indicator checkbox has a tooltip that says in plain words what the indicator shows, on hover and when reached with the Tab key (screen readers get it as the description), and an "Indicator guide..." button opens a short guide to all of them, with what the few hard words mean. See [architecture.md](architecture.md).
 - **Dutch indicator guide and tooltips** (task 70): the "Indicator guide..." window has a language box (English or Nederlands) that switches the whole guide at once, and the tooltips of the indicator controls on that chart switch with it, because they are the same texts. The choice is saved in the settings (`language`, English by default; a missing or unknown value means English) and used by the next chart. The rest of the interface stays English. See [architecture.md](architecture.md).
 - **Advanced indicators folded away** (task 62): the chart shows only the moving averages and an "Advanced" button; Bollinger Bands, RSI and MACD are behind it. Folding keeps the indicators on (the button names them, for example `Advanced (RSI on) ▸`), and whether the section is open is remembered with the other indicator choices.

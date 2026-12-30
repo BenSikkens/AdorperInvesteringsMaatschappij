@@ -6,7 +6,7 @@ use them without knowing how prices are stored.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 
@@ -18,12 +18,15 @@ class Instrument:
     :param name: Display name.
     :param type: Either ``"index"`` or ``"stock"``.
     :param currency: ISO currency code, such as ``EUR``.
+    :param member_of: Symbols of the indexes a stock is part of, from the instrument list;
+        not stored in the database and ignored when instruments are compared.
     """
 
     symbol: str
     name: str
     type: str = "stock"
     currency: str = "EUR"
+    member_of: tuple[str, ...] = field(default=(), compare=False)
 
 
 @dataclass(frozen=True)

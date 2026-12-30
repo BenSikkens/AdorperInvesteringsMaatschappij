@@ -83,31 +83,37 @@ def relative_performance(
     )
 
 
-def relative_strength_lines(series: Sequence[RebasedSeries]) -> dict[str, np.ndarray]:
+def relative_strength_lines(
+    series: Sequence[RebasedSeries], reference_symbol: str = REFERENCE_SYMBOL
+) -> dict[str, np.ndarray]:
     """Work out the relative strength line of each stock in a rebased comparison.
 
     Every series starts at 100 on the same day, so each stock's line is its rebased values
-    divided by the AEX's, times 100: a start of 100, rising when the stock does better.
+    divided by the index's, times 100: a start of 100, rising when the stock does better.
 
-    :param series: The rebased series of one comparison, including the AEX.
-    :returns: The line of each stock by ticker, one value per day; empty when the AEX is not
-        among the series.
+    :param series: The rebased series of one comparison, including the index.
+    :param reference_symbol: Ticker of the index to divide by.
+    :returns: The line of each stock by ticker, one value per day; empty when the index is
+        not among the series.
     """
-    reference = next((s for s in series if s.symbol == REFERENCE_SYMBOL), None)
+    reference = next((s for s in series if s.symbol == reference_symbol), None)
     if reference is None:
         return {}
     return {
         s.symbol: s.values / reference.values * 100.0
-        for s in series if s.symbol != REFERENCE_SYMBOL
+        for s in series if s.symbol != reference_symbol
     }
 
 
-def describe_relative(name: str, label: str, rel: RelativePerformance) -> str:
-    """Say in plain words how a stock did against the AEX over a period.
+def describe_relative(
+    name: str, label: str, rel: RelativePerformance, benchmark: str = "AEX"
+) -> str:
+    """Say in plain words how a stock did against an index over a period.
 
     :param name: The stock's name.
     :param label: The period, for example ``"3M"``.
     :param rel: The comparison.
+    :param benchmark: What the index is called.
     :returns: For example ``"ASML Holding rose 10.00% over 3M, the AEX rose 4.00%: 5.77%
         better than the AEX."``.
     """
@@ -115,9 +121,11 @@ def describe_relative(name: str, label: str, rel: RelativePerformance) -> str:
         return f"rose {pct:.2f}%" if pct >= 0 else f"fell {abs(pct):.2f}%"
 
     if round(rel.pct, 2) == 0:
-        verdict = "the same as the AEX"
+        verdict = f"the same as the {benchmark}"
     else:
-        verdict = f"{abs(rel.pct):.2f}% {'better' if rel.pct > 0 else 'worse'} than the AEX"
+        side = "better" if rel.pct > 0 else "worse"
+        verdict = f"{abs(rel.pct):.2f}% {side} than the {benchmark}"
     return (
-        f"{name} {move(rel.stock_pct)} over {label}, the AEX {move(rel.ref_pct)}: {verdict}."
+        f"{name} {move(rel.stock_pct)} over {label}, "
+        f"the {benchmark} {move(rel.ref_pct)}: {verdict}."
     )
