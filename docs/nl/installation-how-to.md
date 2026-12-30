@@ -95,7 +95,7 @@ Als het installatieprogramma wordt geblokkeerd, download dan het artifact **AI-m
 
 ## Wat te controleren en te melden
 
-1. De startpagina opent. Druk op **AEX**: de tabel vult zich met koersen.
+1. De startpagina opent. Druk op **Indices** en dan op **AEX**: de tabel vult zich met koersen.
 2. Dubbelklik een aandeel: een grafiekvenster opent met kaarsen en volume.
 3. Druk "Advanced" en vink een paar indicators aan: ze worden getekend en het venster blijft reageren.
 4. Sluit de app en open hem opnieuw: de keuzes zijn er nog.

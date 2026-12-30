@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 from aexapp.instruments import load_instruments  # noqa: E402
 from aexapp.repository import Instrument, PriceRepository, PriceRow  # noqa: E402
 from aexapp.ui.main_window import (  # noqa: E402
+    INDICES,
     SHORTLIST,
     IndexOverview,
     MainWindow,
@@ -115,11 +116,14 @@ def test_index_members_come_from_the_instrument_list():
 
 
 def test_a_second_index_becomes_a_second_choice(qapp):
-    """The buttons follow the data, so another index needs no change to the page."""
+    """The list of indices follows the data, so another index needs no change to the code."""
     found = index_members([*INSTRUMENTS, Instrument("^GDAXI", "DAX Index", "index")])
     assert [label for label, _ in found] == ["AEX", "DAX"]
-    window = MainWindow(list, indexes=[IndexOverview(label, list) for label, _ in found])
-    assert [b.text() for b in window.start_page.buttons] == ["AEX", "DAX", "My shortlist"]
+    window = MainWindow(list, indexes=[IndexOverview(label, list, len(symbols) - 1)
+                                       for label, symbols in found])
+    assert [b.text() for b in window.start_page.buttons] == ["Indices", "My shortlist"]
+    assert [b.text() for b in window.index_screen.buttons] == [
+        "AEX (2 stocks)", "DAX (0 stocks)"]
 
 
 def test_opens_on_the_start_page_with_the_name_and_no_table(qapp, repo):
@@ -127,7 +131,7 @@ def test_opens_on_the_start_page_with_the_name_and_no_table(qapp, repo):
     window = make_window(repo)
     texts = [label.text() for label in window.start_page.findChildren(QLabel)]
     assert "AI-mij" in texts and "Adorper Investerings Maatschappij" in texts
-    assert [b.text() for b in window.start_page.buttons] == ["AEX", "My shortlist"]
+    assert [b.text() for b in window.start_page.buttons] == ["Indices", "My shortlist"]
     assert window.view is None
     assert not window.table.isVisible()
     assert not window.back_button.isVisible() and not window.edit_button.isVisible()
@@ -138,12 +142,19 @@ def test_opens_on_the_start_page_with_the_name_and_no_table(qapp, repo):
 def test_aex_shows_everything_and_the_shortlist_only_the_chosen(qapp, repo):
     """A choice saved earlier is kept; the AEX overview ignores it."""
     window = make_window(repo, Saved(["B.AS"]))
-    window.start_page.index_buttons[0].click()
+    window.start_page.indices_button.click()
+    assert window.view == INDICES and not window.table.isVisible()
+    assert window.heading.text() == "Indices" and "Data as of" in window.as_of_label.text()
+    window.index_screen.buttons[0].click()
     assert shown(window) == ["^AEX", "A.AS", "B.AS"]
     assert window.table.isVisible() and window.heading.text() == "AEX"
     assert not window.edit_button.isVisible()
+    assert "Indices" in window.back_button.text()
     window.back_button.click()
-    assert window.view is None and not window.table.isVisible()
+    assert window.view == INDICES and not window.table.isVisible()
+    assert "Start page" in window.back_button.text()
+    window.back_button.click()
+    assert window.view is None
     window.start_page.shortlist_button.click()
     assert window.view == SHORTLIST and shown(window) == ["B.AS"]
     assert window.edit_button.isVisible()
@@ -177,14 +188,20 @@ def test_an_empty_shortlist_says_so_and_offers_to_choose(qapp, repo, monkeypatch
 
 
 def test_the_whole_round_trip_works_with_the_keyboard(qapp, repo):
-    """Enter opens a choice, the table gets the focus, and Escape goes back."""
+    """Enter opens a choice, the table gets the focus, and Escape goes back a step at a time."""
     window = make_window(repo, Saved(["A.AS"]))
     window.start_page.buttons[0].setFocus()
     QApplication.processEvents()
     QTest.keyClick(window.start_page.buttons[0], Qt.Key_Return)
     QApplication.processEvents()
+    assert window.view == INDICES and window.index_screen.buttons[0].hasFocus()
+    QTest.keyClick(window.index_screen.buttons[0], Qt.Key_Return)
+    QApplication.processEvents()
     assert window.view == 0 and window.table.hasFocus()
     QTest.keyClick(window.table, Qt.Key_Escape)
+    QApplication.processEvents()
+    assert window.view == INDICES and window.index_screen.buttons[0].hasFocus()
+    QTest.keyClick(window.index_screen.buttons[0], Qt.Key_Escape)
     QApplication.processEvents()
     assert window.view is None
     assert window.start_page.buttons[0].hasFocus()
@@ -192,6 +209,20 @@ def test_the_whole_round_trip_works_with_the_keyboard(qapp, repo):
     assert window.start_page.shortlist_button.hasFocus()
     QTest.keyClick(window.start_page.shortlist_button, Qt.Key_Space)
     assert window.view == SHORTLIST
+    window.close()
+
+
+def test_many_indices_scroll_and_the_focus_stays_in_view(qapp):
+    """A long list scrolls; coming back from the last index shows its button."""
+    window = MainWindow(list, indexes=[IndexOverview(f"I{n}", list) for n in range(30)])
+    window.resize(1000, 500)
+    window.show()
+    window.activateWindow()
+    window.show_index(29)
+    window.go_back()
+    QApplication.processEvents()
+    last = window.index_screen.buttons[29]
+    assert last.hasFocus() and not last.visibleRegion().isEmpty()
     window.close()
 
 
@@ -212,7 +243,9 @@ def test_the_app_wires_the_start_page(qapp, tmp_path):
         window = app._build_window(repository, Settings(tmp_path / "settings.json"))
         window.reload()
         assert window.view is None
-        assert [b.text() for b in window.start_page.buttons] == ["AEX", "DAX", "My shortlist"]
+        assert [b.text() for b in window.start_page.buttons] == ["Indices", "My shortlist"]
+        assert [b.text() for b in window.index_screen.buttons] == [
+            "AEX (25 stocks)", "DAX (40 stocks)"]
         window.show_index(0)
         assert window.proxy.rowCount() == 26
         window.show_index(1)

@@ -32,6 +32,7 @@ from aexapp.ui.chart_window import ChartWindow, IndicatorStore
 from aexapp.ui.compare_window import CompareWindow
 from aexapp.ui.export_dialog import ExportDialog
 from aexapp.ui.focus_order import focus_frame_style, restore_focus, set_tab_order
+from aexapp.ui.index_screen import IndexScreen
 from aexapp.ui.indicator_guide import LanguageChoice
 from aexapp.ui.indicator_screen import IndicatorScreen, SharedIndicators
 from aexapp.ui.start_page import SHORTLIST_LABEL, StartPage
@@ -51,18 +52,22 @@ from aexapp.watchlist import WatchlistEntry
 
 #: The overview of the investor's own stocks (an index overview is its position, an ``int``).
 SHORTLIST = "shortlist"
+#: The screen that lists the indices.
+INDICES = "indices"
 
 
 @dataclass(frozen=True)
 class IndexOverview:
-    """An index the start page offers.
+    """An index the list of indices offers.
 
     :param label: What the choice is called, such as ``"AEX"``.
     :param load: Returns the rows of the index and all its constituents.
+    :param stocks: How many stocks the instrument list has for it.
     """
 
     label: str
     load: Callable[[], list[WatchlistEntry]]
+    stocks: int = 0
 
 
 @dataclass(frozen=True)
@@ -130,8 +135,8 @@ class MainWindow(QWidget):
     :param parent: Optional Qt parent.
     :param language_choice: Keeps the language of the indicator guide and the chart tooltips;
         ``None`` uses English.
-    :param indexes: The indexes to choose from on the start page. Without any there is no
-        start page and the window shows the shortlist table at once.
+    :param indexes: The indexes to choose from, on a screen reached from the start page.
+        Without any there is no start page and the window shows the shortlist table at once.
     """
 
     def __init__(
@@ -173,7 +178,8 @@ class MainWindow(QWidget):
         self._dialog: UpdateProgressDialog | None = None
         self._running = False
         self._indexes = list(indexes)
-        #: What is shown: ``None`` the start page, :data:`SHORTLIST` or an index position.
+        #: What is shown: ``None`` the start page, :data:`INDICES`, :data:`SHORTLIST` or an
+        #: index position.
         self.view: int | str | None = None if self._indexes else SHORTLIST
         #: Open chart windows (kept so they are not garbage-collected).
         self.charts: list[ChartWindow | CompareWindow] = []
@@ -215,18 +221,19 @@ class MainWindow(QWidget):
             self._enter_shortcuts.append(shortcut)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
 
-        self.start_page = StartPage([index.label for index in self._indexes])
-        self.start_page.index_chosen.connect(self.show_index)
+        self.start_page = StartPage()
+        self.start_page.indices_chosen.connect(self.show_indices)
         self.start_page.shortlist_chosen.connect(self.show_shortlist)
         self.start_page.settings_chosen.connect(lambda: self.open_indicator_screen(self))
         self.start_page.settings_button.setVisible(indicator_store is not None)
+        self.index_screen = IndexScreen([(i.label, i.stocks) for i in self._indexes])
+        self.index_screen.index_chosen.connect(self.show_index)
         self.back_button = QPushButton("\u25c2 Start page")
-        self.back_button.setToolTip("Back to the start page (Esc).")
-        self.back_button.clicked.connect(self.show_start_page)
+        self.back_button.clicked.connect(self.go_back)
         self.heading = QLabel()
         self.heading.setStyleSheet("font-size: 14pt; font-weight: bold;")
         for keys in (QKeySequence(Qt.Key_Escape), QKeySequence(QKeySequence.Back)):
-            QShortcut(keys, self).activated.connect(self.show_start_page)
+            QShortcut(keys, self).activated.connect(self.go_back)
         # Shown instead of the table while the shortlist has no stocks.
         self.empty_shortlist = QWidget()
         empty_note = QLabel("You have not chosen any stocks for your shortlist yet.")
@@ -239,7 +246,7 @@ class MainWindow(QWidget):
         empty_layout.addWidget(self.choose_button, 0, Qt.AlignHCenter)
         empty_layout.addStretch(1)
         self.pages = QStackedWidget()
-        for page in (self.start_page, self.table, self.empty_shortlist):
+        for page in (self.start_page, self.index_screen, self.table, self.empty_shortlist):
             self.pages.addWidget(page)
 
         layout = QVBoxLayout(self)
@@ -310,7 +317,7 @@ class MainWindow(QWidget):
             widget.setVisible(rendering_choice is not None)
         self.table.selectionModel().selectionChanged.connect(self._update_compare_button)
         start = [*self.start_page.buttons, self.start_page.settings_button,
-                 self.back_button] if self._indexes else []
+                 self.back_button, *self.index_screen.buttons] if self._indexes else []
         set_tab_order([
             *start, self.table, self.choose_button, self.compare_button, self.update_button,
             self.edit_button,
@@ -346,6 +353,20 @@ class MainWindow(QWidget):
         if self._indexes and self.view is not None:
             self._go(None)
 
+    def show_indices(self) -> None:
+        """Show the list of indices (does nothing without any)."""
+        if self._indexes:
+            self._go(INDICES)
+
+    def go_back(self) -> None:
+        """Go one step back: from an index to the list of indices, else to the start page."""
+        if isinstance(self.view, int):
+            position = self.view
+            self._go(INDICES)
+            self.index_screen.focus_choice(position)
+        else:
+            self.show_start_page()
+
     def show_index(self, position: int) -> None:
         """Show an index with all its constituents.
 
@@ -367,6 +388,9 @@ class MainWindow(QWidget):
         self.table.clearSelection()
         self.reload()
         self._update_compare_button()
+        if view == INDICES:
+            self.index_screen.focus_choice(0)
+            return
         if view is None:
             target = self.start_page.buttons[0]
         elif self.pages.currentWidget() is self.empty_shortlist:
@@ -383,9 +407,12 @@ class MainWindow(QWidget):
     def _show_view(self) -> None:
         """Show the page of the current view and only the controls that belong to it."""
         on_start = self.view is None
+        listing = self.view == INDICES
         empty = self._shortlist_is_empty()
         if on_start:
             page = self.start_page
+        elif listing:
+            page = self.index_screen
         else:
             page = self.empty_shortlist if empty else self.table
         self.pages.setCurrentWidget(page)
@@ -393,12 +420,16 @@ class MainWindow(QWidget):
         self.heading.setVisible(bool(self._indexes) and not on_start)
         if isinstance(self.view, int):
             self.heading.setText(self._indexes[self.view].label)
+            self.back_button.setText("\u25c2 Indices")
+            self.back_button.setToolTip("Back to the list of indices (Esc).")
         else:
-            self.heading.setText(SHORTLIST_LABEL)
-        table = not on_start and not empty
+            self.heading.setText("Indices" if listing else SHORTLIST_LABEL)
+            self.back_button.setText("\u25c2 Start page")
+            self.back_button.setToolTip("Back to the start page (Esc).")
+        table = not (on_start or listing or empty)
         self.compare_button.setVisible(table)
         self.export_button.setVisible(table and self._export is not None)
-        self.link_box.setVisible(not on_start)
+        self.link_box.setVisible(not (on_start or listing))
         # An index shows all its stocks, so there is nothing to edit there.
         self.edit_button.setVisible(
             self._choice is not None
@@ -409,9 +440,10 @@ class MainWindow(QWidget):
         self._show_view()
         if self._shortlist_is_empty():
             entries = []
-        elif isinstance(self.view, int) or (self.view is None and self._indexes):
-            # The start page has no table; its "data as of" line is about the first index.
-            entries = self._indexes[self.view or 0].load()
+        elif isinstance(self.view, int) or (self.view in (None, INDICES) and self._indexes):
+            # Without a table (start page, list of indices) the "data as of" line is about
+            # the first index.
+            entries = self._indexes[self.view if isinstance(self.view, int) else 0].load()
         else:
             entries = self._load_entries()
         self.model.set_entries(entries)
