@@ -8,6 +8,7 @@ the loader at their own file.
 from __future__ import annotations
 
 import csv
+from collections.abc import Sequence
 from importlib import resources
 from pathlib import Path
 
@@ -16,6 +17,11 @@ from aexapp.repository.models import Instrument
 COLUMNS = ("symbol", "name", "type", "currency")
 #: Optional extra column: the index symbols a stock is part of, separated by ";".
 MEMBER_OF = "member_of"
+#: Optional extra column, for an index: the region it is listed under.
+REGION = "region"
+#: Optional extra column, for an index: "yes" leaves it unused until the user ticks it.
+OPTIONAL = "optional"
+EXTRA_COLUMNS = (MEMBER_OF, REGION, OPTIONAL)
 VALID_TYPES = ("index", "stock")
 
 
@@ -27,9 +33,12 @@ def load_instruments(path: Path | None = None) -> list[Instrument]:
     """Load instruments from a CSV file.
 
     The file needs the header ``symbol,name,type,currency``, optionally followed by
-    ``member_of``. ``type`` must be ``index`` or ``stock``. Symbols must be unique.
+    ``member_of``, ``region`` and ``optional``. ``type`` must be ``index`` or ``stock``.
+    Symbols must be unique.
     ``member_of`` names the index, or several separated by ``;``, that a stock is part
     of; it is empty for an index. A stock that names none counts for the first index.
+    ``region`` and ``optional`` (``yes`` or empty) are for indexes only: a new index and
+    its stocks are added by adding rows, without changing code.
 
     :param path: CSV file to read. Defaults to the list bundled with the app.
     :returns: Instruments in file order.
@@ -53,9 +62,13 @@ def parse_instruments(text: str, source: str = "instruments") -> list[Instrument
     :raises InstrumentFileError: If the header, a value or a symbol is invalid.
     """
     reader = csv.DictReader(text.splitlines())
-    if tuple(reader.fieldnames or ()) not in (COLUMNS, (*COLUMNS, MEMBER_OF)):
+    header = tuple(reader.fieldnames or ())
+    extra = header[len(COLUMNS):]
+    if (header[:len(COLUMNS)] != COLUMNS or len(set(extra)) != len(extra)
+            or not set(extra) <= set(EXTRA_COLUMNS)):
         raise InstrumentFileError(
-            f"{source}: header must be {','.join(COLUMNS)}, optionally with {MEMBER_OF}"
+            f"{source}: header must be {','.join(COLUMNS)}, optionally with "
+            f"{', '.join(EXTRA_COLUMNS)}"
         )
     items: list[Instrument] = []
     seen: set[str] = set()
@@ -77,7 +90,16 @@ def parse_instruments(text: str, source: str = "instruments") -> list[Instrument
             raise InstrumentFileError(
                 f"{source}, line {number}: {MEMBER_OF} must be empty for an index"
             )
-        items.append(Instrument(**values, member_of=member_of))
+        region = (record.get(REGION) or "").strip()
+        optional = (record.get(OPTIONAL) or "").strip()
+        if (region or optional) and values["type"] != "index":
+            raise InstrumentFileError(
+                f"{source}, line {number}: {REGION} and {OPTIONAL} are only for an index"
+            )
+        if optional not in ("", "yes"):
+            raise InstrumentFileError(f"{source}, line {number}: {OPTIONAL} must be yes or empty")
+        items.append(Instrument(**values, member_of=member_of, region=region,
+                                optional=optional == "yes"))
     indexes = {item.symbol for item in items if item.type == "index"}
     for item in items:
         unknown = [s for s in item.member_of if s not in indexes]
@@ -87,3 +109,16 @@ def parse_instruments(text: str, source: str = "instruments") -> list[Instrument
                 f"{', '.join(unknown)}"
             )
     return items
+
+
+def core_instruments(instruments: Sequence[Instrument]) -> list[Instrument]:
+    """Leave out the optional indexes and the stocks that are only part of those.
+
+    This is what the pre-filled database holds.
+
+    :param instruments: The instrument list.
+    :returns: The rest, in the same order.
+    """
+    optional = {i.symbol for i in instruments if i.optional}
+    return [i for i in instruments
+            if not i.optional and not (i.member_of and set(i.member_of) <= optional)]

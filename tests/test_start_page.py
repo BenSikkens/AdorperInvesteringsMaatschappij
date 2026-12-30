@@ -105,13 +105,14 @@ def shown(window):
 
 
 def test_index_members_come_from_the_instrument_list():
-    """The bundled list offers both indexes, each with the index first and then its stocks."""
+    """The bundled list offers every index, each with the index first and then its stocks."""
     instruments = load_instruments()
-    (aex, aex_symbols), (dax, dax_symbols) = index_members(instruments)
-    assert (aex, dax) == ("AEX", "DAX")
-    assert aex_symbols[0] == "^AEX" and len(aex_symbols) == 31
-    assert dax_symbols[0] == "^GDAXI" and len(dax_symbols) == 41
-    assert sorted(aex_symbols + dax_symbols) == sorted(i.symbol for i in instruments)
+    found = index_members(instruments)
+    assert [(label, symbols[0], len(symbols)) for label, symbols in found] == [
+        ("AEX", "^AEX", 31), ("AMX", "^AMX", 26), ("AMS Next 20", "ASCX.AS", 21),
+        ("DAX", "^GDAXI", 41)]
+    assert sorted(s for _, symbols in found for s in symbols) == sorted(
+        i.symbol for i in instruments)
 
 
 def test_a_second_index_becomes_a_second_choice(qapp):
@@ -282,7 +283,7 @@ def test_update_now_is_on_the_start_page(qapp, repo):
 
 
 def test_the_app_wires_the_start_page(qapp, tmp_path):
-    """The real wiring opens on the start page with both indexes."""
+    """The real wiring opens on the start page with every index."""
     from aexapp import app
     from aexapp.settings import Settings
 
@@ -293,10 +294,13 @@ def test_the_app_wires_the_start_page(qapp, tmp_path):
         assert window.view is None
         assert window.view is None and window.heading.text() == "My shortlist"
         assert [b.text() for b in window.index_screen.buttons] == [
-            "AEX (30 stocks)", "DAX (40 stocks)"]
+            "AEX (30 stocks)", "AMX (25 stocks)", "AMS Next 20 (20 stocks)", "DAX (40 stocks)"]
+        screen = window.index_screen
+        assert [label.text() for label in screen.region_labels] == ["Netherlands", "Germany"]
+        assert [box.isChecked() for box in screen.use_boxes] == [True, False, False, True]
         window.show_index(0)
         assert window.proxy.rowCount() == 31
-        window.show_index(1)
+        window.show_index(3)
         assert window.proxy.rowCount() == 41
     finally:
         repository.close()

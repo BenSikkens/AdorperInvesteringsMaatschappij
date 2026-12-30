@@ -81,14 +81,14 @@ def main(argv: list[str]) -> int:
             return chart
 
         print("Choices:", ", ".join(b.text() for b in window.index_screen.buttons))
-        for position, stock in ((0, "ASML.AS"), (1, "SAP.DE")):
+        for position, stock in ((0, "ASML.AS"), (3, "SAP.DE")):
             window.show_index(position)
             app.processEvents()
             print(f"{window.heading.text()}: {window.proxy.rowCount()} rows; {headers()}")
-            if position == 1 and folder is not None:
+            if position == 3 and folder is not None:
                 window.grab().save(str(folder / "dax.png"))
             chart = compare(stock)
-            if position == 1 and folder is not None:
+            if position == 3 and folder is not None:
                 chart.grab().save(str(folder / "dax-compare.png"))
             chart.close()
         window.show_index(0)

@@ -248,6 +248,7 @@ As the investor, I want the AMX and AScX and their stocks on a screen grouped by
 - Every added ticker is checked against the data source; one that returns no prices is listed with its reason in the data verification document and does not stop the others from downloading. The document says where each stock list came from and on what date.
 - A price in another currency than the euro is shown with its currency (such as pounds, pence, dollars or yen), never as euros.
 - The pre-filled database stays AEX and DAX only; prices of other indices are downloaded when I first ask for them. The welcome text and the user documentation no longer name the AEX and DAX as the only indices.
+- Note (30 December 2026): the AScX became the AMS Next 20 (ASCX.AS, 20 stocks) in September 2025 and is offered under that name. Built in task 29.
 - Depends on US-004 and US-1307.
 
 ### US-802 Intraday data (C, L)

@@ -1,7 +1,7 @@
 """A starting database that ships with the installer, so the first start is instant.
 
 The seed is an ordinary price database (``prices.db``) holding the full history of the
-bundled instruments as of the day it was made. It is made once, on the builder's
+AEX and DAX and their stocks as of the day it was made. It is made once, on the builder's
 machine, with ``python -m aexapp.seed build`` (needs the network) and included in the
 packaged app under ``seed/prices.db``.
 
@@ -27,7 +27,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from aexapp.history import ProgressCallback, load_history
-from aexapp.instruments import load_instruments
+from aexapp.instruments import core_instruments, load_instruments
 from aexapp.logsetup import LEVELS, configure_logging
 from aexapp.paths import default_db_path
 from aexapp.repository import Instrument, PriceRepository
@@ -122,7 +122,8 @@ def build_seed(
 
     :param out: Where to write the seed database.
     :param source: The data source to download from.
-    :param instruments: What to load; defaults to the bundled list.
+    :param instruments: What to load; defaults to the bundled list without the optional
+        indexes and their stocks.
     :param progress: Called as :func:`aexapp.history.load_history` documents.
     :param load_options: Further options for :func:`~aexapp.history.load_history`,
         for example ``pause`` and ``sleep`` in tests.
@@ -130,7 +131,8 @@ def build_seed(
     """
     out.parent.mkdir(parents=True, exist_ok=True)
     out.unlink(missing_ok=True)
-    instruments = list(instruments) if instruments is not None else load_instruments()
+    instruments = (list(instruments) if instruments is not None
+                   else core_instruments(load_instruments()))
     repo = PriceRepository.at_path(out)
     try:
         repo.upsert_instruments(instruments)

@@ -22,7 +22,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from aexapp import app as aexapp_app  # noqa: E402
-from aexapp.download import not_offered  # noqa: E402
+from aexapp.download import not_offered, unused_indexes  # noqa: E402
 from aexapp.instruments import load_instruments  # noqa: E402
 from aexapp.repository import PriceRepository, PriceRow  # noqa: E402
 from aexapp.settings import Settings  # noqa: E402
@@ -56,7 +56,9 @@ def main(argv: list[str]) -> int:
 
         def report(what: str) -> None:
             listed = list_choices(repo)
-            hidden = not_offered(members, settings.unused_indexes, settings.watchlist)
+            unused = unused_indexes({i.symbol for i in instruments if i.optional},
+                                    settings.unused_indexes, settings.added_indexes)
+            hidden = not_offered(members, unused, settings.watchlist)
             openable = [b.text() for b in screen.buttons if b.isEnabled()]
             print(f"{what}:")
             print(f"  can be opened      : {', '.join(openable) or 'none'}")
@@ -69,7 +71,7 @@ def main(argv: list[str]) -> int:
                 window.grab().save(str(folder / f"{name}.png"))
 
         report("AEX and DAX used (the default)")
-        screen.use_boxes[1].setChecked(False)
+        screen.use_boxes[3].setChecked(False)
         report("DAX unticked (SAP stays on the shortlist)")
         picture("indices-dax-unused")
         screen.use_boxes[0].setChecked(False)
@@ -77,8 +79,8 @@ def main(argv: list[str]) -> int:
         print(f"  the screen says    : {screen.none_used.text()}")
         picture("indices-none-used")
         print(f"Saved in the settings: {', '.join(sorted(settings.unused_indexes))}")
-        screen.use_boxes[1].setChecked(True)
-        window.show_index(1)
+        screen.use_boxes[3].setChecked(True)
+        window.show_index(3)
         print(f"DAX ticked again: {window.model.rowCount()} rows, prices still there")
         window.close()
         window.deleteLater()

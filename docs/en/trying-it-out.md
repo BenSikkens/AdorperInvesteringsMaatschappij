@@ -8,9 +8,9 @@ Hands-on checks for what is built so far. Run everything from the project root a
 .venv/bin/python scripts/examples/demo.py
 ```
 
-It stores the 67 bundled instruments, fetches two weeks of prices for `^AEX`, `ASML.AS`, `SHELL.AS` and `REN.AS`, stores them, and prints the last 5 days of each.
+It stores the 119 bundled instruments, fetches two weeks of prices for `^AEX`, `ASML.AS`, `SHELL.AS` and `REN.AS`, stores them, and prints the last 5 days of each.
 
-You should see: `Stored 67 instruments`, a "days stored" line per symbol (about 10 to 11 days), and a table of prices. It uses a temporary database, so nothing is kept.
+You should see: `Stored 119 instruments`, a "days stored" line per symbol (about 10 to 11 days), and a table of prices. It uses a temporary database, so nothing is kept.
 
 To keep the database and inspect it yourself, pass a file name:
 
@@ -143,7 +143,7 @@ Download everything available for every instrument (about 140,000 rows, around 1
 .venv/bin/python -m aexapp.history --db full.db
 ```
 
-Expected: a line per instrument, such as `[1/67] ^AEX ... 8727 days`, and a final `Loaded 67 of 67 instruments, ... daily rows.` Failures are listed at the end and the exit code is 1; one failing instrument does not stop the others. Run it a second time: the row total stays the same, because rows are upserted.
+Expected: a line per instrument, such as `[1/119] ^AEX ... 8727 days`, and a final `Loaded 119 of 119 instruments, ... daily rows.` Failures are listed at the end and the exit code is 1; one failing instrument does not stop the others. Run it a second time: the row total stays the same, because rows are upserted.
 
 The same load, with a deliberately invalid ticker to show failure handling, is in [scripts/examples/history_demo.py](../../scripts/examples/history_demo.py).
 
@@ -869,7 +869,7 @@ python -m aexapp
 
 In the app:
 
-1. The start page has one "Indices" button. It lists "AEX (25 stocks)" and "DAX (40 stocks)".
+1. The start page has one "Indices" button. It lists "AEX (30 stocks)", "AMX (25 stocks)", "AMS Next 20 (20 stocks)" and "DAX (40 stocks)".
 2. Choose "DAX", then press Esc: you are back on the list, with the focus on "DAX". Press Esc again for the start page.
 3. Do the same with the keyboard only: Tab moves between the buttons and Enter opens one.
 
@@ -974,6 +974,20 @@ The first prints how well the line colours stand out. In the app:
 4. Move the mouse over the chart: the dashed crosshair and the grid can be seen. Switch on support and resistance under "Advanced": the labels are readable.
 5. Select a few stocks and choose "Compare selected". The index is a thick dashed line and each stock has its own colour and dash style, also with "Relative strength" ticked.
 6. Switch on software rendering and restart: the charts look the same, with less smooth lines.
+
+## 68. More indices
+
+```bash
+.venv/bin/python scripts/examples/more_indices_demo.py
+```
+
+The first walks through it on made-up prices. In the app:
+
+1. Choose "Indices". The list has the headings "Netherlands" and "Germany". "AMX (25 stocks)" and "AMS Next 20 (20 stocks)" are greyed, and "Use" is not ticked.
+2. Tick "Use" for the AMX with the keyboard (Tab to it, then Space). Open the AMX: it offers to download its prices.
+3. Download them, double-click a stock, and compare two stocks: the other line is the AMX.
+4. Close the app and start it again: the AMX is still ticked.
+5. Open the AEX: it has 30 stocks.
 
 ## Known behaviours to be aware of
 

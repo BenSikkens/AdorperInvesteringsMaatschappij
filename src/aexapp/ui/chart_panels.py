@@ -300,6 +300,7 @@ class ChartPanelsMainWindow(MainWindow):
         """
         store: IndicatorStore | None = self._indicator_store
         chart = ChartWindow(symbol, name, rows, store, docked_controls=True,
+                            currency=self.currency_of(symbol),
                             language_choice=self._language_choice,
                             open_settings=self._settings_opener())
         return ChartPanelsWindow(chart, self.entry_for(symbol), self._layout_choice,

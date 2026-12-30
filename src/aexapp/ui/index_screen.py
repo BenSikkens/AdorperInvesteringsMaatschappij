@@ -37,7 +37,8 @@ class IndexScreen(QWidget):
     and the download boxes until :meth:`set_skipped`, says what is ticked. An index that is
     not used cannot be opened and its download box is greyed out.
 
-    :param indexes: ``(label, number of stocks)`` for every index, in order.
+    :param indexes: ``(label, number of stocks)`` or ``(label, number of stocks, region)`` for
+        every index, in order. A region is written as a heading above its first index.
     :param parent: Optional Qt parent.
     """
 
@@ -48,18 +49,18 @@ class IndexScreen(QWidget):
     #: The investor ticked or unticked a "Use" box.
     use_changed = Signal()
 
-    def __init__(self, indexes: Sequence[tuple[str, int]], parent: QWidget | None = None) -> None:
+    def __init__(self, indexes: Sequence[tuple], parent: QWidget | None = None) -> None:
         """Build the buttons and boxes."""
         super().__init__(parent)
         question = QLabel("Which index do you want to look at?")
         question.setAlignment(Qt.AlignHCenter)
         make_heading(question)
         #: One button per index, in the order given.
-        self.buttons = [big_button(choice_text(label, stocks)) for label, stocks in indexes]
+        self.buttons = [big_button(choice_text(label, stocks)) for label, stocks, *_ in indexes]
         #: The "Use" box of every index, in the same order.
-        self.use_boxes = [self._use_box(label) for label, _ in indexes]
+        self.use_boxes = [self._use_box(label) for label, *_ in indexes]
         #: The "Download at startup" box of every index, in the same order.
-        self.boxes = [self._box(f"Download at startup the {label}") for label, _ in indexes]
+        self.boxes = [self._box(f"Download at startup the {label}") for label, *_ in indexes]
         self.shortlist_box = self._box("Download at startup my shortlist")
         self.shortlist_label = QLabel("My shortlist")
         self.shortlist_label.setMinimumWidth(320)
@@ -67,7 +68,14 @@ class IndexScreen(QWidget):
         listed = QWidget()
         column = QVBoxLayout(listed)
         column.addStretch(1)
+        #: The heading of every region, in the order shown.
+        self.region_labels: list[QLabel] = []
+        region = ""
         for position, button in enumerate(self.buttons):
+            found = next(iter(indexes[position][2:]), "")
+            if found and found != region:
+                region = found
+                self._add_region(column, region)
             button.clicked.connect(
                 lambda _=False, chosen=position: self.index_chosen.emit(chosen))
             self._add_row(column, button, self.use_boxes[position], self.boxes[position])
@@ -93,6 +101,18 @@ class IndexScreen(QWidget):
         for widget in (self.none_used, *self.use_boxes, self._no_use_box, *self.boxes,
                        self.shortlist_box, self.shortlist_label):
             widget.hide()
+
+    def _add_region(self, column: QVBoxLayout, region: str) -> None:
+        """Put the name of a region above its indexes.
+
+        :param column: The list.
+        :param region: What the region is called.
+        """
+        heading = QLabel(region)
+        heading.setAlignment(Qt.AlignHCenter)
+        make_heading(heading)
+        self.region_labels.append(heading)
+        column.addWidget(heading)
 
     def _use_box(self, label: str) -> QCheckBox:
         """Make the "Use" box of an index.

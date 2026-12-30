@@ -16,9 +16,10 @@ Achtergrond en beslissingen: [AEX-design-decisions.md](../../AEX-design-decision
 
 ## Wat er vandaag bestaat
 
-`python -m aexapp` opent de app op een startpagina met je shortlist en de weg naar de indexen (AEX en DAX); daarachter zitten koerstabellen met sparklines, candlestick- en vergelijkingskaarten met technische indicatoren, en er kan een Windows-installer van worden gebouwd. De datalaag erachter kan ook vanuit Python worden gebruikt:
+`python -m aexapp` opent de app op een startpagina met je shortlist en de weg naar de indexen (AEX en DAX, en AMX en AMS Next 20 als je ze aanvinkt); daarachter zitten koerstabellen met sparklines, candlestick- en vergelijkingskaarten met technische indicatoren, en er kan een Windows-installer van worden gebouwd. De datalaag erachter kan ook vanuit Python worden gebruikt:
 
-- **Instrumentenlijst** (taak 8): de AEX- en DAX-index en hun aandelen, gelezen uit een CSV-bestand.
+- **Instrumentenlijst** (taak 8): de AEX-, AMX-, AMS Next 20- en DAX-index en hun aandelen, gelezen uit een CSV-bestand.
+- **Meer indexen** (taak 29): de lijst met indices is per regio gegroepeerd. AMX en AMS Next 20 (de vroegere AScX) zijn niet aangevinkt tot je "Use" aanvinkt; pas dan worden hun koersen gedownload. De AEX heeft zijn 30 aandelen.
 - **Yahoo-databron** (taak 7): dagelijkse prijzen van Yahoo Finance, met getypeerde fouten.
 - **Prijzensregister** (taak 6): SQLite-opslag van instrumenten en dagelijkse prijzen.
 - **Initiële historie-laden** (taak 9): `python -m aexapp.history` downloadt de volledige historie van elk instrument.
@@ -32,7 +33,7 @@ Achtergrond en beslissingen: [AEX-design-decisions.md](../../AEX-design-decision
 - **Windows-buildpijplijn** (taak 23): `python scripts/build.py` bouwt de one-folder app en test hem met `--self-check`; een GitHub-workflow doet hetzelfde op Windows en houdt het resultaat als download.
 - **Niet-beursdagen en gecorrigeerde historie** (taak 12): een update in het weekend of op een feestdag is geen fout, en wanneer een split of dividend Yahoo older prijzen herstelt, merkt de update dat op en laadt de volledige historie van dat instrument opnieuw, zodat gecorrigeerde closes kloppen.
 - **Indicator-module** (taak 38): `aexapp.indicators` berekent SMA, EMA, RSI, Bollinger Bands en MACD uit closes, als gewone lijsten uitgelijnd met de datums (`None` zolang er te weinig data is).
-- **Prefilled database** (taak 26): `python -m aexapp.seed build` maakt een startdatabase (ongeveer 39 MB, 67 instrumenten, volledige historie); als hij met de app wordt meegebouwd, kopieert de eerste start hem erin wanneer er geen database bestaat, zodat grafieken direct werken en de normale refresh de nieuwste dagen toevoegt. Hij vervangt nooit een bestaande database. Niet in de GitHub-build (Yahoo-data is alleen voor persoonlijk gebruik). Zie [building.md](building.md).
+- **Prefilled database** (taak 26): `python -m aexapp.seed build` maakt een startdatabase (ongeveer 39 MB, de AEX en DAX, 72 instrumenten, volledige historie); als hij met de app wordt meegebouwd, kopieert de eerste start hem erin wanneer er geen database bestaat, zodat grafieken direct werken en de normale refresh de nieuwste dagen toevoegt. Hij vervangt nooit een bestaande database. Niet in de GitHub-build (Yahoo-data is alleen voor persoonlijk gebruik). Zie [building.md](building.md).
 - **Installatieprogramma** (taak 24): `packaging/installer.iss` bouwt `AI-mij-Setup-<versie>.exe` met Inno Setup vanuit de one-folder build (per gebruiker, Start menu-snelkoppeling, upgrade ter plaatse, uninstall bewaart je data tenzij je Ja zegt). De `build` workflow op GitHub bouwt en test hem; hij is nog niet op Windows uitgevoerd. Zie [building.md](building.md).
 - **Eigen naam** (taak 75): de app heet **AI-mij** (Adorper Investerings Maatschappij) in de venstertitel, het welkomstscherm, de foutmeldingen, het installatieprogramma en het Startmenu. "AEX" betekent nog steeds de index.
 - **Startpagina** (taak 76): de app opent op een pagina met zijn naam en de wegen verder. "Start page" of Esc gaat terug.

@@ -64,6 +64,7 @@ class WatchlistEntry:
     :param crossover_age: How many trading days before ``as_of`` that crossing was.
     :param benchmark: Name of the index ``relative`` compares with; empty for an index.
     :param benchmark_symbol: Ticker of that index; empty for an index.
+    :param currency: What the prices are quoted in, such as ``EUR``.
     """
 
     symbol: str
@@ -80,6 +81,7 @@ class WatchlistEntry:
     crossover_age: int = 0
     benchmark: str = DEFAULT_BENCHMARK.label
     benchmark_symbol: str = DEFAULT_BENCHMARK.symbol
+    currency: str = "EUR"
 
 
 def build_watchlist(
@@ -141,15 +143,17 @@ def index_members(instruments: Sequence[Instrument]) -> list[tuple[str, list[str
     ``member_of`` column says.
 
     :param instruments: The instrument list.
-    :returns: ``(label, symbols)`` per index, in list order.
+    :returns: ``(label, symbols)`` per index; indexes of one region are kept together, the
+        regions and the indexes within them in list order.
     """
     indexes = [i for i in instruments if i.type == "index"]
+    regions = list(dict.fromkeys(i.region for i in indexes))
     stocks = sorted((i for i in instruments if i.type != "index"), key=lambda i: i.name.lower())
     return [
         (index_label(index),
          [index.symbol,
           *(s.symbol for s in stocks if index.symbol in _memberships(s, indexes))])
-        for index in indexes
+        for index in sorted(indexes, key=lambda i: regions.index(i.region))
     ]
 
 
@@ -202,7 +206,8 @@ def _entry(
     named, against = (benchmark.label, benchmark.symbol) if benchmark else ("", "")
     if not rows:
         return WatchlistEntry(item.symbol, item.name, None, None, None,
-                              benchmark=named, benchmark_symbol=against)
+                              benchmark=named, benchmark_symbol=against,
+                              currency=item.currency)
     last = rows[-1]
     change = None
     if len(rows) > 1 and rows[-2].close:
@@ -226,5 +231,5 @@ def _entry(
         item.symbol, item.name, last.close, change, last.date, trend,
         *((context.high, context.low, context.drawdown_pct) if context else (None, None, None)),
         relative, cross, 0 if cross is None else len(priced) - 1 - cross.index,
-        named, against,
+        named, against, item.currency,
     )

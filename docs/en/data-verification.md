@@ -2,18 +2,21 @@
 
 How we know the instrument list and the Yahoo prices can be trusted (task 2). Re-run the checks whenever the index composition changes, a ticker is added, or prices look wrong.
 
-## 1. Which stocks are in the AEX
+## 1. Which stocks are in the AEX, AMX and AMS Next 20
 
-The bundled list is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): the index `^AEX` plus 25 stocks, and the DAX (see section 4).
+The bundled list is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): the AEX, AMX and AMS Next 20 with their stocks, and the DAX (see section 4).
 
-| Evidence | Covers | Date |
+| Index (ticker) | Stocks | Source and date |
 |---|---|---|
-| [Euronext AEX index composition (PDF)](https://live.euronext.com/sites/default/files/documentation/index-composition/AEX_Index_Composition.pdf), official, public | The 20 largest by weight: ASML, Shell, Unilever, ING, RELX, Prosus, ASM International, Ahold Delhaize, Adyen, ABN AMRO, ArcelorMittal, NN Group, Heineken, DSM-Firmenich, Philips, Wolters Kluwer, UMG, KPN, BESI, ASR Nederland | 30 September 2026 |
-| Wikipedia "AEX index", citing the same Euronext PDF | All 25, adding Aegon, AkzoNobel, Exor, IMCD and Randstad | 31 December 2024 |
+| AEX (`^AEX`) | 30 | Composition on [Euronext](https://live.euronext.com/en/product/indices/NL0000000107-XAMS), dated 30 December 2026 |
+| AMX (`^AMX`) | 25 | [Euronext](https://live.euronext.com/en/product/indices/NL0000249274-XAMS), dated 17 December 2026, with the change of 21 December (Wereldhave in, Randstad to the AEX) |
+| AMS Next 20 (`ASCX.AS`) | 20 | [Euronext](https://live.euronext.com/en/product/indices/NL0000249142-XAMS), dated 28 December 2026 |
 
-Euronext's public PDF is a limited view: it lists only the top 20 and says the full composition is available to licensed clients. The other five (Aegon, AkzoNobel, Exor, IMCD, Randstad) are therefore **not confirmed by Euronext for today**. They are the five names that complete the 25 in the December 2024 list, and none of them contradicts the 2026 PDF, but a change in the smallest weights would not show up there. The earlier version of our list had argenx instead of RELX; the PDF shows RELX is in the index, so that was corrected.
+The lists were read on 30 December 2026 from a web search's copy of the Euronext pages, because the pages load their tables with a script. They have **not** been checked by eye on live.euronext.com. The December review was read from a [news copy of the Euronext announcement](https://www.marketscreener.com/news/euronext-n-announces-december-2026-quarterly-review-results-of-the-aex-family-ce7850dadd8dff2d).
 
-To re-check: download the PDF above, compare the top 20, and look at the Euronext index page for the rest if you have access.
+The AScX no longer exists: in September 2025 it became the AMS Next 20, with 20 stocks, and the AEX grew from 25 to 30. Euronext reviews the indexes every quarter, so compare the three pages with the list in March, June, September and December.
+
+Some stocks are listed where Yahoo's history is complete and current rather than in Amsterdam: Air France-KLM (`AF.PA`), Fagron (`FAGR.BR`), Vastned (`VASTB.BR`) and WDP (`WDP.BR`). All are quoted in euros.
 
 ## 2. Does Yahoo have every ticker
 
@@ -32,6 +35,8 @@ Result of the run on 2026-12-24 (5 years, 2021-12-25 to 2026-12-24):
 - The newest trading day (2026-12-23) was not yet in Yahoo for any instrument when the check ran. Treat the latest day as provisional (see the update behaviour in [architecture.md](architecture.md)).
 
 The gap check treats a day as a trading day when at least half of the instruments have a price, so a gap in the index itself shows up.
+
+Result of the run on 2026-12-30 with all 119 instruments (5 years): **missing or wrong tickers: none.** Listings younger than five years have a shorter history (for example CSG from 2026-01-23 and Triodos Bank from 2025-06-18). The only gap is `^AMX` on 2025-10-03.
 
 ## 3. Are the prices right: spot-check against Euronext
 
@@ -86,7 +91,7 @@ Expected causes of small differences: Yahoo's index close can be taken a few sec
 
 The list holds the index `^GDAXI` plus 40 stocks with Xetra tickers (`.DE`). The names come from the German Wikipedia article "DAX" (table of November 2026). The last change it shows, Hochtief replacing Porsche Automobil Holding on 22 June 2026, matches [a news report](https://berlinherald.com/hochtief-enters-dax-on-june-22-ousting-porsche-automobil-holding/), and STOXX announced [no DAX changes in September 2026](https://stoxx.com/stoxx-announces-scheduled-adjustments-to-dax-blue-chip-indices-sep-3-2026/). It has **not** been compared with an official list from STOXX or Deutsche Börse.
 
-Coverage run on 2026-12-30 (5 years): all 67 instruments return prices, with no days missing. The newest day in Yahoo was 2026-12-28 for every instrument.
+Coverage run on 2026-12-30 (5 years), before the other indexes were added: all 67 instruments return prices, with no days missing. The newest day in Yahoo was 2026-12-28 for every instrument.
 
 Spot-check of the index on 2026-12-30 against [finanzen.net](https://www.finanzen.net/index/dax/historisch), a German source. All nine closes match:
 

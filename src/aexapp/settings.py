@@ -34,6 +34,7 @@ DEFAULTS: dict[str, Any] = {
     "language": DEFAULT_LANGUAGE,
     "startup_skip": [],
     "unused_indexes": [],
+    "added_indexes": [],
     "shortlist_folded": False,
 }
 
@@ -45,6 +46,7 @@ CHART_LAYOUT = "chart_layout"
 LANGUAGE = "language"
 STARTUP_SKIP = "startup_skip"
 UNUSED_INDEXES = "unused_indexes"
+ADDED_INDEXES = "added_indexes"
 SHORTLIST_FOLDED = "shortlist_folded"
 
 
@@ -242,6 +244,23 @@ class Settings:
         :returns: ``True`` if the file was saved, ``False`` if saving failed.
         """
         return self.set(UNUSED_INDEXES, sorted(unused))
+
+    @property
+    def added_indexes(self) -> set[str]:
+        """The tickers of the optional indexes the user has ticked."""
+        value = self.get(ADDED_INDEXES)
+        if isinstance(value, list) and all(isinstance(s, str) for s in value):
+            return set(value)
+        log.warning("Ignoring invalid added_indexes setting: %r", value)
+        return set()
+
+    def set_added_indexes(self, added: Collection[str]) -> bool:
+        """Store which optional indexes are used.
+
+        :param added: Tickers of the optional indexes that are ticked.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed.
+        """
+        return self.set(ADDED_INDEXES, sorted(added))
 
     @property
     def shortlist_folded(self) -> bool:

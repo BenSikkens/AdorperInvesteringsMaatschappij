@@ -72,12 +72,14 @@ class IndexOverview:
     :param load: Returns the rows of the index and all its constituents.
     :param stocks: How many stocks the instrument list has for it.
     :param symbols: The tickers the overview shows, the index first.
+    :param region: The heading the choice is listed under; empty for none.
     """
 
     label: str
     load: Callable[[], list[WatchlistEntry]]
     stocks: int = 0
     symbols: tuple[str, ...] = ()
+    region: str = ""
 
     @property
     def symbol(self) -> str:
@@ -295,7 +297,8 @@ class MainWindow(QWidget):
         self.start_page.indices_chosen.connect(self.show_indices)
         self.start_page.settings_chosen.connect(lambda: self.open_indicator_screen(self))
         self.start_page.settings_button.setVisible(indicator_store is not None)
-        self.index_screen = IndexScreen([(i.label, i.stocks) for i in self._indexes])
+        self.index_screen = IndexScreen(
+            [(i.label, i.stocks, i.region) for i in self._indexes])
         self.index_screen.index_chosen.connect(self.show_index)
         if index_choice is not None and self._indexes:
             self.index_screen.set_unused(
@@ -915,8 +918,17 @@ class MainWindow(QWidget):
         :returns: The window, not yet shown.
         """
         return ChartWindow(symbol, name, rows, self._indicator_store,
+                           currency=self.currency_of(symbol),
                            language_choice=self._language_choice,
                            open_settings=self._settings_opener())
+
+    def currency_of(self, symbol: str) -> str:
+        """Return what a row of the table is quoted in.
+
+        :param symbol: Ticker.
+        :returns: The currency code; ``EUR`` when there is no such row.
+        """
+        return next((e.currency for e in self.model.entries() if e.symbol == symbol), "EUR")
 
     def _settings_opener(self) -> Callable[[QWidget], None] | None:
         """Return what a chart's "Indicator settings..." button calls, if there is a store."""
