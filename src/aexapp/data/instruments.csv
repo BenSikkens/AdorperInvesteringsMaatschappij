@@ -1,27 +1,68 @@
-symbol,name,type,currency
-^AEX,AEX Index,index,EUR
-ABN.AS,ABN AMRO Bank,stock,EUR
-AD.AS,Ahold Delhaize,stock,EUR
-ADYEN.AS,Adyen,stock,EUR
-AGN.AS,Aegon,stock,EUR
-AKZA.AS,AkzoNobel,stock,EUR
-ASM.AS,ASM International,stock,EUR
-ASML.AS,ASML Holding,stock,EUR
-ASRNL.AS,ASR Nederland,stock,EUR
-BESI.AS,BE Semiconductor Industries,stock,EUR
-DSFIR.AS,DSM-Firmenich,stock,EUR
-EXO.AS,Exor,stock,EUR
-HEIA.AS,Heineken,stock,EUR
-IMCD.AS,IMCD,stock,EUR
-INGA.AS,ING Groep,stock,EUR
-KPN.AS,KPN,stock,EUR
-MT.AS,ArcelorMittal,stock,EUR
-NN.AS,NN Group,stock,EUR
-PHIA.AS,Philips,stock,EUR
-PRX.AS,Prosus,stock,EUR
-RAND.AS,Randstad,stock,EUR
-REN.AS,RELX,stock,EUR
-SHELL.AS,Shell,stock,EUR
-UMG.AS,Universal Music Group,stock,EUR
-UNA.AS,Unilever,stock,EUR
-WKL.AS,Wolters Kluwer,stock,EUR
+symbol,name,type,currency,member_of
+^AEX,AEX Index,index,EUR,
+ABN.AS,ABN AMRO Bank,stock,EUR,^AEX
+AD.AS,Ahold Delhaize,stock,EUR,^AEX
+ADYEN.AS,Adyen,stock,EUR,^AEX
+AGN.AS,Aegon,stock,EUR,^AEX
+AKZA.AS,AkzoNobel,stock,EUR,^AEX
+ASM.AS,ASM International,stock,EUR,^AEX
+ASML.AS,ASML Holding,stock,EUR,^AEX
+ASRNL.AS,ASR Nederland,stock,EUR,^AEX
+BESI.AS,BE Semiconductor Industries,stock,EUR,^AEX
+DSFIR.AS,DSM-Firmenich,stock,EUR,^AEX
+EXO.AS,Exor,stock,EUR,^AEX
+HEIA.AS,Heineken,stock,EUR,^AEX
+IMCD.AS,IMCD,stock,EUR,^AEX
+INGA.AS,ING Groep,stock,EUR,^AEX
+KPN.AS,KPN,stock,EUR,^AEX
+MT.AS,ArcelorMittal,stock,EUR,^AEX
+NN.AS,NN Group,stock,EUR,^AEX
+PHIA.AS,Philips,stock,EUR,^AEX
+PRX.AS,Prosus,stock,EUR,^AEX
+RAND.AS,Randstad,stock,EUR,^AEX
+REN.AS,RELX,stock,EUR,^AEX
+SHELL.AS,Shell,stock,EUR,^AEX
+UMG.AS,Universal Music Group,stock,EUR,^AEX
+UNA.AS,Unilever,stock,EUR,^AEX
+WKL.AS,Wolters Kluwer,stock,EUR,^AEX
+^GDAXI,DAX Index,index,EUR,
+ADS.DE,Adidas,stock,EUR,^GDAXI
+AIR.DE,Airbus,stock,EUR,^GDAXI
+ALV.DE,Allianz,stock,EUR,^GDAXI
+BAS.DE,BASF,stock,EUR,^GDAXI
+BAYN.DE,Bayer,stock,EUR,^GDAXI
+BEI.DE,Beiersdorf,stock,EUR,^GDAXI
+BMW.DE,BMW,stock,EUR,^GDAXI
+BNR.DE,Brenntag,stock,EUR,^GDAXI
+CBK.DE,Commerzbank,stock,EUR,^GDAXI
+CON.DE,Continental,stock,EUR,^GDAXI
+DTG.DE,Daimler Truck,stock,EUR,^GDAXI
+DBK.DE,Deutsche Bank,stock,EUR,^GDAXI
+DB1.DE,Deutsche Boerse,stock,EUR,^GDAXI
+DHL.DE,DHL Group,stock,EUR,^GDAXI
+DTE.DE,Deutsche Telekom,stock,EUR,^GDAXI
+EOAN.DE,E.ON,stock,EUR,^GDAXI
+FRE.DE,Fresenius,stock,EUR,^GDAXI
+FME.DE,Fresenius Medical Care,stock,EUR,^GDAXI
+G1A.DE,GEA Group,stock,EUR,^GDAXI
+HNR1.DE,Hannover Rueck,stock,EUR,^GDAXI
+HEI.DE,Heidelberg Materials,stock,EUR,^GDAXI
+HEN3.DE,Henkel,stock,EUR,^GDAXI
+HOT.DE,Hochtief,stock,EUR,^GDAXI
+IFX.DE,Infineon,stock,EUR,^GDAXI
+MBG.DE,Mercedes-Benz Group,stock,EUR,^GDAXI
+MRK.DE,Merck KGaA,stock,EUR,^GDAXI
+MTX.DE,MTU Aero Engines,stock,EUR,^GDAXI
+MUV2.DE,Munich Re,stock,EUR,^GDAXI
+QIA.DE,Qiagen,stock,EUR,^GDAXI
+RHM.DE,Rheinmetall,stock,EUR,^GDAXI
+RWE.DE,RWE,stock,EUR,^GDAXI
+SAP.DE,SAP,stock,EUR,^GDAXI
+G24.DE,Scout24,stock,EUR,^GDAXI
+SIE.DE,Siemens,stock,EUR,^GDAXI
+ENR.DE,Siemens Energy,stock,EUR,^GDAXI
+SHL.DE,Siemens Healthineers,stock,EUR,^GDAXI
+SY1.DE,Symrise,stock,EUR,^GDAXI
+VOW3.DE,Volkswagen,stock,EUR,^GDAXI
+VNA.DE,Vonovia,stock,EUR,^GDAXI
+ZAL.DE,Zalando,stock,EUR,^GDAXI

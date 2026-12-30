@@ -4,7 +4,7 @@ Hoe we weten dat de instrumentenlijst en de Yahoo-prijzen vertrouwd kunnen worde
 
 ## 1. Welke aandelen zitten in de AEX
 
-De meegeleverde lijst is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): de index `^AEX` plus 25 aandelen.
+De meegeleverde lijst is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): de index `^AEX` plus 25 aandelen, en de DAX (zie sectie 4).
 
 | Bewijs | Dekt | Datum |
 |---|---|---|
@@ -81,3 +81,25 @@ Leg de uitkomst van je spot-check hier vast wanneer klaar:
 | _nog niet gedaan_ | | | |
 
 Verwachte oorzaken van kleine verschillen: Yahoo's index close kan een paar seconden eerder of later worden genomen dan Euronext's officiële close, en aandelencloses kunnen verschillen wanneer Yahoo after-auction trades meerekent. Grote verschillen, of een reeks dagen met `NO PRICE`, wijzen op een echt dataprobleem en moeten in de taak worden genoteerd.
+
+## 4. De DAX
+
+De lijst bevat de index `^GDAXI` plus 40 aandelen met Xetra-tickers (`.DE`). De namen komen uit het Duitse Wikipedia-artikel "DAX" (tabel van november 2026). De laatste wijziging die het toont, Hochtief die Porsche Automobil Holding vervangt op 22 juni 2026, klopt met [een nieuwsbericht](https://berlinherald.com/hochtief-enters-dax-on-june-22-ousting-porsche-automobil-holding/), en STOXX kondigde [geen DAX-wijzigingen in september 2026](https://stoxx.com/stoxx-announces-scheduled-adjustments-to-dax-blue-chip-indices-sep-3-2026/) aan. Hij is **niet** vergeleken met een officiële lijst van STOXX of Deutsche Börse.
+
+Dekkingsrun op 2026-12-30 (5 jaar): alle 67 instrumenten geven koersen, zonder ontbrekende dagen. De nieuwste dag in Yahoo was voor elk instrument 2026-12-28.
+
+Spot-check van de index op 2026-12-30 tegen [finanzen.net](https://www.finanzen.net/index/dax/historisch), een Duitse bron. Alle negen slotkoersen kloppen:
+
+| Datum | Slotkoers Yahoo en finanzen.net |
+|---|---|
+| 2026-12-14 | 25358.32 |
+| 2026-12-15 | 25141.77 |
+| 2026-12-16 | 24823.37 |
+| 2026-12-17 | 25175.51 |
+| 2026-12-18 | 25464.88 |
+| 2026-12-21 | 25786.97 |
+| 2026-12-22 | 25939.93 |
+| 2026-12-23 | 26305.62 |
+| 2026-12-28 | 26454.58 |
+
+De pagina weigert geautomatiseerde verzoeken, dus de waarden zijn gelezen uit de samenvatting van een zoekmachine; open de pagina om ze te bevestigen. [boerse.de](https://www.boerse.de/historische-kurse/Dax/DE0008469008) toont andere cijfers voor dezelfde dagen (26485 op 2026-12-28), waarschijnlijk uit een andere koersfeed. De DAX-aandelen zijn niet gecontroleerd.

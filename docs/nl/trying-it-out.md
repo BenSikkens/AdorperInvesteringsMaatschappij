@@ -8,9 +8,9 @@ Hands-on checks voor wat er tot nu toe is gebouwd. Voer alles uit vanuit de proj
 .venv/bin/python scripts/examples/demo.py
 ```
 
-Hij slaat de 26 meegeleverde instrumenten op, haalt twee weken prijzen op voor `^AEX`, `ASML.AS`, `SHELL.AS` en `REN.AS`, slaat ze op, en print de laatste 5 dagen van elk.
+Hij slaat de 67 meegeleverde instrumenten op, haalt twee weken prijzen op voor `^AEX`, `ASML.AS`, `SHELL.AS` en `REN.AS`, slaat ze op, en print de laatste 5 dagen van elk.
 
-Je zou moeten zien: `Stored 26 instruments`, een "days stored" regel per symbool (ongeveer 10 tot 11 dagen), en een tabel met prijzen. Hij gebruikt een tijdelijke database, dus er wordt niets bewaard.
+Je zou moeten zien: `Stored 67 instruments`, een "days stored" regel per symbool (ongeveer 10 tot 11 dagen), en een tabel met prijzen. Hij gebruikt een tijdelijke database, dus er wordt niets bewaard.
 
 Om de database te bewaren en zelf te inspecteren, geef een bestandsnaam mee:
 
@@ -143,7 +143,7 @@ Download alles wat beschikbaar is voor elk instrument (ongeveer 140.000 rijen, o
 .venv/bin/python -m aexapp.history --db full.db
 ```
 
-Verwacht: een regel per instrument, zoals `[1/26] ^AEX ... 8727 days`, en een laatste `Loaded 26 of 26 instruments, ... daily rows.` Fouten worden aan het eind lijsted en de exit code is 1; één falend instrument stopt de anderen niet. Voer het een tweede keer uit: het rijaantal blijft hetzelfde, omdat rijen worden upserted.
+Verwacht: een regel per instrument, zoals `[1/67] ^AEX ... 8727 days`, en een laatste `Loaded 67 of 67 instruments, ... daily rows.` Fouten worden aan het eind lijsted en de exit code is 1; één falend instrument stopt de anderen niet. Voer het een tweede keer uit: het rijaantal blijft hetzelfde, omdat rijen worden upserted.
 
 Dezelfde load, met een opzettelijk ongeldige ticker om faalsoordeel te tonen, staat in [scripts/examples/history_demo.py](../../scripts/examples/history_demo.py).
 
@@ -301,7 +301,7 @@ In de app, dubbelklik een rij: een kaartvenster opent met het laatste jaar candl
 .venv/bin/python scripts/examples/compare_chart_demo.py compare.png
 ```
 
-In de app, Ctrl-klik (of Shift-klik) twee of drie rijen, en druk dan "Compare selected" (hij blijft uitgeschakeld tot een aandeel anders dan de AEX is geselecteerd). Eén venster opent met de AEX (dik gestreept zwart) en je aandelen, allemaal startend op 100 op dezelfde dag; de legenda en de ticker aan het eind van elke lijn zeggen welke welke is, en de regel boven de kaart toont de waarde van elke lijn voor de dag onder de muis. Klik 1M ... Max: de lijnen starten opnieuw op 100 aan het begin van die periode. Vóór deze check is de tabel ongesorteerd (AEX eerst, dan op naam) tot je een kop klikt. De demo print, per bereik, de gemeenschappelijke startdag en de eindwaarde van elke lijn, en bewaart een afbeelding.
+In de app, Ctrl-klik (of Shift-klik) twee of drie rijen, en druk dan "Compare selected" (hij blijft uitgeschakeld tot een aandeel anders dan de index is geselecteerd). Eén venster opent met de index van je aandelen (dik gestreept zwart; in deze check de AEX) en je aandelen, allemaal startend op 100 op dezelfde dag; de legenda en de ticker aan het eind van elke lijn zeggen welke welke is, en de regel boven de kaart toont de waarde van elke lijn voor de dag onder de muis. Klik 1M ... Max: de lijnen starten opnieuw op 100 aan het begin van die periode. Vóór deze check is de tabel ongesorteerd (AEX eerst, dan op naam) tot je een kop klikt. De demo print, per bereik, de gemeenschappelijke startdag en de eindwaarde van elke lijn, en bewaart een afbeelding.
 
 ## 18. Kies wat je followed
 
@@ -826,7 +826,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met "AI-mij" en twee knoppen, en geen tabel. "AEX" toont de index en al zijn aandelen; "Start page" (of Esc) gaat terug. "My shortlist" toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de twee knoppen en Enter opent er een. "Update now" staat op elke pagina.
+Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met "AI-mij" en de knoppen "AEX", "DAX" en "My shortlist", en geen tabel. "AEX" toont de index en al zijn aandelen; "Start page" (of Esc) gaat terug. "My shortlist" toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
 
 ## 57. Het instellingenscherm voor indicatoren
 
@@ -845,6 +845,20 @@ python -m aexapp
 ```
 
 Het eerste zet alle zes panelen aan in een venster van 1000 bij 640 en toont de hoogtes bovenaan en onderaan de schuifbalk, en in een hoog venster. In de app: open een grafiek en vink op "Indicator settings..." elk paneel aan. De koersgrafiek blijft groot; een schuifbalk naast de grafiek toont de andere panelen, net als de pijltjes omhoog en omlaag als de grafiek het blauwe kader heeft. Het muiswiel boven de grafiek zoomt nog steeds. Maak het venster hoger: de schuifbalk verdwijnt als alles past.
+
+## 59. De DAX
+
+```bash
+python scripts/examples/dax_demo.py
+python -m aexapp
+```
+
+Het eerste toont, met verzonnen koersen, de twee overzichten, de kolomkoppen van elk en van een gemengde shortlist, en de twee vergelijkingsvensters. In de app:
+
+1. De startpagina heeft "AEX", "DAX" en "My shortlist". De eerste start na deze wijziging downloadt de geschiedenis van de 41 DAX-instrumenten, wat een paar minuten duurt.
+2. Druk op "DAX": de index en 40 aandelen, met de kolommen "vs DAX 1M", "vs DAX 3M" en "vs DAX 1Y".
+3. Selecteer een aandeel en druk op "Compare selected": de DAX is de gestreepte lijn.
+4. Zet een AEX- en een DAX-aandeel op je shortlist: de kolommen zeggen "vs index", elk aandeel wordt tegen zijn eigen index gemeten, en de twee vergelijken gebruikt de AEX.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

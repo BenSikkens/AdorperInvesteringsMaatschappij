@@ -4,7 +4,7 @@ How we know the instrument list and the Yahoo prices can be trusted (task 2). Re
 
 ## 1. Which stocks are in the AEX
 
-The bundled list is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): the index `^AEX` plus 25 stocks.
+The bundled list is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): the index `^AEX` plus 25 stocks, and the DAX (see section 4).
 
 | Evidence | Covers | Date |
 |---|---|---|
@@ -81,3 +81,25 @@ Record the outcome of your spot-check here when done:
 | _not done yet_ | | | |
 
 Expected causes of small differences: Yahoo's index close can be taken a few seconds earlier or later than Euronext's official close, and stock closes can differ when Yahoo includes after-auction trades. Large differences, or a run of days with `NO PRICE`, point to a real data problem and should be noted in the task.
+
+## 4. The DAX
+
+The list holds the index `^GDAXI` plus 40 stocks with Xetra tickers (`.DE`). The names come from the German Wikipedia article "DAX" (table of November 2026). The last change it shows, Hochtief replacing Porsche Automobil Holding on 22 June 2026, matches [a news report](https://berlinherald.com/hochtief-enters-dax-on-june-22-ousting-porsche-automobil-holding/), and STOXX announced [no DAX changes in September 2026](https://stoxx.com/stoxx-announces-scheduled-adjustments-to-dax-blue-chip-indices-sep-3-2026/). It has **not** been compared with an official list from STOXX or Deutsche Börse.
+
+Coverage run on 2026-12-30 (5 years): all 67 instruments return prices, with no days missing. The newest day in Yahoo was 2026-12-28 for every instrument.
+
+Spot-check of the index on 2026-12-30 against [finanzen.net](https://www.finanzen.net/index/dax/historisch), a German source. All nine closes match:
+
+| Date | Yahoo and finanzen.net close |
+|---|---|
+| 2026-12-14 | 25358.32 |
+| 2026-12-15 | 25141.77 |
+| 2026-12-16 | 24823.37 |
+| 2026-12-17 | 25175.51 |
+| 2026-12-18 | 25464.88 |
+| 2026-12-21 | 25786.97 |
+| 2026-12-22 | 25939.93 |
+| 2026-12-23 | 26305.62 |
+| 2026-12-28 | 26454.58 |
+
+The page refuses automated requests, so its values were read from a search engine's summary of it; open the page to confirm them. [boerse.de](https://www.boerse.de/historische-kurse/Dax/DE0008469008) shows different figures for the same days (26485 on 2026-12-28), probably from another price feed. The DAX stocks have not been spot-checked.

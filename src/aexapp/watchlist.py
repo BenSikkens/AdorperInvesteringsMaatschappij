@@ -6,7 +6,7 @@ what this module computes, and all data comes through the repository.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -26,6 +26,22 @@ LOAD_DAYS = 400
 
 
 @dataclass(frozen=True)
+class Benchmark:
+    """The index a stock is compared with.
+
+    :param symbol: The index's ticker.
+    :param label: What it is called, such as ``"AEX"``.
+    """
+
+    symbol: str
+    label: str
+
+
+#: The benchmark of a stock that the instrument list says nothing about.
+DEFAULT_BENCHMARK = Benchmark(REFERENCE_SYMBOL, "AEX")
+
+
+@dataclass(frozen=True)
 class WatchlistEntry:
     """One row of the watchlist.
 
@@ -40,12 +56,14 @@ class WatchlistEntry:
         too little data (see :func:`aexapp.pricecontext.price_context`).
     :param low_52w: Lowest close of the same period, or ``None``.
     :param drawdown_pct: How far ``last_close`` is below ``high_52w`` in percent, or ``None``.
-    :param relative: How the stock did against the AEX over each period of
+    :param relative: How the stock did against its index over each period of
         :data:`aexapp.relative.PERIODS`; a period is missing when there is not enough
-        history, and the AEX itself has none.
+        history, and an index itself has none.
     :param crossover: The Golden or Death Cross of the last few trading days
         (:data:`aexapp.crossover.RECENT_DAYS`), or ``None``.
     :param crossover_age: How many trading days before ``as_of`` that crossing was.
+    :param benchmark: Name of the index ``relative`` compares with; empty for an index.
+    :param benchmark_symbol: Ticker of that index; empty for an index.
     """
 
     symbol: str
@@ -60,10 +78,14 @@ class WatchlistEntry:
     relative: dict[str, RelativePerformance] = field(default_factory=dict)
     crossover: Crossover | None = None
     crossover_age: int = 0
+    benchmark: str = DEFAULT_BENCHMARK.label
+    benchmark_symbol: str = DEFAULT_BENCHMARK.symbol
 
 
 def build_watchlist(
-    repo: PriceRepository, symbols: Sequence[str] | None = None
+    repo: PriceRepository,
+    symbols: Sequence[str] | None = None,
+    benchmarks: Mapping[str, Benchmark] | None = None,
 ) -> list[WatchlistEntry]:
     """Compute the watchlist from stored prices.
 
@@ -71,6 +93,8 @@ def build_watchlist(
     :param symbols: Tickers to show, in order; ``None`` shows every stored instrument.
     :returns: One entry per instrument. Instruments without prices are included
         with empty values, so they are visible rather than silently missing.
+    :param benchmarks: The index each stock is compared with, from :func:`benchmarks_for`;
+        a stock it does not name is compared with :data:`DEFAULT_BENCHMARK`.
     """
     known = {item.symbol: item for item in repo.get_instruments()}
     if symbols is None:
@@ -80,30 +104,76 @@ def build_watchlist(
     latest = repo.get_latest_date()
     start = latest - timedelta(days=LOAD_DAYS) if latest else None
     rows_by_symbol: dict[str, list] = {s: [] for s in order}
-    reference: dict[date, float] = {}
-    for row in repo.get_prices(list({*order, REFERENCE_SYMBOL}), start=start):
-        if row.symbol == REFERENCE_SYMBOL:
-            reference[row.date] = row.close
+    chosen = benchmarks or {}
+    against = {s: chosen.get(s, DEFAULT_BENCHMARK) for s in order if known[s].type != "index"}
+    references: dict[str, dict[date, float]] = {b.symbol: {} for b in against.values()}
+    for row in repo.get_prices(list({*order, *references}), start=start):
+        if row.symbol in references:
+            references[row.symbol][row.date] = row.close
         if row.symbol in rows_by_symbol:
             rows_by_symbol[row.symbol].append(row)
     trend_start = latest - timedelta(days=LOOKBACK_DAYS) if latest else None
-    return [_entry(known[s], rows_by_symbol[s], trend_start, reference) for s in order]
+    return [
+        _entry(known[s], rows_by_symbol[s], trend_start, against.get(s),
+               references[against[s].symbol] if s in against else {})
+        for s in order
+    ]
+
+
+def index_label(index: Instrument) -> str:
+    """Return the name of an index without the word "Index" ("AEX").
+
+    :param index: An instrument of type ``index``.
+    """
+    return index.name.removesuffix(" Index")
+
+
+def _memberships(instrument: Instrument, indexes: Sequence[Instrument]) -> tuple[str, ...]:
+    """Return the indexes a stock is part of; the first index when the list names none."""
+    return instrument.member_of or tuple(i.symbol for i in indexes[:1])
 
 
 def index_members(instruments: Sequence[Instrument]) -> list[tuple[str, list[str]]]:
     """List the indexes that can be looked at, each with what its overview shows.
 
-    Every index of the instrument list is offered, labelled by its name without the word
-    "Index" ("AEX"). Its overview shows the index itself and then the stocks by name. The
-    list does not yet say which stock belongs to which index, so with a second index it
-    needs a column for that.
+    Every index of the instrument list is offered, labelled by :func:`index_label`. Its
+    overview shows the index itself and then its stocks by name, as the list's
+    ``member_of`` column says.
 
     :param instruments: The instrument list.
     :returns: ``(label, symbols)`` per index, in list order.
     """
+    indexes = [i for i in instruments if i.type == "index"]
     stocks = sorted((i for i in instruments if i.type != "index"), key=lambda i: i.name.lower())
-    return [(index.name.removesuffix(" Index"), [index.symbol, *(s.symbol for s in stocks)])
-            for index in instruments if index.type == "index"]
+    return [
+        (index_label(index),
+         [index.symbol,
+          *(s.symbol for s in stocks if index.symbol in _memberships(s, indexes))])
+        for index in indexes
+    ]
+
+
+def benchmarks_for(
+    instruments: Sequence[Instrument], index_symbol: str | None = None
+) -> dict[str, Benchmark]:
+    """Say which index each stock is compared with.
+
+    :param instruments: The instrument list.
+    :param index_symbol: The index being looked at; its stocks are compared with it even
+        when they are part of another index too.
+    :returns: The benchmark by stock ticker: by default the first index the stock is
+        part of.
+    """
+    indexes = [i for i in instruments if i.type == "index"]
+    by_symbol = {i.symbol: Benchmark(i.symbol, index_label(i)) for i in indexes}
+    result: dict[str, Benchmark] = {}
+    for stock in instruments:
+        member_of = _memberships(stock, indexes)
+        if stock.type == "index" or not member_of:
+            continue
+        result[stock.symbol] = by_symbol[
+            index_symbol if index_symbol in member_of else member_of[0]]
+    return result
 
 
 def list_choices(repo: PriceRepository) -> list[tuple[str, str]]:
@@ -117,15 +187,22 @@ def list_choices(repo: PriceRepository) -> list[tuple[str, str]]:
 
 
 def _entry(
-    item: Instrument, rows: list, trend_start: date | None, reference: dict[date, float]
+    item: Instrument,
+    rows: list,
+    trend_start: date | None,
+    benchmark: Benchmark | None,
+    reference: dict[date, float],
 ) -> WatchlistEntry:
     """Build one entry from an instrument's rows (oldest first).
 
     :param trend_start: First day of the sparkline; the range uses all the rows.
-    :param reference: The AEX's closes by day, to compare the stock with.
+    :param benchmark: The index to compare with; ``None`` for an index itself.
+    :param reference: That index's closes by day.
     """
+    named, against = (benchmark.label, benchmark.symbol) if benchmark else ("", "")
     if not rows:
-        return WatchlistEntry(item.symbol, item.name, None, None, None)
+        return WatchlistEntry(item.symbol, item.name, None, None, None,
+                              benchmark=named, benchmark_symbol=against)
     last = rows[-1]
     change = None
     if len(rows) > 1 and rows[-2].close:
@@ -136,7 +213,7 @@ def _entry(
     )
     context = price_context([r.close for r in rows])
     relative: dict[str, RelativePerformance] = {}
-    if item.symbol != REFERENCE_SYMBOL:
+    if benchmark:
         closes = {r.date: r.close for r in rows if r.close is not None}
         for label in PERIODS:
             found = relative_performance(closes, reference, label)
@@ -149,4 +226,5 @@ def _entry(
         item.symbol, item.name, last.close, change, last.date, trend,
         *((context.high, context.low, context.drawdown_pct) if context else (None, None, None)),
         relative, cross, 0 if cross is None else len(priced) - 1 - cross.index,
+        named, against,
     )

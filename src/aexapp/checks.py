@@ -31,7 +31,6 @@ from aexapp.repository import Instrument, PriceRepository, PriceRow
 
 log = logging.getLogger(__name__)
 
-INDEX_SYMBOL = "^AEX"
 #: How far back the coverage check looks by default.
 DEFAULT_YEARS = 5
 #: A last price older than this many days counts as stale.
@@ -113,13 +112,13 @@ def check_coverage(
 ) -> CoverageReport:
     """Fetch every instrument and report what is missing.
 
-    A day counts as a trading day when at least half of the instruments that
-    returned prices have one. An instrument "misses" a day when it is a
+    A day counts as a trading day of an index when at least half of the index and its
+    stocks that returned prices have one. An instrument "misses" a day when it is a
     trading day but the instrument has no price, from the instrument's own
     first returned day on. This also finds gaps in the index itself.
 
     :param source: Where prices come from.
-    :param instruments: Instruments to check; the index is moved to the front.
+    :param instruments: Instruments to check; the indexes are moved to the front.
     :param start: First day to ask for; defaults to :data:`DEFAULT_YEARS` years back.
     :param end: Last day to ask for; defaults to today.
     :param pause: Seconds between requests.
@@ -129,7 +128,13 @@ def check_coverage(
     sleep = sleep or time.sleep
     end = end or date.today()
     start = start or end - timedelta(days=365 * DEFAULT_YEARS)
-    ordered = sorted(instruments, key=lambda i: i.symbol != INDEX_SYMBOL)
+    ordered = sorted(instruments, key=lambda i: i.type != "index")
+    first_index = ordered[0].symbol if ordered else ""
+    # Exchanges have their own holidays, so trading days are counted per index.
+    groups = {
+        i.symbol: i.symbol if i.type == "index" else next(iter(i.member_of), first_index)
+        for i in ordered
+    }
 
     fetched: dict[str, list[PriceRow] | str] = {}
     for n, instrument in enumerate(ordered):
@@ -142,11 +147,10 @@ def check_coverage(
             fetched[instrument.symbol] = f"{type(exc).__name__}: {exc}"
 
     day_sets = {s: {r.date for r in v} for s, v in fetched.items() if isinstance(v, list)}
-    counts: dict[date, int] = {}
-    for days in day_sets.values():
-        for day in days:
-            counts[day] = counts.get(day, 0) + 1
-    trading_days = {d for d, n in counts.items() if n * 2 >= len(day_sets)}
+    trading_days = {
+        group: _majority_days([day_sets[s] for s in day_sets if groups[s] == group])
+        for group in set(groups.values())
+    }
     items = []
     for instrument in ordered:
         result = fetched[instrument.symbol]
@@ -155,9 +159,19 @@ def check_coverage(
             continue
         days = {r.date for r in result}
         first, last = min(days), max(days)
-        missing = tuple(sorted(d for d in trading_days if d >= first and d not in days))
+        missing = tuple(sorted(
+            d for d in trading_days[groups[instrument.symbol]] if d >= first and d not in days))
         items.append(InstrumentCoverage(instrument.symbol, len(result), first, last, None, missing))
     return CoverageReport(start, end, tuple(items))
+
+
+def _majority_days(day_sets: list[set[date]]) -> set[date]:
+    """Return the days that at least half of the instruments have a price for."""
+    counts: dict[date, int] = {}
+    for days in day_sets:
+        for day in days:
+            counts[day] = counts.get(day, 0) + 1
+    return {d for d, n in counts.items() if n * 2 >= len(day_sets)}
 
 
 def format_coverage(report: CoverageReport) -> str:

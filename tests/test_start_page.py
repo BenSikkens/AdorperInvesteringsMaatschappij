@@ -105,11 +105,13 @@ def shown(window):
 
 
 def test_index_members_come_from_the_instrument_list():
-    """The bundled list offers the AEX with the index first and then every stock."""
+    """The bundled list offers both indexes, each with the index first and then its stocks."""
     instruments = load_instruments()
-    ((label, symbols),) = index_members(instruments)
-    assert label == "AEX" and symbols[0] == "^AEX"
-    assert sorted(symbols) == sorted(i.symbol for i in instruments)
+    (aex, aex_symbols), (dax, dax_symbols) = index_members(instruments)
+    assert (aex, dax) == ("AEX", "DAX")
+    assert aex_symbols[0] == "^AEX" and len(aex_symbols) == 26
+    assert dax_symbols[0] == "^GDAXI" and len(dax_symbols) == 41
+    assert sorted(aex_symbols + dax_symbols) == sorted(i.symbol for i in instruments)
 
 
 def test_a_second_index_becomes_a_second_choice(qapp):
@@ -201,7 +203,7 @@ def test_update_now_is_on_the_start_page(qapp, repo):
 
 
 def test_the_app_wires_the_start_page(qapp, tmp_path):
-    """The real wiring opens on the start page with the AEX."""
+    """The real wiring opens on the start page with both indexes."""
     from aexapp import app
     from aexapp.settings import Settings
 
@@ -210,9 +212,11 @@ def test_the_app_wires_the_start_page(qapp, tmp_path):
         window = app._build_window(repository, Settings(tmp_path / "settings.json"))
         window.reload()
         assert window.view is None
-        assert [b.text() for b in window.start_page.buttons] == ["AEX", "My shortlist"]
+        assert [b.text() for b in window.start_page.buttons] == ["AEX", "DAX", "My shortlist"]
         window.show_index(0)
-        assert window.proxy.rowCount() == len(load_instruments())
+        assert window.proxy.rowCount() == 26
+        window.show_index(1)
+        assert window.proxy.rowCount() == 41
     finally:
         repository.close()
 

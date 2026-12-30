@@ -8,9 +8,9 @@ Hands-on checks for what is built so far. Run everything from the project root a
 .venv/bin/python scripts/examples/demo.py
 ```
 
-It stores the 26 bundled instruments, fetches two weeks of prices for `^AEX`, `ASML.AS`, `SHELL.AS` and `REN.AS`, stores them, and prints the last 5 days of each.
+It stores the 67 bundled instruments, fetches two weeks of prices for `^AEX`, `ASML.AS`, `SHELL.AS` and `REN.AS`, stores them, and prints the last 5 days of each.
 
-You should see: `Stored 26 instruments`, a "days stored" line per symbol (about 10 to 11 days), and a table of prices. It uses a temporary database, so nothing is kept.
+You should see: `Stored 67 instruments`, a "days stored" line per symbol (about 10 to 11 days), and a table of prices. It uses a temporary database, so nothing is kept.
 
 To keep the database and inspect it yourself, pass a file name:
 
@@ -143,7 +143,7 @@ Download everything available for every instrument (about 140,000 rows, around 1
 .venv/bin/python -m aexapp.history --db full.db
 ```
 
-Expected: a line per instrument, such as `[1/26] ^AEX ... 8727 days`, and a final `Loaded 26 of 26 instruments, ... daily rows.` Failures are listed at the end and the exit code is 1; one failing instrument does not stop the others. Run it a second time: the row total stays the same, because rows are upserted.
+Expected: a line per instrument, such as `[1/67] ^AEX ... 8727 days`, and a final `Loaded 67 of 67 instruments, ... daily rows.` Failures are listed at the end and the exit code is 1; one failing instrument does not stop the others. Run it a second time: the row total stays the same, because rows are upserted.
 
 The same load, with a deliberately invalid ticker to show failure handling, is in [scripts/examples/history_demo.py](../../scripts/examples/history_demo.py).
 
@@ -301,7 +301,7 @@ In the app, double-click a row: a chart window opens with the last year of candl
 .venv/bin/python scripts/examples/compare_chart_demo.py compare.png
 ```
 
-In the app, Ctrl-click (or Shift-click) two or three rows, then press "Compare selected" (it stays disabled until a stock other than the AEX is selected). One window opens with the AEX (thick dashed black) and your stocks, all starting at 100 on the same day; the legend and the ticker at each line's end say which is which, and the line above the chart shows every line's value for the day under the mouse. Click 1M ... Max: the lines restart at 100 at the start of that period. Before this check the table is unsorted (AEX first, then by name) until you click a header. The demo prints, per range, the common start day and the end value of each line, and saves a picture.
+In the app, Ctrl-click (or Shift-click) two or three rows, then press "Compare selected" (it stays disabled until a stock other than the index is selected). One window opens with the index of your stocks (thick dashed black; the AEX in this check) and your stocks, all starting at 100 on the same day; the legend and the ticker at each line's end say which is which, and the line above the chart shows every line's value for the day under the mouse. Click 1M ... Max: the lines restart at 100 at the start of that period. Before this check the table is unsorted (AEX first, then by name) until you click a header. The demo prints, per range, the common start day and the end value of each line, and saves a picture.
 
 ## 18. Choose what to watch
 
@@ -826,7 +826,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-The first walks through the pages on made-up prices. In the app: it opens with "AI-mij" and two buttons, and no table. "AEX" shows the index and all its stocks; "Start page" (or Esc) goes back. "My shortlist" shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the two buttons and Enter opens one. "Update now" is on every page.
+The first walks through the pages on made-up prices. In the app: it opens with "AI-mij" and the buttons "AEX", "DAX" and "My shortlist", and no table. "AEX" shows the index and all its stocks; "Start page" (or Esc) goes back. "My shortlist" shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
 
 ## 57. The indicator settings screen
 
@@ -845,6 +845,20 @@ python -m aexapp
 ```
 
 The first switches on all six panels in a window of 1000 by 640 and prints the heights at the top and bottom of the scroll bar, and in a tall window. In the app: open a chart and tick every panel on "Indicator settings...". The price chart stays large; a scroll bar beside the chart shows the other panels, as do the Up and Down arrows when the chart has the blue frame. The mouse wheel over the chart still zooms. Make the window taller: the scroll bar goes when everything fits.
+
+## 59. The DAX
+
+```bash
+python scripts/examples/dax_demo.py
+python -m aexapp
+```
+
+The first shows, on made-up prices, the two overviews, the column headers of each and of a mixed shortlist, and the two comparison windows. In the app:
+
+1. The start page has "AEX", "DAX" and "My shortlist". The first start after this change downloads the history of the 41 DAX instruments, which takes a few minutes.
+2. Press "DAX": the index and 40 stocks, with the columns "vs DAX 1M", "vs DAX 3M" and "vs DAX 1Y".
+3. Select a stock and press "Compare selected": the DAX is the dashed line.
+4. Put one AEX and one DAX stock on your shortlist: the columns say "vs index", each stock is measured against its own, and comparing the two uses the AEX.
 
 ## Known behaviours to be aware of
 

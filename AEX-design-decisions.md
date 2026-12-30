@@ -8,7 +8,7 @@ The goal is a personal desktop app that stores and charts daily data for the AEX
 
 - Personal use only, no redistribution. This keeps the free data options and Euronext's free delayed-data policy usable.
 - Daily (end-of-day) data first. Intraday data is a possible later step.
-- Index scope: the AEX. The user wrote "Aix"; AMX and AScX are assumed to be meant, and the design covers any Euronext Amsterdam index.
+- Index scope: the AEX, and since task 37 also the DAX (another index is rows in the instrument list). The user wrote "Aix"; AMX and AScX are assumed to be meant, and the design covers any Euronext Amsterdam index.
 - Not a web app. The front end is a native desktop application.
 
 ## Data sources
@@ -69,7 +69,7 @@ Planned layout:
 
 - A watchlist table with last price, daily change in % and a small sparkline per row.
 - Double-clicking a row opens a candlestick chart with volume.
-- Several selected stocks can be compared in one window as lines rebased to 100, with the AEX as a reference line.
+- Several selected stocks can be compared in one window as lines rebased to 100, with their index as a reference line.
 - Charts can be opened in separate windows or docks, with the time axes linked so zooming one zooms the others.
 
 The repository layer keeps the UI replaceable: a terminal UI could be added later on the same data layer.
@@ -105,7 +105,7 @@ Checks on the target machine:
 Open questions:
 
 - Is the target PC 64-bit, and what are its RAM and exact Windows 10 build?
-- Which indices are wanted: AEX only, or AMX and AScX too (the user wrote "Aix")?
+- Which indices are wanted besides the AEX and DAX: AMX and AScX too (the user wrote "Aix")?
 - Is end-of-day data enough, or is intraday needed later?
 - Do the free tiers of EODHD and FMP return `^AEX` and `.AS` tickers? Untested.
 

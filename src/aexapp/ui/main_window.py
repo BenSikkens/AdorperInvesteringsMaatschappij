@@ -114,8 +114,8 @@ class MainWindow(QWidget):
     :param update_task: The update work for the progress dialog, which returns a
         :class:`~aexapp.refresh.RefreshResult`. ``None`` disables updating.
     :param load_prices: Returns the stored prices of one symbol; a double-click on a
-        row opens its chart, and "Compare selected" compares the selected rows with the
-        AEX. ``None`` disables charts.
+        row opens its chart, and "Compare selected" compares the selected rows with
+        their index. ``None`` disables charts.
     :param watchlist_choice: Lets the user add and remove stocks; ``None`` hides the button.
     :param rendering_choice: Lets the user switch software rendering, which applies after
         a restart; ``None`` hides the checkbox.
@@ -254,7 +254,7 @@ class MainWindow(QWidget):
         self.compare_button = QPushButton("Compare selected")
         self.compare_button.setToolTip(
             "Select one or more stocks (Ctrl-click or Shift-click) to compare them "
-            "with the AEX, rebased to 100."
+            "with their index (the AEX if they are from different ones), rebased to 100."
         )
         self.compare_button.setEnabled(False)
         self.compare_button.clicked.connect(self._open_compare)
@@ -575,22 +575,35 @@ class MainWindow(QWidget):
         return [self.proxy.index(r, 1).data() for r in rows]
 
     def _update_compare_button(self) -> None:
-        """Enable "Compare selected" when at least one stock besides the AEX is selected."""
-        others = [s for s in self.selected_symbols() if s != REFERENCE_SYMBOL]
+        """Enable "Compare selected" when something besides the reference is selected."""
+        reference, _ = self._reference()
+        others = [s for s in self.selected_symbols() if s != reference]
         self.compare_button.setEnabled(self._load_prices is not None and bool(others))
 
+    def _reference(self) -> tuple[str, str]:
+        """Return the ticker and name of the index the selected rows are compared with.
+
+        That is the index of the selected stocks when they share one, and otherwise the
+        AEX.
+        """
+        selected = set(self.selected_symbols())
+        found = {(e.benchmark_symbol, e.benchmark) for e in self.model.entries()
+                 if e.symbol in selected and e.benchmark_symbol}
+        return found.pop() if len(found) == 1 else (REFERENCE_SYMBOL, "AEX")
+
     def _open_compare(self) -> None:
-        """Open one comparison chart of the selected rows and the AEX."""
+        """Open one comparison chart of the selected rows and their index."""
         if self._load_prices is None:
             return
         names = {self.proxy.index(r, 1).data(): self.proxy.index(r, 0).data()
                  for r in range(self.proxy.rowCount())}
-        symbols = [s for s in self.selected_symbols() if s != REFERENCE_SYMBOL]
+        reference, label = self._reference()
+        symbols = [s for s in self.selected_symbols() if s != reference]
         series = [
             (symbol, names.get(symbol, symbol), self._load_prices(symbol))
-            for symbol in [REFERENCE_SYMBOL, *symbols]
+            for symbol in [reference, *symbols]
         ]
-        self._show_window(CompareWindow(series))
+        self._show_window(CompareWindow(series, reference=reference, reference_label=label))
 
     def _forget_window(self, window: QWidget, plot, came_from: QWidget | None = None) -> None:
         """Drop a closed chart window from the list and the axis link, and take the focus back.

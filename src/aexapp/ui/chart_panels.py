@@ -76,7 +76,8 @@ def details(entry: WatchlistEntry | None) -> list[tuple[str, str]]:
     for label in ("1M", "3M", "1Y"):
         found = entry.relative.get(label)
         if found is not None:
-            rows.append((f"Against the AEX, {label}", describe_relative(entry.name, label, found)))
+            rows.append((f"Against the {entry.benchmark}, {label}",
+                         describe_relative(entry.name, label, found, entry.benchmark)))
     if entry.crossover is not None:
         rows.append(("Moving average cross",
                      explain_crossover(entry.name, entry.crossover, entry.crossover_age)))
@@ -137,7 +138,8 @@ class ChartPanelsWindow(QMainWindow):
         self.details_label.setAlignment(Qt.AlignTop)
         self.details_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.details_label.setMargin(8)
-        symbol = entry.symbol if entry is not None and entry.symbol != REFERENCE_SYMBOL else ""
+        stock = entry is not None and entry.benchmark and entry.symbol != REFERENCE_SYMBOL
+        symbol = entry.symbol if stock else ""
         self.details_label.setAccessibleName(
             f"Details of {symbol}" if symbol else "Details of the stock")
         self.details_dock = self._dock("Details", "dock-details", _scrolling(self.details_label))
