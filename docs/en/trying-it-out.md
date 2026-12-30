@@ -826,7 +826,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-The first walks through the pages on made-up prices. In the app: it opens with the company logo, "Indicator settings..." and the button "Indices", and under them "My shortlist". "Indices" lists the AEX and the DAX with their number of stocks; "AEX" there shows the index and all its stocks. "Indices" (or Esc) goes back to the list, and "Start page" (or Esc) from there to the start page. The shortlist shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
+The first walks through the pages on made-up prices. In the app: it opens with the company logo, "Indicator settings..." and the button "Indices", and on the right the panel "My shortlist". "Indices" lists the AEX and the DAX with their number of stocks; "AEX" there shows the index and all its stocks. "Indices" (or Esc) goes back to the list, and "Start page" (or Esc) from there to the start page. The shortlist shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
 
 ## 57. The indicator settings screen
 
@@ -925,10 +925,25 @@ python -m aexapp
 
 In the app:
 
-1. The start page shows the crest with the motto "VAST OP DE WIERDE" and the company name beside it, with "Indices" and "Indicator settings..." to the right and your shortlist below.
+1. The start page shows the crest with the motto "VAST OP DE WIERDE" and the company name beside it, with "Indices" and "Indicator settings..." under it and your shortlist on the right.
 2. The window and the taskbar carry the shield with the graph and the water. When run from source, Windows may show the Python icon on the taskbar.
 3. On Windows, after installing: the setup program, the Start menu entry and the desktop shortcut have the same shield.
 4. With a screen reader, the logo is read as the company name.
+
+## 65. The shortlist panel
+
+```bash
+python scripts/examples/shortlist_panel_demo.py
+python -m aexapp
+```
+
+In the app:
+
+1. The logo and the buttons are on the left, "My shortlist" on the right.
+2. Press the strip with the arrow beside the panel: it moves sideways to a narrow strip that says "My shortlist", and the logo takes the middle of the page.
+3. Close and start the app again: the panel is still folded. Press the strip to unfold it.
+4. With the keyboard only: Tab to the strip and press Enter or Space.
+5. Open "Indices" and an index: they use the whole width and have no strip.
 
 ## Known behaviours to be aware of
 
