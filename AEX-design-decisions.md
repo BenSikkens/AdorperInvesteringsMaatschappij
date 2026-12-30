@@ -81,7 +81,7 @@ Decision: ship a self-contained installer so nothing else needs installing on th
 1. Package with PyInstaller in one-folder mode (fewer antivirus false positives than one-file).
 2. Wrap it in an Inno Setup installer (setup.exe with a Start menu shortcut).
 3. Build on Windows, not Linux, since PyInstaller cannot cross-compile. Use a GitHub Actions Windows runner or a Windows VM.
-4. Refresh data when the app starts instead of using a cron job: if the last stored date is behind, fetch the missing days with a progress bar. The app still works offline on stored data.
+4. Refresh data when the app starts instead of using a cron job: if the last stored date is behind, fetch the missing days with a progress bar, for the indices and shortlist the user ticked for download (everything until changed). The app still works offline on stored data.
 5. Optionally ship a pre-filled database so the first start is instant.
 
 Checks on the target machine:

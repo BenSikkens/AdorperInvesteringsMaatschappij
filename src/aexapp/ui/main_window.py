@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from aexapp.branding import WINDOW_TITLE
 from aexapp.chartdata import REFERENCE_SYMBOL
+from aexapp.download import SHORTLIST_KEY, ticked_symbols
 from aexapp.refresh import RefreshResult
 from aexapp.repository import PriceRow
 from aexapp.staleness import DEFAULT_STALE_AFTER_DAYS, staleness_message
@@ -66,11 +67,34 @@ class IndexOverview:
     :param label: What the choice is called, such as ``"AEX"``.
     :param load: Returns the rows of the index and all its constituents.
     :param stocks: How many stocks the instrument list has for it.
+    :param symbols: The tickers the overview shows, the index first.
     """
 
     label: str
     load: Callable[[], list[WatchlistEntry]]
     stocks: int = 0
+    symbols: tuple[str, ...] = ()
+
+    @property
+    def symbol(self) -> str:
+        """The ticker of the index, or ``""`` when no tickers were given."""
+        return self.symbols[0] if self.symbols else ""
+
+
+@dataclass(frozen=True)
+class DownloadChoice:
+    """Callables that let the window download part of the instruments, as the user chose.
+
+    :param task: Returns the update work (see :data:`~aexapp.ui.update_dialog.UpdateTask`)
+        for these tickers.
+    :param skipped: Returns what is not downloaded at startup (index tickers and
+        :data:`~aexapp.download.SHORTLIST_KEY`).
+    :param save: Saves what is skipped; returns ``False`` if it could not be stored.
+    """
+
+    task: Callable[[list[str]], UpdateTask]
+    skipped: Callable[[], set[str]]
+    save: Callable[[set[str]], bool]
 
 
 @dataclass(frozen=True)
@@ -140,6 +164,9 @@ class MainWindow(QWidget):
         ``None`` uses English.
     :param indexes: The indexes to choose from, on a screen reached from the start page.
         Without any there is no start page and the window shows the shortlist table at once.
+    :param download_choice: Lets the user choose what is downloaded at startup, and downloads
+        only that, or what is on screen; used instead of ``update_task``. ``None`` leaves
+        out the tick boxes.
     """
 
     def __init__(
@@ -157,6 +184,7 @@ class MainWindow(QWidget):
         parent: QWidget | None = None,
         language_choice: LanguageChoice | None = None,
         indexes: Sequence[IndexOverview] = (),
+        download_choice: DownloadChoice | None = None,
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
         super().__init__(parent)
@@ -164,6 +192,8 @@ class MainWindow(QWidget):
         self.resize(1300, 640)
         self._load_entries = load_entries
         self._update_task = update_task
+        self._download = download_choice
+        self._can_update = update_task is not None or download_choice is not None
         self._load_prices = load_prices
         self._choice = watchlist_choice
         self._rendering = rendering_choice
@@ -230,6 +260,10 @@ class MainWindow(QWidget):
         self.start_page.settings_button.setVisible(indicator_store is not None)
         self.index_screen = IndexScreen([(i.label, i.stocks) for i in self._indexes])
         self.index_screen.index_chosen.connect(self.show_index)
+        if download_choice is not None and self._indexes:
+            self.index_screen.set_skipped(
+                [i.symbol for i in self._indexes], download_choice.skipped(), SHORTLIST_KEY)
+            self.index_screen.ticks_changed.connect(self._ticks_changed)
         self.back_button = QPushButton("\u25c2 Start page")
         self.back_button.clicked.connect(self.go_back)
         self.heading = QLabel()
@@ -262,6 +296,17 @@ class MainWindow(QWidget):
         self.edit_button.setVisible(watchlist_choice is not None)
         top.addWidget(self.edit_button)
         layout.addLayout(top)
+        # Above an index overview that has instruments without prices.
+        self.missing_row = QWidget()
+        self.missing_label = QLabel()
+        self.missing_label.setWordWrap(True)
+        self.download_button = QPushButton("Download")
+        self.download_button.clicked.connect(lambda _=False: self.run_update())
+        missing = QHBoxLayout(self.missing_row)
+        missing.setContentsMargins(0, 0, 0, 0)
+        missing.addWidget(self.missing_label, 1)
+        missing.addWidget(self.download_button)
+        layout.addWidget(self.missing_row)
         layout.addWidget(self.pages)
         bottom = QHBoxLayout()
         bottom.addWidget(self.as_of_label, 1)
@@ -278,7 +323,7 @@ class MainWindow(QWidget):
             "Download the prices that are missing. Use it to continue a download that was "
             "stopped, or to try again when the data source was unavailable."
         )
-        self.update_button.setVisible(update_task is not None)
+        self.update_button.setVisible(self._can_update)
         self.update_button.clicked.connect(self.run_update)
         bottom.addWidget(self.update_button)
         self.export_button = QPushButton("Export CSV...")
@@ -320,7 +365,10 @@ class MainWindow(QWidget):
             widget.setVisible(rendering_choice is not None)
         self.table.selectionModel().selectionChanged.connect(self._update_compare_button)
         start = [self.start_page.indices_button, self.start_page.settings_button,
-                 self.back_button, *self.index_screen.buttons] if self._indexes else []
+                 self.back_button,
+                 *(w for pair in zip(self.index_screen.buttons, self.index_screen.boxes,
+                                     strict=True) for w in pair),
+                 self.index_screen.shortlist_box, self.download_button] if self._indexes else []
         set_tab_order([
             *start, self.edit_button, self.table, self.choose_button, self.compare_button,
             self.update_button,
@@ -446,9 +494,10 @@ class MainWindow(QWidget):
             entries = self._load_entries()
         self.model.set_entries(entries)
         # Without rows (the list of indices, no shortlist yet) the "data as of" line is
-        # about the first index.
-        dated = self._indexes[0].load() if self._indexes and not entries else entries
+        # about the indices.
+        dated = entries or [e for index in self._indexes for e in index.load()]
         self._latest = max((e.as_of for e in dated if e.as_of), default=None)
+        self._show_missing(entries)
         if not dated and self._choice is not None and self._choice.current() == []:
             self.as_of_label.setText(
                 'Your shortlist is empty. Press "Edit shortlist..." to add stocks.'
@@ -457,47 +506,113 @@ class MainWindow(QWidget):
         if self._latest is None:
             self.as_of_label.setText(
                 'No data stored yet. Press "Update now" to download the history.'
-                if self._update_task is not None
+                if self._can_update
                 else "No data stored yet."
             )
             return
         self.as_of_label.setText(f"Data as of {self._latest.isoformat()} (end-of-day closes)")
 
+    def _show_missing(self, entries: list[WatchlistEntry]) -> None:
+        """Say that an index overview has instruments without prices, and offer them.
+
+        :param entries: The rows of the current view.
+        """
+        missing = sum(1 for e in entries if e.as_of is None)
+        show = isinstance(self.view, int) and self._can_update and missing > 0
+        self.missing_row.setVisible(show)
+        if not show:
+            return
+        label = self._indexes[self.view].label
+        if missing == len(entries):
+            text = f"No prices are stored for the {label} yet."
+        else:
+            text = (f"No prices are stored yet for {missing} of the {len(entries)} "
+                    f"instruments of the {label}.")
+        self.missing_label.setText(text)
+        self.download_button.setAccessibleName(f"Download the prices of the {label}")
+
     def has_no_data(self) -> bool:
         """Whether there are instruments but none has stored prices (a first start)."""
-        entries = self._indexes[0].load() if self._indexes else self.model.entries()
+        entries = ([e for index in self._indexes for e in index.load()] if self._indexes
+                   else self.model.entries())
         return bool(entries) and all(e.as_of is None for e in entries)
+
+    def _shortlist(self) -> list[str]:
+        """Return the tickers on the shortlist (none when nothing was chosen)."""
+        return list(self._choice.current() or []) if self._choice is not None else []
+
+    def startup_symbols(self) -> list[str]:
+        """Return the tickers to download when the app starts, from the tick boxes."""
+        return ticked_symbols({i.symbol: i.symbols for i in self._indexes},
+                              self._download.skipped(), self._shortlist())
+
+    def _update_symbols(self) -> list[str]:
+        """Return the tickers "Update now" downloads on the current page.
+
+        In an index overview that is what it shows; elsewhere what is ticked, and the
+        shortlist.
+        """
+        if isinstance(self.view, int):
+            return list(self._indexes[self.view].symbols)
+        return list(dict.fromkeys([*self.startup_symbols(), *self._shortlist()]))
+
+    def _ticks_changed(self) -> None:
+        """Remember the tick boxes, and say so when that fails."""
+        skipped = self.index_screen.skipped([i.symbol for i in self._indexes], SHORTLIST_KEY)
+        if not self._download.save(skipped):
+            self._warn("Your download choice could not be saved; it will be forgotten when "
+                       "you close the app. Details are in the log file.")
+
+    def _warn(self, text: str) -> None:
+        """Show a plain warning in the banner.
+
+        :param text: What to say.
+        """
+        self.banner.show_warning(text)
 
     def start(self) -> None:
         """Show stored data immediately, then update in the background.
 
-        On a first start (no prices stored) with ``show_welcome`` on, the welcome
-        screen comes first; the history is downloaded only if the user agrees.
+        Only what is ticked is updated; with nothing ticked nothing is downloaded. On a
+        first start (no prices stored) with ``show_welcome`` on, the welcome screen comes
+        first; the history is downloaded only if the user agrees.
         """
         self.reload()
-        if self._update_task is None:
+        symbols = self.startup_symbols() if self._download is not None else None
+        if not self._can_update or symbols == []:
             self.show_staleness()
             return
         if self._show_welcome and self.has_no_data():
             if WelcomeDialog(self).exec() != WelcomeDialog.Accepted:
                 return  # the "Update now" button is still there
-            self.run_update(initial=True)
+            self.run_update(initial=True, symbols=symbols)
             return
-        self.run_update()
+        self.run_update(symbols=symbols)
 
-    def run_update(self, initial: bool = False) -> None:
+    def run_update(self, initial: bool = False, symbols: list[str] | None = None) -> None:
         """Download the missing prices with a progress bar the user can cancel.
 
         Does nothing while an update is already running or when there is no update task.
 
         :param initial: Whether this is the first download of all history (wording only).
+        :param symbols: With a download choice, the tickers to download; ``None`` takes
+            what belongs to the current page.
         """
-        if self._update_task is None or self.update_running:
+        if not self._can_update or self.update_running:
             return
+        task = self._update_task
+        if self._download is not None:
+            symbols = self._update_symbols() if symbols is None else symbols
+            if not symbols:
+                self._warn('Nothing is ticked to download. Tick an index under "Indices", or '
+                           'open an index and press "Update now".')
+                return
+            task = self._download.task(symbols)
         initial = initial is True or self.has_no_data()  # the button passes ``checked``
         self._running = True
         self.update_button.setEnabled(False)
-        self._dialog = UpdateProgressDialog(self._update_task, self, initial=initial)
+        self.download_button.setEnabled(False)
+        self._dialog = UpdateProgressDialog(task, self, initial=initial)
         self._dialog.finished_update.connect(self._on_update_finished)
         self._dialog.start()
 
@@ -510,6 +625,7 @@ class MainWindow(QWidget):
         """Reload and show the outcome once the update has ended."""
         self._running = False
         self.update_button.setEnabled(True)
+        self.download_button.setEnabled(True)
         dialog = self._dialog
         if dialog is not None and isinstance(dialog.report, RefreshResult):
             self.banner.show_result(dialog.report)

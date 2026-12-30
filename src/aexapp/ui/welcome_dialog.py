@@ -14,9 +14,9 @@ WELCOME_TEXT = (
     "shows them as charts: candlesticks with volume, comparisons with the index and "
     "technical "
     "indicators.</p>"
-    "<p>There is no data yet. The app now downloads the full price history of every "
-    "instrument from Yahoo Finance. This needs an internet connection and takes a "
-    "few minutes.</p>"
+    "<p>There is no data yet. The app now downloads the full price history of what is "
+    'ticked under "Indices" (everything, unless you changed that) from Yahoo Finance. '
+    "This needs an internet connection and takes a few minutes.</p>"
     "<p>You can stop the download at any time. What has been downloaded is kept, "
     'and the rest follows the next time you start the app or press "Update now". '
     "After that, only the missing days are downloaded each time the app starts, "

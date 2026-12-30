@@ -62,7 +62,7 @@ What the installer does:
 Without help the first start downloads the whole history of every instrument, which takes a while (and needs the network). The installer can carry a **seed database** so the first start shows data at once:
 
 ```
-python -m aexapp.seed build        # about 20 seconds, needs the network; writes packaging/seed/prices.db (about 14 MB)
+python -m aexapp.seed build        # about 40 seconds, needs the network; writes packaging/seed/prices.db (about 39 MB)
 python scripts/build.py            # the spec packages it as seed/prices.db if the file exists
 python scripts/build_installer.py
 ```

@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +32,7 @@ DEFAULTS: dict[str, Any] = {
     "stale_after_days": DEFAULT_STALE_AFTER_DAYS,
     "chart_layout": None,
     "language": DEFAULT_LANGUAGE,
+    "startup_skip": [],
 }
 
 WATCHLIST = "watchlist"
@@ -40,6 +41,7 @@ INDICATORS = "indicators"
 STALE_AFTER_DAYS = "stale_after_days"
 CHART_LAYOUT = "chart_layout"
 LANGUAGE = "language"
+STARTUP_SKIP = "startup_skip"
 
 
 class Settings:
@@ -202,6 +204,23 @@ class Settings:
         :returns: ``True`` if the file was saved, ``False`` if saving failed.
         """
         return self.set(STALE_AFTER_DAYS, int(days))
+
+    @property
+    def startup_skip(self) -> set[str]:
+        """What is *not* downloaded at startup: index tickers and ``"shortlist"``."""
+        value = self.get(STARTUP_SKIP)
+        if isinstance(value, list) and all(isinstance(s, str) for s in value):
+            return set(value)
+        log.warning("Ignoring invalid startup_skip setting: %r", value)
+        return set()
+
+    def set_startup_skip(self, skipped: Collection[str]) -> bool:
+        """Store what is not downloaded at startup.
+
+        :param skipped: Index tickers and ``"shortlist"`` that are unticked.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed.
+        """
+        return self.set(STARTUP_SKIP, sorted(skipped))
 
     def _load(self) -> dict[str, Any]:
         """Read the file, tolerating a missing, unreadable or damaged one."""

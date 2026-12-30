@@ -62,7 +62,7 @@ Wat het installatieprogramma doet:
 Zonder hulp downloadt de eerste start de hele historie van elk instrument, wat even duurt (en netwerk nodig heeft). Het installatieprogramma kan een **seed database** meenemen zodat de eerste start direct data toont:
 
 ```
-python -m aexapp.seed build        # ongeveer 20 seconden, heeft netwerk nodig; schrijft packaging/seed/prices.db (ongeveer 14 MB)
+python -m aexapp.seed build        # ongeveer 40 seconden, heeft netwerk nodig; schrijft packaging/seed/prices.db (ongeveer 39 MB)
 python scripts/build.py            # de spec verpakt het als seed/prices.db als het bestand bestaat
 python scripts/build_installer.py
 ```

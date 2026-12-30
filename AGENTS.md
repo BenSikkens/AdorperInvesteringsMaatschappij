@@ -73,7 +73,7 @@ Use pydoc-compatible docstrings (PEP 257) on every module, package, class, funct
 2. Use SQLAlchemy Core and avoid SQLite-specific features, so a move to Postgres or TimescaleDB is mostly a connection-string change.
 3. The data source sits behind its own interface, separate from the repository. `yfinance` is one implementation, so a fallback provider can be added without touching the UI.
 4. The UI must not know about the database or provider. A different UI could be added on the same data layer.
-5. Refresh data on app start, not by cron: if the last stored date is behind, fetch the missing days with a progress bar. The app must keep working offline on stored data.
+5. Refresh data on app start, not by cron: if the last stored date is behind, fetch the missing days with a progress bar, for what the user ticked for download (everything unless changed). The app must keep working offline on stored data.
 6. User files (database, log, settings) live in the per-user data folder from `aexapp.paths.app_data_dir()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `$XDG_DATA_HOME/AexApp` on Linux), never next to the program. Never hard-code a platform path; use `aexapp.paths`. The environment variable `AEXAPP_DATA_DIR` replaces that folder; it exists for development (`scripts/variants.py` gives each interface variant its own copy of the data) and is not a user setting.
 7. The app must work on Windows, macOS and Linux. Use `pathlib`, no shell-specific or OS-specific code outside `aexapp.paths` (and packaging); any platform branch needs a test for each platform.
 
