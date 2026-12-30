@@ -104,11 +104,9 @@ def test_a_stock_in_two_indexes_follows_the_one_looked_at():
     (None, "vs index 1M", "its index"),
 ])
 def test_column_headers_name_the_index_shown(qapp, repo, view, header, tip):
-    """An overview names its index; the mixed shortlist says "index"."""
+    """An overview names its index; a mixed table says "index"."""
     window = make_window(repo)
-    if view is None:
-        window.show_shortlist()
-    else:
+    if view is not None:
         window.show_index(view)
     assert window.model.headerData(8, Qt.Horizontal) == header
     assert tip in window.model.headerData(8, Qt.Horizontal, Qt.ToolTipRole)
@@ -123,7 +121,6 @@ def test_column_headers_name_the_index_shown(qapp, repo, view, header, tip):
 def test_compare_uses_the_index_the_stocks_share(qapp, repo, chosen, title):
     """Stocks of one index are measured against it, a mix against the AEX."""
     window = make_window(repo)
-    window.show_shortlist()
     select(window, *chosen)
     window.compare_button.click()
     compare = window.charts[-1]

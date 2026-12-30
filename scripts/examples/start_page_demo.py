@@ -1,12 +1,12 @@
-"""Walk from the start page through the indices to the AEX, to the shortlist and back.
+"""Show the shortlist on the start page, then walk through the indices to the AEX and back.
 
 Run from the project root::
 
     python scripts/examples/start_page_demo.py [folder]
 
 It works offline on made-up prices in a temporary database and settings file, and shows no
-window. With a folder name it also saves three pictures there: the start page, the list of
-indices, the AEX overview and the empty shortlist.
+window. With a folder name it also saves three pictures there: the start page without and
+with a shortlist, the list of indices and the AEX overview.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from aexapp import app as aexapp_app  # noqa: E402
@@ -70,8 +71,21 @@ def main(argv: list[str]) -> int:
             table = f"{window.proxy.rowCount()} rows" if window.table.isVisible() else "no table"
             print(f"{what:28}: {table}")
 
-        print("Choices:", ", ".join(b.text() for b in window.start_page.buttons))
-        report("Start page")
+        def shortlist(what: str) -> None:
+            app.processEvents()
+            if window.pages.currentWidget() is window.empty_shortlist:
+                print(f"{what:28}: asks to choose stocks")
+                return
+            heads = [window.model.headerData(c, Qt.Horizontal)
+                     for c in range(window.model.columnCount())
+                     if not window.table.isColumnHidden(c)]
+            print(f"{what:28}: {window.proxy.rowCount()} rows ({', '.join(heads)})")
+
+        shortlist("Start page, none chosen")
+        picture("shortlist-empty")
+        settings.set_watchlist(["ASML.AS", "AD.AS"])  # what "Choose stocks..." saves
+        window.reload()
+        shortlist("Start page, two chosen")
         picture("start-page")
         window.start_page.indices_button.click()
         report("Indices")
@@ -83,13 +97,7 @@ def main(argv: list[str]) -> int:
         window.back_button.click()
         report("Back")
         window.back_button.click()
-        report("Back again")
-        window.start_page.shortlist_button.click()
-        report("My shortlist, none chosen")
-        picture("shortlist-empty")
-        settings.set_watchlist(["ASML.AS", "AD.AS"])  # what "Choose stocks..." saves
-        window.reload()
-        report("My shortlist, two chosen")
+        shortlist("Back again")
         window.close()
         window.deleteLater()
         app.processEvents()

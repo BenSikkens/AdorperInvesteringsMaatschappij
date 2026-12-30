@@ -24,6 +24,8 @@ def test_main_builds_window_from_stored_data(tmp_path, monkeypatch):
         """Reload only: no update thread, no network."""
         self.reload()
         shown.append(self.proxy.rowCount())
+        self.show_index(0)
+        shown.append(self.proxy.rowCount())
 
     monkeypatch.setattr(MainWindow, "start", start_without_network)
     monkeypatch.setattr(QApplication, "exec", lambda self: 0)
@@ -33,7 +35,7 @@ def test_main_builds_window_from_stored_data(tmp_path, monkeypatch):
     monkeypatch.setattr(app_module, "shutdown_logging", lambda: None)
 
     assert app_module.main() == 0
-    assert shown == [26]  # every bundled instrument is listed, even without prices
+    assert shown == [0, 26]  # no shortlist yet; the AEX lists all, even without prices
 
 
 def test_self_check_passes_without_network(tmp_path, monkeypatch):

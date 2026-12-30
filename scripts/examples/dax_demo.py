@@ -80,7 +80,7 @@ def main(argv: list[str]) -> int:
             print(f"  compare {' + '.join(symbols):17}: {chart.windowTitle()}")
             return chart
 
-        print("Choices:", ", ".join(b.text() for b in window.start_page.buttons))
+        print("Choices:", ", ".join(b.text() for b in window.index_screen.buttons))
         for position, stock in ((0, "ASML.AS"), (1, "SAP.DE")):
             window.show_index(position)
             app.processEvents()
@@ -91,9 +91,11 @@ def main(argv: list[str]) -> int:
             if position == 1 and folder is not None:
                 chart.grab().save(str(folder / "dax-compare.png"))
             chart.close()
-        window.show_shortlist()
+        window.show_index(0)
+        window.go_back()
+        window.go_back()
         app.processEvents()
-        print(f"{window.heading.text()}: {window.proxy.rowCount()} rows; {headers()}")
+        print(f"{window.heading.text()} on the start page: {window.proxy.rowCount()} rows")
         compare("ASML.AS", "SAP.DE").close()
         app.processEvents()
         window.close()
