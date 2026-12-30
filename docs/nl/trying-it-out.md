@@ -310,7 +310,7 @@ In de app, Ctrl-klik (of Shift-klik) twee of drie rijen, en druk dan "Compare se
 .venv/bin/python scripts/examples/watchlist_choice_demo.py
 ```
 
-In de app druk "Edit shortlist...", vink een paar instrumenten uit (of "Select none" en vink de gewenste aan) en druk OK: de tabel toont alleen die. De knop staat bij "My shortlist"; zolang de shortlist leeg is heet hij "Choose stocks...". Sluit en start de app opnieuw: dezelfde instrumenten staan er. Om opnieuw te beginnen, verwijder `settings.json` in de datafolder (zie check 7 voor waar hij staat). De demo werkt offline: hij toont aanvankelijk niets opgeslagen, drie instrumenten aangevinkt en opgeslagen, dezelfde drie hersteld door een verse `Settings`, en wat een beschadigd settings bestand doet (alles wordt opnieuw getoond en het bestand wordt bewaard als `settings.json.corrupt`).
+In de app druk "Edit shortlist...", vink een paar instrumenten uit (of "Select none" en vink de gewenste aan) en druk OK: de tabel toont alleen die. De knop staat boven "My shortlist" op de startpagina; zolang de shortlist leeg is heet hij "Choose stocks...". Sluit en start de app opnieuw: dezelfde instrumenten staan er. Om opnieuw te beginnen, verwijder `settings.json` in de datafolder (zie check 7 voor waar hij staat). De demo werkt offline: hij toont aanvankelijk niets opgeslagen, drie instrumenten aangevinkt en opgeslagen, dezelfde drie hersteld door een verse `Settings`, en wat een beschadigd settings bestand doet (alles wordt opnieuw getoond en het bestand wordt bewaard als `settings.json.corrupt`).
 
 ## 19. Software rendering
 
@@ -660,7 +660,7 @@ Offline, met verzonnen koersen. Het drukt de echte Tab-toets door het hoofdvenst
 
 In de echte app (`.venv/bin/python -m aexapp`):
 
-1. Open de AEX (via "Indices") of "My shortlist" en druk daarna herhaaldelijk op Tab. Verwacht: "Indices" of "Start page", de tabel, dan "Compare selected" (zodra er rijen geselecteerd zijn), "Update now", "Edit shortlist...", "Export CSV...", dan de vakjes; Tab blijft niet in de tabel hangen (de pijltjestoetsen bewegen tussen cellen). Elke stop toont een markering en de watchlist toont een blauw kader.
+1. Open de AEX (via "Indices") en druk daarna herhaaldelijk op Tab. Verwacht: "Indices" (de weg terug), de tabel, dan "Compare selected" (zodra er rijen geselecteerd zijn), "Update now", "Export CSV...", dan de vakjes; Tab blijft niet in de tabel hangen (de pijltjestoetsen bewegen tussen cellen). Elke stop toont een markering en de watchlist toont een blauw kader.
 2. Selecteer een rij, druk op Enter of dubbelklik om de grafiek te openen. Verwacht: het grafiekvenster opent met de focus op de grafiek (blauw kader); Tab gaat langs 1M, 3M, 6M, 1Y, 5Y, Max en daarna naar "SMA 20", "EMA 50" en de andere indicatorbedieningen van het paneel. Spatie op een bereikknop toont dat bereik.
 3. Sluit het grafiekvenster (Alt+F4, of de sluitknop van het venster). Verwacht: het hoofdvenster is weer actief en de focus staat op de bediening die de grafiek opende.
 4. Open "Compare selected" op dezelfde manier: de focus begint op "Relative strength vs AEX", dan de bereikknoppen.
@@ -826,7 +826,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met "AI-mij" en de knoppen "Indices" en "My shortlist", en geen tabel. "Indices" toont de AEX en de DAX met hun aantal aandelen; "AEX" daar toont de index en al zijn aandelen. "Indices" (of Esc) gaat terug naar de lijst, en "Start page" (of Esc) vandaar naar de startpagina. "My shortlist" toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
+Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met "AI-mij", "Indicator settings..." en de knop "Indices", en daaronder "My shortlist". "Indices" toont de AEX en de DAX met hun aantal aandelen; "AEX" daar toont de index en al zijn aandelen. "Indices" (of Esc) gaat terug naar de lijst, en "Start page" (of Esc) vandaar naar de startpagina. De shortlist toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
 
 ## 57. Het instellingenscherm voor indicatoren
 
@@ -853,12 +853,12 @@ python scripts/examples/dax_demo.py
 python -m aexapp
 ```
 
-Het eerste toont, met verzonnen koersen, de twee overzichten, de kolomkoppen van elk en van een gemengde shortlist, en de twee vergelijkingsvensters. In de app:
+Het eerste toont, met verzonnen koersen, de twee overzichten, de kolomkoppen van elk, een gemengde shortlist op de startpagina, en de twee vergelijkingsvensters. In de app:
 
-1. De startpagina heeft "Indices" en "My shortlist"; "Indices" toont "AEX" en "DAX". De eerste start na deze wijziging downloadt de geschiedenis van de 41 DAX-instrumenten, wat een paar minuten duurt.
+1. De startpagina heeft "Indices" en je shortlist; "Indices" toont "AEX" en "DAX". De eerste start na deze wijziging downloadt de geschiedenis van de 41 DAX-instrumenten, wat een paar minuten duurt.
 2. Druk op "DAX": de index en 40 aandelen, met de kolommen "vs DAX 1M", "vs DAX 3M" en "vs DAX 1Y".
 3. Selecteer een aandeel en druk op "Compare selected": de DAX is de gestreepte lijn.
-4. Zet een AEX- en een DAX-aandeel op je shortlist: de kolommen zeggen "vs index", elk aandeel wordt tegen zijn eigen index gemeten, en de twee vergelijken gebruikt de AEX.
+4. Zet een AEX- en een DAX-aandeel op je shortlist: de details van elke grafiek noemen zijn eigen index, en de twee vergelijken gebruikt de AEX.
 
 ## 60. Het scherm om een index te kiezen
 
@@ -872,6 +872,20 @@ In de app:
 1. De startpagina heeft één knop "Indices". Die toont "AEX (25 stocks)" en "DAX (40 stocks)".
 2. Kies "DAX" en druk dan op Esc: je bent terug in de lijst, met de focus op "DAX". Druk nog eens op Esc voor de startpagina.
 3. Doe hetzelfde met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een.
+
+## 61. De shortlist op de startpagina
+
+```bash
+python scripts/examples/start_page_demo.py
+python -m aexapp
+```
+
+In de app:
+
+1. Met niets gekozen zegt de startpagina dat onder "My shortlist" en biedt hij "Choose stocks..." aan. Vink drie aandelen aan en druk op OK: ze staan er meteen, met naam, slotkoers, verandering en trend.
+2. Selecteer een rij en druk op Enter, of dubbelklik erop: de grafiek opent. Selecteer twee rijen en druk op "Compare selected".
+3. Verbreek het netwerk en start opnieuw: de rijen tonen de opgeslagen koersen.
+4. Maak het venster laag: de lijst krijgt een schuifbalk, en de knoppen blijven in beeld.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

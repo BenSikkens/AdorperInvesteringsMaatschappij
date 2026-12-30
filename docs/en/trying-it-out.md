@@ -310,7 +310,7 @@ In the app, Ctrl-click (or Shift-click) two or three rows, then press "Compare s
 .venv/bin/python scripts/examples/watchlist_choice_demo.py
 ```
 
-In the app press "Edit shortlist...", untick a few instruments (or "Select none" and tick the ones you want) and press OK: the table shows only those. The button is on "My shortlist"; while the shortlist is empty it is called "Choose stocks...". Close and start the app again: the same instruments are there. To start over, delete `settings.json` in the data folder (see check 7 for where it is). The demo works offline: it shows nothing saved at first, three instruments ticked and saved, the same three restored by a fresh `Settings`, and what a damaged settings file does (everything is shown again and the file is kept as `settings.json.corrupt`).
+In the app press "Edit shortlist...", untick a few instruments (or "Select none" and tick the ones you want) and press OK: the table shows only those. The button is above "My shortlist" on the start page; while the shortlist is empty it is called "Choose stocks...". Close and start the app again: the same instruments are there. To start over, delete `settings.json` in the data folder (see check 7 for where it is). The demo works offline: it shows nothing saved at first, three instruments ticked and saved, the same three restored by a fresh `Settings`, and what a damaged settings file does (everything is shown again and the file is kept as `settings.json.corrupt`).
 
 ## 19. Software rendering
 
@@ -660,7 +660,7 @@ Offline, with made-up prices. It presses the real Tab key through the main windo
 
 In the real app (`.venv/bin/python -m aexapp`):
 
-1. Open the AEX (through "Indices") or "My shortlist", then press Tab repeatedly. Expected: "Indices" or "Start page", the table, then "Compare selected" (once rows are selected), "Update now", "Edit shortlist...", "Export CSV...", then the check boxes; Tab does not get stuck in the table (the arrow keys move between cells). Every stop shows a mark, and the watchlist shows a blue frame.
+1. Open the AEX (through "Indices"), then press Tab repeatedly. Expected: "Indices" (the way back), the table, then "Compare selected" (once rows are selected), "Update now", "Export CSV...", then the check boxes; Tab does not get stuck in the table (the arrow keys move between cells). Every stop shows a mark, and the watchlist shows a blue frame.
 2. Select a row, press Enter or double-click it to open the chart. Expected: the chart window opens with the focus on the chart (blue frame); Tab goes through 1M, 3M, 6M, 1Y, 5Y, Max and then "SMA 20", "EMA 50" and the other indicator controls of the panel. Space on a range button shows that range.
 3. Close the chart window (Alt+F4, or the window's close button). Expected: the main window is active again and the focus is on the control that opened the chart.
 4. Open "Compare selected" the same way: the focus starts on "Relative strength vs AEX", then the range buttons.
@@ -826,7 +826,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-The first walks through the pages on made-up prices. In the app: it opens with "AI-mij" and the buttons "Indices" and "My shortlist", and no table. "Indices" lists the AEX and the DAX with their number of stocks; "AEX" there shows the index and all its stocks. "Indices" (or Esc) goes back to the list, and "Start page" (or Esc) from there to the start page. "My shortlist" shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
+The first walks through the pages on made-up prices. In the app: it opens with "AI-mij", "Indicator settings..." and the button "Indices", and under them "My shortlist". "Indices" lists the AEX and the DAX with their number of stocks; "AEX" there shows the index and all its stocks. "Indices" (or Esc) goes back to the list, and "Start page" (or Esc) from there to the start page. The shortlist shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
 
 ## 57. The indicator settings screen
 
@@ -853,12 +853,12 @@ python scripts/examples/dax_demo.py
 python -m aexapp
 ```
 
-The first shows, on made-up prices, the two overviews, the column headers of each and of a mixed shortlist, and the two comparison windows. In the app:
+The first shows, on made-up prices, the two overviews, the column headers of each and a mixed shortlist on the start page, and the two comparison windows. In the app:
 
-1. The start page has "Indices" and "My shortlist"; "Indices" lists "AEX" and "DAX". The first start after this change downloads the history of the 41 DAX instruments, which takes a few minutes.
+1. The start page has "Indices" and your shortlist; "Indices" lists "AEX" and "DAX". The first start after this change downloads the history of the 41 DAX instruments, which takes a few minutes.
 2. Press "DAX": the index and 40 stocks, with the columns "vs DAX 1M", "vs DAX 3M" and "vs DAX 1Y".
 3. Select a stock and press "Compare selected": the DAX is the dashed line.
-4. Put one AEX and one DAX stock on your shortlist: the columns say "vs index", each stock is measured against its own, and comparing the two uses the AEX.
+4. Put one AEX and one DAX stock on your shortlist: the details of each chart name its own index, and comparing the two uses the AEX.
 
 ## 60. The index selection screen
 
@@ -872,6 +872,20 @@ In the app:
 1. The start page has one "Indices" button. It lists "AEX (25 stocks)" and "DAX (40 stocks)".
 2. Choose "DAX", then press Esc: you are back on the list, with the focus on "DAX". Press Esc again for the start page.
 3. Do the same with the keyboard only: Tab moves between the buttons and Enter opens one.
+
+## 61. The shortlist on the start page
+
+```bash
+python scripts/examples/start_page_demo.py
+python -m aexapp
+```
+
+In the app:
+
+1. With nothing chosen the start page says so under "My shortlist" and offers "Choose stocks...". Tick three stocks and press OK: they are there at once, with name, last close, change and trend.
+2. Select a row and press Enter, or double-click it: its chart opens. Select two rows and press "Compare selected".
+3. Disconnect the network and start again: the rows show the stored prices.
+4. Make the window low: the list gets a scroll bar, and the buttons stay in view.
 
 ## Known behaviours to be aware of
 

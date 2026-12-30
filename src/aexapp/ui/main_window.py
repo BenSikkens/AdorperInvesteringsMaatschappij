@@ -1,4 +1,4 @@
-"""Main window: the start page and the price overviews, with a data-freshness banner."""
+"""Main window: the start page with the shortlist, the overviews and a data-freshness banner."""
 
 from __future__ import annotations
 
@@ -40,6 +40,7 @@ from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
 from aexapp.ui.watchlist_dialog import WatchlistDialog
 from aexapp.ui.watchlist_model import (
+    COLUMNS,
     SIGNAL_COLUMN,
     SORT_ROLE,
     TREND_COLUMN,
@@ -50,7 +51,9 @@ from aexapp.ui.watchlist_model import (
 from aexapp.ui.welcome_dialog import WelcomeDialog
 from aexapp.watchlist import WatchlistEntry
 
-#: The overview of the investor's own stocks (an index overview is its position, an ``int``).
+#: The columns of the shortlist on the start page.
+START_COLUMNS = ("Name", "Last close", "Change", "Trend")
+#: The view of a window without a start page: just the table of the stocks it is given.
 SHORTLIST = "shortlist"
 #: The screen that lists the indices.
 INDICES = "indices"
@@ -178,8 +181,8 @@ class MainWindow(QWidget):
         self._dialog: UpdateProgressDialog | None = None
         self._running = False
         self._indexes = list(indexes)
-        #: What is shown: ``None`` the start page, :data:`INDICES`, :data:`SHORTLIST` or an
-        #: index position.
+        #: What is shown: ``None`` the start page, :data:`INDICES` or an index position;
+        #: :data:`SHORTLIST` without a start page.
         self.view: int | str | None = None if self._indexes else SHORTLIST
         #: Open chart windows (kept so they are not garbage-collected).
         self.charts: list[ChartWindow | CompareWindow] = []
@@ -223,7 +226,6 @@ class MainWindow(QWidget):
 
         self.start_page = StartPage()
         self.start_page.indices_chosen.connect(self.show_indices)
-        self.start_page.shortlist_chosen.connect(self.show_shortlist)
         self.start_page.settings_chosen.connect(lambda: self.open_indicator_screen(self))
         self.start_page.settings_button.setVisible(indicator_store is not None)
         self.index_screen = IndexScreen([(i.label, i.stocks) for i in self._indexes])
@@ -246,14 +248,19 @@ class MainWindow(QWidget):
         empty_layout.addWidget(self.choose_button, 0, Qt.AlignHCenter)
         empty_layout.addStretch(1)
         self.pages = QStackedWidget()
-        for page in (self.start_page, self.index_screen, self.table, self.empty_shortlist):
+        for page in (self.index_screen, self.table, self.empty_shortlist):
             self.pages.addWidget(page)
 
         layout = QVBoxLayout(self)
         layout.addWidget(self.banner)
+        layout.addWidget(self.start_page)
         top = QHBoxLayout()
         top.addWidget(self.back_button)
         top.addWidget(self.heading, 1)
+        self.edit_button = QPushButton("Edit shortlist...")
+        self.edit_button.clicked.connect(self.edit_watchlist)
+        self.edit_button.setVisible(watchlist_choice is not None)
+        top.addWidget(self.edit_button)
         layout.addLayout(top)
         layout.addWidget(self.pages)
         bottom = QHBoxLayout()
@@ -274,10 +281,6 @@ class MainWindow(QWidget):
         self.update_button.setVisible(update_task is not None)
         self.update_button.clicked.connect(self.run_update)
         bottom.addWidget(self.update_button)
-        self.edit_button = QPushButton("Edit shortlist...")
-        self.edit_button.clicked.connect(self.edit_watchlist)
-        self.edit_button.setVisible(watchlist_choice is not None)
-        bottom.addWidget(self.edit_button)
         self.export_button = QPushButton("Export CSV...")
         self.export_button.setToolTip(
             "Save the stored prices of all instruments, or of the selected rows, "
@@ -316,11 +319,11 @@ class MainWindow(QWidget):
         for widget in (self.rendering_box, self.rendering_note):
             widget.setVisible(rendering_choice is not None)
         self.table.selectionModel().selectionChanged.connect(self._update_compare_button)
-        start = [*self.start_page.buttons, self.start_page.settings_button,
+        start = [self.start_page.indices_button, self.start_page.settings_button,
                  self.back_button, *self.index_screen.buttons] if self._indexes else []
         set_tab_order([
-            *start, self.table, self.choose_button, self.compare_button, self.update_button,
-            self.edit_button,
+            *start, self.edit_button, self.table, self.choose_button, self.compare_button,
+            self.update_button,
             self.export_button, self.link_box, self.rendering_box,
         ])
         self._show_view()
@@ -374,10 +377,6 @@ class MainWindow(QWidget):
         """
         self._go(position)
 
-    def show_shortlist(self) -> None:
-        """Show the stocks on the investor's shortlist."""
-        self._go(SHORTLIST)
-
     def _go(self, view: int | str | None) -> None:
         """Switch to another page and move the keyboard focus onto it.
 
@@ -392,7 +391,7 @@ class MainWindow(QWidget):
             self.index_screen.focus_choice(0)
             return
         if view is None:
-            target = self.start_page.buttons[0]
+            target = self.start_page.indices_button
         elif self.pages.currentWidget() is self.empty_shortlist:
             target = self.choose_button
         else:
@@ -400,24 +399,23 @@ class MainWindow(QWidget):
         target.setFocus(Qt.OtherFocusReason)
 
     def _shortlist_is_empty(self) -> bool:
-        """Whether the shortlist page has to ask for stocks (only with a start page)."""
-        return (bool(self._indexes) and self.view == SHORTLIST
+        """Whether the start page has to ask for stocks for the shortlist."""
+        return (bool(self._indexes) and self.view is None
                 and self._choice is not None and not self._choice.current())
 
     def _show_view(self) -> None:
         """Show the page of the current view and only the controls that belong to it."""
-        on_start = self.view is None
+        on_start = bool(self._indexes) and self.view is None
         listing = self.view == INDICES
         empty = self._shortlist_is_empty()
-        if on_start:
-            page = self.start_page
-        elif listing:
+        if listing:
             page = self.index_screen
         else:
             page = self.empty_shortlist if empty else self.table
         self.pages.setCurrentWidget(page)
+        self.start_page.setVisible(on_start)
         self.back_button.setVisible(bool(self._indexes) and not on_start)
-        self.heading.setVisible(bool(self._indexes) and not on_start)
+        self.heading.setVisible(bool(self._indexes))
         if isinstance(self.view, int):
             self.heading.setText(self._indexes[self.view].label)
             self.back_button.setText("\u25c2 Indices")
@@ -426,45 +424,44 @@ class MainWindow(QWidget):
             self.heading.setText("Indices" if listing else SHORTLIST_LABEL)
             self.back_button.setText("\u25c2 Start page")
             self.back_button.setToolTip("Back to the start page (Esc).")
-        table = not (on_start or listing or empty)
+        for column, title in enumerate(COLUMNS):
+            self.table.setColumnHidden(column, on_start and title not in START_COLUMNS)
+        table = not (listing or empty)
         self.compare_button.setVisible(table)
         self.export_button.setVisible(table and self._export is not None)
-        self.link_box.setVisible(not (on_start or listing))
+        self.link_box.setVisible(not listing)
         # An index shows all its stocks, so there is nothing to edit there.
         self.edit_button.setVisible(
-            self._choice is not None
-            and (not self._indexes or (self.view == SHORTLIST and not empty)))
+            self._choice is not None and (not self._indexes or (on_start and not empty)))
 
     def reload(self) -> None:
         """Re-read the stored data and show it."""
         self._show_view()
-        if self._shortlist_is_empty():
+        empty = self._shortlist_is_empty()
+        if isinstance(self.view, int):
+            entries = self._indexes[self.view].load()
+        elif self.view == INDICES or empty:
             entries = []
-        elif isinstance(self.view, int) or (self.view in (None, INDICES) and self._indexes):
-            # Without a table (start page, list of indices) the "data as of" line is about
-            # the first index.
-            entries = self._indexes[self.view if isinstance(self.view, int) else 0].load()
         else:
             entries = self._load_entries()
         self.model.set_entries(entries)
-        self._latest = max((e.as_of for e in entries if e.as_of), default=None)
-        if self._shortlist_is_empty():
-            self.as_of_label.setText("")
-            return
-        if not entries and self._choice is not None and self._choice.current() == []:
+        # Without rows (the list of indices, no shortlist yet) the "data as of" line is
+        # about the first index.
+        dated = self._indexes[0].load() if self._indexes and not entries else entries
+        self._latest = max((e.as_of for e in dated if e.as_of), default=None)
+        if not dated and self._choice is not None and self._choice.current() == []:
             self.as_of_label.setText(
                 'Your shortlist is empty. Press "Edit shortlist..." to add stocks.'
             )
             return
-        if not entries or all(e.as_of is None for e in entries):
+        if self._latest is None:
             self.as_of_label.setText(
                 'No data stored yet. Press "Update now" to download the history.'
                 if self._update_task is not None
                 else "No data stored yet."
             )
             return
-        latest = max(e.as_of for e in entries if e.as_of)
-        self.as_of_label.setText(f"Data as of {latest.isoformat()} (end-of-day closes)")
+        self.as_of_label.setText(f"Data as of {self._latest.isoformat()} (end-of-day closes)")
 
     def has_no_data(self) -> bool:
         """Whether there are instruments but none has stored prices (a first start)."""
@@ -603,7 +600,9 @@ class MainWindow(QWidget):
 
     def selected_symbols(self) -> list[str]:
         """Return the symbols of the selected rows, in table order."""
-        rows = sorted({i.row() for i in self.table.selectionModel().selectedRows()})
+        # Not selectedRows(): with hidden columns (the start page) Qt selects only the
+        # visible cells, and does not count that as a whole row.
+        rows = sorted({i.row() for i in self.table.selectionModel().selectedIndexes()})
         return [self.proxy.index(r, 1).data() for r in rows]
 
     def _update_compare_button(self) -> None:
