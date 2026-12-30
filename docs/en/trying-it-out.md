@@ -266,7 +266,7 @@ The first lists every instrument with its number of rows and first and last day,
 .venv/bin/python scripts/examples/watchlist_demo.py watchlist.png
 ```
 
-The first opens the app on the start page (check 56); press "AEX" and the table appears at once with whatever is stored (empty on a first run: see check 31), a progress bar runs the update, and afterwards the table shows ▲ / ▼ changes, with "Data as of <date>" underneath. Click a column header to sort; empty cells stay at the bottom. Switch off the network and start again: the stored rows stay visible and a banner says "Data source unavailable". Each row has a small trend line of the last three months; hover over it to read the change in words, and click the "Trend" header to sort by that change. The second command prints the table (with a 3-month trend column) and saves a picture of the window without needing a display. The first start downloads the full history of all instruments (about 15 seconds).
+The first opens the app on the start page (check 56); press "Indices" and "AEX" and the table appears at once with whatever is stored (empty on a first run: see check 31), a progress bar runs the update, and afterwards the table shows ▲ / ▼ changes, with "Data as of <date>" underneath. Click a column header to sort; empty cells stay at the bottom. Switch off the network and start again: the stored rows stay visible and a banner says "Data source unavailable". Each row has a small trend line of the last three months; hover over it to read the change in words, and click the "Trend" header to sort by that change. The second command prints the table (with a 3-month trend column) and saves a picture of the window without needing a display. The first start downloads the full history of all instruments (about 15 seconds).
 
 ## 14b. Weekends, holidays and corrections
 
@@ -660,7 +660,7 @@ Offline, with made-up prices. It presses the real Tab key through the main windo
 
 In the real app (`.venv/bin/python -m aexapp`):
 
-1. Press "AEX" or "My shortlist", then press Tab repeatedly. Expected: "Start page", the table, then "Compare selected" (once rows are selected), "Update now", "Edit shortlist...", "Export CSV...", then the check boxes; Tab does not get stuck in the table (the arrow keys move between cells). Every stop shows a mark, and the watchlist shows a blue frame.
+1. Open the AEX (through "Indices") or "My shortlist", then press Tab repeatedly. Expected: "Indices" or "Start page", the table, then "Compare selected" (once rows are selected), "Update now", "Edit shortlist...", "Export CSV...", then the check boxes; Tab does not get stuck in the table (the arrow keys move between cells). Every stop shows a mark, and the watchlist shows a blue frame.
 2. Select a row, press Enter or double-click it to open the chart. Expected: the chart window opens with the focus on the chart (blue frame); Tab goes through 1M, 3M, 6M, 1Y, 5Y, Max and then "SMA 20", "EMA 50" and the other indicator controls of the panel. Space on a range button shows that range.
 3. Close the chart window (Alt+F4, or the window's close button). Expected: the main window is active again and the focus is on the control that opened the chart.
 4. Open "Compare selected" the same way: the focus starts on "Relative strength vs AEX", then the range buttons.
@@ -826,7 +826,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-The first walks through the pages on made-up prices. In the app: it opens with "AI-mij" and the buttons "AEX", "DAX" and "My shortlist", and no table. "AEX" shows the index and all its stocks; "Start page" (or Esc) goes back. "My shortlist" shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
+The first walks through the pages on made-up prices. In the app: it opens with "AI-mij" and the buttons "Indices" and "My shortlist", and no table. "Indices" lists the AEX and the DAX with their number of stocks; "AEX" there shows the index and all its stocks. "Indices" (or Esc) goes back to the list, and "Start page" (or Esc) from there to the start page. "My shortlist" shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
 
 ## 57. The indicator settings screen
 
@@ -855,10 +855,23 @@ python -m aexapp
 
 The first shows, on made-up prices, the two overviews, the column headers of each and of a mixed shortlist, and the two comparison windows. In the app:
 
-1. The start page has "AEX", "DAX" and "My shortlist". The first start after this change downloads the history of the 41 DAX instruments, which takes a few minutes.
+1. The start page has "Indices" and "My shortlist"; "Indices" lists "AEX" and "DAX". The first start after this change downloads the history of the 41 DAX instruments, which takes a few minutes.
 2. Press "DAX": the index and 40 stocks, with the columns "vs DAX 1M", "vs DAX 3M" and "vs DAX 1Y".
 3. Select a stock and press "Compare selected": the DAX is the dashed line.
 4. Put one AEX and one DAX stock on your shortlist: the columns say "vs index", each stock is measured against its own, and comparing the two uses the AEX.
+
+## 60. The index selection screen
+
+```bash
+python scripts/examples/start_page_demo.py
+python -m aexapp
+```
+
+In the app:
+
+1. The start page has one "Indices" button. It lists "AEX (25 stocks)" and "DAX (40 stocks)".
+2. Choose "DAX", then press Esc: you are back on the list, with the focus on "DAX". Press Esc again for the start page.
+3. Do the same with the keyboard only: Tab moves between the buttons and Enter opens one.
 
 ## Known behaviours to be aware of
 

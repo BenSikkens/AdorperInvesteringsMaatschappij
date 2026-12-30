@@ -266,7 +266,7 @@ De eerste listeert elk instrument met zijn aantal rijen en eerste en laatste dag
 .venv/bin/python scripts/examples/watchlist_demo.py watchlist.png
 ```
 
-De eerste opent de app op de startpagina (check 56); druk op "AEX" en de tabel verschijnt direct met wat er ook is opgeslagen (leeg bij een eerste run: zie check 31), een voortgangsbalk voert de update uit, en daarna toont de tabel ▲ / ▼ veranderingen, met "Data as of <date>" eronder. Klik een kolomkop om te sorteren; lege cellen blijven onderaan. Zet het netwerk uit en start opnieuw: de opgeslagen rijen blijven zichtbaar en een banner zegt "Data source unavailable". Elke rij heeft een kleine trendlijn van de laatste drie maanden; hover erover om de verandering in woorden te lezen, en klik de "Trend" kop om daarop te sorteren. Het tweede commando print de tabel (met een 3-maanden trend kolom) en bewaart een afbeelding van het venster zonder een display nodig te hebben. De eerste start downloadt de volledige historie van alle instrumenten (ongeveer 15 seconden).
+De eerste opent de app op de startpagina (check 56); druk op "Indices" en "AEX" en de tabel verschijnt direct met wat er ook is opgeslagen (leeg bij een eerste run: zie check 31), een voortgangsbalk voert de update uit, en daarna toont de tabel ▲ / ▼ veranderingen, met "Data as of <date>" eronder. Klik een kolomkop om te sorteren; lege cellen blijven onderaan. Zet het netwerk uit en start opnieuw: de opgeslagen rijen blijven zichtbaar en een banner zegt "Data source unavailable". Elke rij heeft een kleine trendlijn van de laatste drie maanden; hover erover om de verandering in woorden te lezen, en klik de "Trend" kop om daarop te sorteren. Het tweede commando print de tabel (met een 3-maanden trend kolom) en bewaart een afbeelding van het venster zonder een display nodig te hebben. De eerste start downloadt de volledige historie van alle instrumenten (ongeveer 15 seconden).
 
 ## 14b. Weekenden, feestdagen en correcties
 
@@ -660,7 +660,7 @@ Offline, met verzonnen koersen. Het drukt de echte Tab-toets door het hoofdvenst
 
 In de echte app (`.venv/bin/python -m aexapp`):
 
-1. Druk op "AEX" of "My shortlist" en daarna herhaaldelijk op Tab. Verwacht: "Start page", de tabel, dan "Compare selected" (zodra er rijen geselecteerd zijn), "Update now", "Edit shortlist...", "Export CSV...", dan de vakjes; Tab blijft niet in de tabel hangen (de pijltjestoetsen bewegen tussen cellen). Elke stop toont een markering en de watchlist toont een blauw kader.
+1. Open de AEX (via "Indices") of "My shortlist" en druk daarna herhaaldelijk op Tab. Verwacht: "Indices" of "Start page", de tabel, dan "Compare selected" (zodra er rijen geselecteerd zijn), "Update now", "Edit shortlist...", "Export CSV...", dan de vakjes; Tab blijft niet in de tabel hangen (de pijltjestoetsen bewegen tussen cellen). Elke stop toont een markering en de watchlist toont een blauw kader.
 2. Selecteer een rij, druk op Enter of dubbelklik om de grafiek te openen. Verwacht: het grafiekvenster opent met de focus op de grafiek (blauw kader); Tab gaat langs 1M, 3M, 6M, 1Y, 5Y, Max en daarna naar "SMA 20", "EMA 50" en de andere indicatorbedieningen van het paneel. Spatie op een bereikknop toont dat bereik.
 3. Sluit het grafiekvenster (Alt+F4, of de sluitknop van het venster). Verwacht: het hoofdvenster is weer actief en de focus staat op de bediening die de grafiek opende.
 4. Open "Compare selected" op dezelfde manier: de focus begint op "Relative strength vs AEX", dan de bereikknoppen.
@@ -826,7 +826,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met "AI-mij" en de knoppen "AEX", "DAX" en "My shortlist", en geen tabel. "AEX" toont de index en al zijn aandelen; "Start page" (of Esc) gaat terug. "My shortlist" toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
+Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met "AI-mij" en de knoppen "Indices" en "My shortlist", en geen tabel. "Indices" toont de AEX en de DAX met hun aantal aandelen; "AEX" daar toont de index en al zijn aandelen. "Indices" (of Esc) gaat terug naar de lijst, en "Start page" (of Esc) vandaar naar de startpagina. "My shortlist" toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
 
 ## 57. Het instellingenscherm voor indicatoren
 
@@ -855,10 +855,23 @@ python -m aexapp
 
 Het eerste toont, met verzonnen koersen, de twee overzichten, de kolomkoppen van elk en van een gemengde shortlist, en de twee vergelijkingsvensters. In de app:
 
-1. De startpagina heeft "AEX", "DAX" en "My shortlist". De eerste start na deze wijziging downloadt de geschiedenis van de 41 DAX-instrumenten, wat een paar minuten duurt.
+1. De startpagina heeft "Indices" en "My shortlist"; "Indices" toont "AEX" en "DAX". De eerste start na deze wijziging downloadt de geschiedenis van de 41 DAX-instrumenten, wat een paar minuten duurt.
 2. Druk op "DAX": de index en 40 aandelen, met de kolommen "vs DAX 1M", "vs DAX 3M" en "vs DAX 1Y".
 3. Selecteer een aandeel en druk op "Compare selected": de DAX is de gestreepte lijn.
 4. Zet een AEX- en een DAX-aandeel op je shortlist: de kolommen zeggen "vs index", elk aandeel wordt tegen zijn eigen index gemeten, en de twee vergelijken gebruikt de AEX.
+
+## 60. Het scherm om een index te kiezen
+
+```bash
+python scripts/examples/start_page_demo.py
+python -m aexapp
+```
+
+In de app:
+
+1. De startpagina heeft één knop "Indices". Die toont "AEX (25 stocks)" en "DAX (40 stocks)".
+2. Kies "DAX" en druk dan op Esc: je bent terug in de lijst, met de focus op "DAX". Druk nog eens op Esc voor de startpagina.
+3. Doe hetzelfde met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

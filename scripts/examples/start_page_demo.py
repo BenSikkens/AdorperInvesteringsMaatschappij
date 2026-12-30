@@ -1,12 +1,12 @@
-"""Walk from the start page to the AEX and to the shortlist and back.
+"""Walk from the start page through the indices to the AEX, to the shortlist and back.
 
 Run from the project root::
 
     python scripts/examples/start_page_demo.py [folder]
 
 It works offline on made-up prices in a temporary database and settings file, and shows no
-window. With a folder name it also saves three pictures there: the start page, the AEX
-overview and the empty shortlist.
+window. With a folder name it also saves three pictures there: the start page, the list of
+indices, the AEX overview and the empty shortlist.
 """
 
 from __future__ import annotations
@@ -73,11 +73,17 @@ def main(argv: list[str]) -> int:
         print("Choices:", ", ".join(b.text() for b in window.start_page.buttons))
         report("Start page")
         picture("start-page")
-        window.start_page.index_buttons[0].click()
+        window.start_page.indices_button.click()
+        report("Indices")
+        print("  listed:", ", ".join(b.text() for b in window.index_screen.buttons))
+        picture("indices")
+        window.index_screen.buttons[0].click()
         report("After AEX")
         picture("aex")
         window.back_button.click()
         report("Back")
+        window.back_button.click()
+        report("Back again")
         window.start_page.shortlist_button.click()
         report("My shortlist, none chosen")
         picture("shortlist-empty")
@@ -89,7 +95,7 @@ def main(argv: list[str]) -> int:
         app.processEvents()
         repo.close()
     if folder is not None:
-        print(f"Saved three pictures in {folder}")
+        print(f"Saved four pictures in {folder}")
     return 0
 
 

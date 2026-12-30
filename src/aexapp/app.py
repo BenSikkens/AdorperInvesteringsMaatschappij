@@ -88,7 +88,7 @@ def _build_window(repo: PriceRepository, settings: Settings):
     source = YahooDataSource()
     indexes = [
         IndexOverview(label, lambda symbols=symbols: build_watchlist(
-            repo, symbols, benchmarks_for(instruments, symbols[0])))
+            repo, symbols, benchmarks_for(instruments, symbols[0])), len(symbols) - 1)
         for label, symbols in index_members(instruments)
     ]
     return ChartPanelsMainWindow(
