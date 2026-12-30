@@ -1,6 +1,6 @@
 # Architectuur
 
-Een persoonlijke desktopapp die dagelijkse gegevens van Europese beursindexen en hun aandelen opslaat en tekent. De redenering achter elke keuze staat in [AEX-design-decisions.md](../../AEX-design-decisions.md); deze pagina beschrijft hoe de code er nu uitziet.
+Een persoonlijke desktopapp die dagelijkse gegevens van beursindexen en hun aandelen opslaat en tekent. De redenering achter elke keuze staat in [AEX-design-decisions.md](../../AEX-design-decisions.md); deze pagina beschrijft hoe de code er nu uitziet.
 
 ## Lagen
 
@@ -28,7 +28,7 @@ Zowel de databron als het register spreken de simpele dataklassen `Instrument` e
 | `aexapp.instruments` | Laadt de instrumentenlijst uit CSV, met bij welke indexen elk aandeel hoort (zie "Meer dan één index") |
 | `aexapp.history` | `load_history` (volledige historie) en `update_history` (alleen dagen missing sinds de laatst opgeslagen dag), beide met voortgang en een faalrapport; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: voert de update uit en zet elke uitkomst (inclusief een crash) om in een `RefreshResult` met een bericht in gewone taal; gooit nooit een fout |
-| `aexapp.download` | Wat wordt gebruikt en opgehaald: `ticked_symbols(indexes, skipped, shortlist)`, `not_offered(indexes, unused, shortlist)` en `pick(instruments, symbols)`; geen Qt, geen database |
+| `aexapp.download` | Wat wordt gebruikt en opgehaald: `ticked_symbols(indexes, skipped, shortlist)`, `not_offered(indexes, unused, shortlist)` `pick(instruments, symbols)` en `large_download_question(count)`; geen Qt, geen database |
 | `aexapp.paths` | Per-gebruiker mappen en bestanden: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` op Windows, `~/Library/Application Support/AexApp` op macOS, `~/.local/share/AexApp` op Linux); de omgevingsvariabele `AEXAPP_DATA_DIR` vervangt die map (zie "Interfacevarianten vergelijken") |
 | `aexapp.panel_layout` | `divide`: hoe de hoogte van een grafiek wordt verdeeld over koers, volume en panelen, en welke panelen getoond worden; zonder Qt |
 | `aexapp.branding` | De namen die de gebruiker ziet: `APP_NAME` (Adorper Investerings Maatschappij), `SHORT_NAME` (AI-mij) en `WINDOW_TITLE`; het pakket en de datamap houden hun oude naam |
@@ -125,6 +125,10 @@ De lijst met indexen heeft een vakje "Download at startup" per index en een voor
 - Een indexoverzicht met instrumenten zonder opgeslagen koersen zegt hoeveel, met een knop "Download" voor die index.
 
 Een aandeel op de shortlist wordt zonder zijn index opgehaald als die index niet is aangevinkt, dus de vergelijking met de index in de details van zijn grafiek eindigt dan op de laatst opgeslagen dag van de index.
+
+## Grote downloads
+
+`aexapp.download.large_download_question` stelt een vraag als er meer dan `MANY_INSTRUMENTS` (500) opgehaald gaan worden; `MainWindow` stelt die vóór de voortgangsbalk, bij het opstarten en bij "Update now", en downloadt niets bij "No". `refresh` haalt eerst de instrumenten op die het verst achterlopen (die zonder koersen vóór alle andere), zodat een gestopte download verdergaat met wat ontbreekt.
 
 ## Kiezen welke indexen worden gebruikt
 

@@ -84,7 +84,8 @@ class CompareWindow(QWidget):
 
         self.readout = QLabel()
         self.readout.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.rs_check = QCheckBox(f"Relative strength vs {reference_label}")
+        self.rs_check = QCheckBox(
+            f"Relative strength vs {reference_label}".replace("&", "&&"))
         self.rs_check.setToolTip(
             f"Shows each stock divided by the {reference_label}, starting at 100. A line that "
             f"rises means the stock is doing better than the {reference_label}; a line that "

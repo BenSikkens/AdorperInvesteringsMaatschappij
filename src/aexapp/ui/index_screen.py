@@ -56,7 +56,9 @@ class IndexScreen(QWidget):
         question.setAlignment(Qt.AlignHCenter)
         make_heading(question)
         #: One button per index, in the order given.
-        self.buttons = [big_button(choice_text(label, stocks)) for label, stocks, *_ in indexes]
+        # "&&" shows one "&": a single one makes Qt underline the next letter instead.
+        self.buttons = [big_button(choice_text(label, stocks).replace("&", "&&"))
+                        for label, stocks, *_ in indexes]
         #: The "Use" box of every index, in the same order.
         self.use_boxes = [self._use_box(label) for label, *_ in indexes]
         #: The "Download at startup" box of every index, in the same order.

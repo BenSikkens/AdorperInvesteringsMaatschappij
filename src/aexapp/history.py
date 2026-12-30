@@ -357,7 +357,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--db", type=Path, help="SQLite file (default: per-user data folder)")
     parser.add_argument(
         "--all", action="store_true",
-        help="also the optional indexes and their stocks (about a thousand instruments)")
+        help="also the optional indexes and their stocks (several thousand instruments)")
     parser.add_argument("--instruments", type=Path, help="CSV file (default: bundled list)")
     args = parser.parse_args(argv)
     log_path = configure_logging(args.log_level)

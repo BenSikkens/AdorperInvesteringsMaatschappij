@@ -8,9 +8,9 @@ Hands-on checks for what is built so far. Run everything from the project root a
 .venv/bin/python scripts/examples/demo.py
 ```
 
-It stores the 1056 bundled instruments, fetches two weeks of prices for `^AEX`, `ASML.AS`, `SHELL.AS` and `REN.AS`, stores them, and prints the last 5 days of each.
+It stores the 6373 bundled instruments, fetches two weeks of prices for `^AEX`, `ASML.AS`, `SHELL.AS` and `REN.AS`, stores them, and prints the last 5 days of each.
 
-You should see: `Stored 1056 instruments`, a "days stored" line per symbol (about 10 to 11 days), and a table of prices. It uses a temporary database, so nothing is kept.
+You should see: `Stored 6373 instruments`, a "days stored" line per symbol (about 10 to 11 days), and a table of prices. It uses a temporary database, so nothing is kept.
 
 To keep the database and inspect it yourself, pass a file name:
 
@@ -1001,6 +1001,20 @@ The demo lists every index and shows a London price in pence. In the app:
 2. Tick "Use" for the "CAC 40", open it and download its prices. The stocks are compared with the CAC 40.
 3. Tick "Use" for the "FTSE 100" and download it. Prices are followed by "GBp", and the price axis of a chart says the same.
 4. Tick "Use" for the "Stoxx 600" and start the download. Stop it halfway with the cancel button, then press "Update now": it continues with what is missing.
+
+## 70. US and world indices
+
+```bash
+.venv/bin/python scripts/examples/world_indices_demo.py
+```
+
+The demo lists the new indices, shows a price in yen and the question before a large download. In the app:
+
+1. Choose "Indices" and scroll to "United States" and "Rest of the world". Nothing there is in use.
+2. Tick "Use" for the "Dow Jones", open it and download its prices. `AAPL` is compared with the Dow Jones there, and with the S&P 500 elsewhere.
+3. Tick "Use" for the "Nikkei 225" and download it. Prices are followed by "JPY".
+4. Tick "Use" for the "Russell 2000" and press "Update now" in it. The app says how many instruments it will download and asks to go on. Choose "No": nothing is downloaded.
+5. Choose "Yes", stop after a while with the cancel button and press "Update now" again: what has no prices yet is fetched first.
 
 ## Known behaviours to be aware of
 

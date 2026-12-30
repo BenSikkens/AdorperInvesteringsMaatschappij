@@ -23,6 +23,8 @@ STOCKS = {
     "^IBEX": 35, "FTSEMIB.MI": 40, "PSI20.LS": 16,
     "^ATX": 20, "^ISEQ": 19, "^OMXH25": 25,
     "^FTSE": 100, "^FTMC": 250, "^SSMI": 20, "^OMX": 30, "^OMXC25": 25, "OBX.OL": 24,
+    "^GSPC": 503, "^DJI": 30, "^NDX": 101, "^IXIC": 3348, "^RUT": 1935, "^VIX": 0,
+    "^N225": 225, "^HSI": 85, "^AXJO": 194, "^GSPTSE": 212, "^BVSP": 76, "^NSEI": 50,
 }
 
 
@@ -52,6 +54,15 @@ def test_london_prices_are_in_pence():
     by_symbol = {i.symbol: i for i in load_instruments()}
     assert by_symbol["BP.L"].currency == "GBp" and by_symbol["^FTSE"].currency == "GBP"
     assert by_symbol["NESN.SW"].currency == "CHF"
+
+
+def test_us_and_world_stocks_carry_their_own_currency_and_index():
+    """A stock in several indices is one row, compared with the S&P 500 before the others."""
+    by_symbol = {i.symbol: i for i in load_instruments()}
+    assert by_symbol["AAPL"].member_of == ("^GSPC", "^DJI", "^NDX", "^IXIC")
+    assert by_symbol["AAPL"].currency == "USD" and by_symbol["7203.T"].currency == "JPY"
+    assert by_symbol["0005.HK"].currency == "HKD" and by_symbol["^NSEI"].currency == "INR"
+    assert not any("^VIX" in i.member_of for i in by_symbol.values())
 
 
 def test_the_new_indexes_are_optional_and_grouped_by_region():

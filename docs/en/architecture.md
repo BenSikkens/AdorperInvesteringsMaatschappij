@@ -1,6 +1,6 @@
 # Architecture
 
-A personal desktop app that stores and charts daily data of European stock indexes and their stocks. The reasoning behind each choice is in [AEX-design-decisions.md](../../AEX-design-decisions.md); this page describes what the code looks like now.
+A personal desktop app that stores and charts daily data of stock indexes and their stocks. The reasoning behind each choice is in [AEX-design-decisions.md](../../AEX-design-decisions.md); this page describes what the code looks like now.
 
 ## Layers
 
@@ -28,7 +28,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.instruments` | Loads the instrument list from CSV, including which indexes each stock is part of (see "More than one index") |
 | `aexapp.history` | `load_history` (full history) and `update_history` (only days missing since the last stored day), both with progress and a failure report; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: runs the update and turns every outcome (including a crash) into a `RefreshResult` with a plain-language message; never raises |
-| `aexapp.download` | What is used and downloaded: `ticked_symbols(indexes, skipped, shortlist)`, `not_offered(indexes, unused, shortlist)` and `pick(instruments, symbols)`; no Qt, no database |
+| `aexapp.download` | What is used and downloaded: `ticked_symbols(indexes, skipped, shortlist)`, `not_offered(indexes, unused, shortlist)` and `pick(instruments, symbols)` and `large_download_question(count)`; no Qt, no database |
 | `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux); the environment variable `AEXAPP_DATA_DIR` replaces that folder (see "Comparing interface variants") |
 | `aexapp.panel_layout` | `divide`: how the height of a chart is shared between the price, the volume and the panels, and which panels are shown; no Qt |
 | `aexapp.branding` | The names the user sees: `APP_NAME` (Adorper Investerings Maatschappij), `SHORT_NAME` (AI-mij) and `WINDOW_TITLE`; the package and the data folder keep their old names |
@@ -125,6 +125,10 @@ The list of indices has a "Download at startup" box per index and one for the sh
 - An index overview with instruments that have no stored prices says how many, with a "Download" button for that index.
 
 A stock on the shortlist is downloaded without its index when that index is not ticked, so the comparison with the index in its chart details then ends at the index's last stored day.
+
+## Large downloads
+
+`aexapp.download.large_download_question` words a question when more than `MANY_INSTRUMENTS` (500) are about to be fetched; `MainWindow` asks it before the progress bar, both at startup and for "Update now", and downloads nothing on "No". `refresh` fetches the instruments furthest behind first (those without prices before all others), so a download that was stopped continues with what is missing.
 
 ## Choosing which indices are used
 

@@ -13,6 +13,23 @@ from aexapp.repository import Instrument
 #: Stands for the shortlist among the unticked names (no ticker looks like this).
 SHORTLIST_KEY = "shortlist"
 
+#: A download of more instruments than this is announced and asked about first.
+MANY_INSTRUMENTS = 500
+
+
+def large_download_question(count: int) -> str | None:
+    """Word the question to ask before a large download.
+
+    :param count: How many instruments the download would fetch.
+    :returns: The question, or ``None`` when the download is small enough to just start.
+    """
+    if count <= MANY_INSTRUMENTS:
+        return None
+    return (
+        f"This will download {count:,} instruments, which can take a long time. "
+        "You can stop it at any moment and continue later.\n\nGo on?"
+    )
+
 
 def ticked_symbols(
     indexes: Mapping[str, Sequence[str]], skipped: Collection[str], shortlist: Sequence[str]
