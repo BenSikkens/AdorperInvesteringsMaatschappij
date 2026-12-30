@@ -96,7 +96,7 @@ from aexapp.crossover import GOLDEN, describe_crossover
 from aexapp.divergence import BULLISH, MAX_LOOKBACK, MIN_LOOKBACK, describe_divergence
 from aexapp.explanations import normalise_language, texts
 from aexapp.gaps import UP, describe_gap
-from aexapp.panel_layout import MIN_HEIGHT, divide
+from aexapp.panel_layout import MIN_HEIGHT, divide, least_total
 from aexapp.patterns import BEARISH as PATTERN_BEARISH
 from aexapp.patterns import BULLISH as PATTERN_BULLISH
 from aexapp.patterns import describe_pattern
@@ -1110,6 +1110,10 @@ class ChartWindow(QWidget):
         on = [plot for plot, shown in self._panels() if shown]
         axis_height = self.fontMetrics().height() + 12   # the dates under the lowest chart
         volume_min, panel_mins = self._minimum_heights(on)
+        # The window cannot be made so low that the price chart loses its share. A large
+        # font or a wide one (Windows) makes a panel need more than the usual minimum.
+        margins = self.glw.height() - self._chart_height() if self.isVisible() else 0
+        self.glw.setMinimumHeight(least_total(volume_min, panel_mins, axis_height) + margins)
         total = self._chart_height() if self.isVisible() else 0
         division = divide(total, volume_min, panel_mins, self.panel_scroll.value(), axis_height)
         if total:
