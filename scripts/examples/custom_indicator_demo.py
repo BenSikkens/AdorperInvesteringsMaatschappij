@@ -2,15 +2,17 @@
 
 Run from the project root::
 
-    python scripts/examples/custom_indicator_demo.py
+    python scripts/examples/custom_indicator_demo.py [picture.png]
 
 It works offline and touches none of your files.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 from aexapp.script_interpreter import PriceData, run
@@ -46,9 +48,42 @@ BAD = (
 )
 
 
-def main() -> int:
-    """Read a good script and some bad ones.
+def draw_in_a_chart(picture: str) -> None:
+    """Draw two indicators of one's own in a chart and save a picture of it.
 
+    :param picture: The file to write.
+    """
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+
+    from aexapp.custom_indicators import CustomIndicator
+    from aexapp.repository import PriceRow
+    from aexapp.ui.chart_window import ChartWindow
+    from aexapp.ui.custom_store import CustomStore, SharedCustom
+    from aexapp.ui.theme import apply_theme
+
+    app = QApplication.instance() or QApplication([])
+    apply_theme(app)
+    prices = made_up_prices()
+    rows = [PriceRow("DEMO", date(2026, 1, 1) + timedelta(i), prices.open[i], prices.high[i],
+                     prices.low[i], prices.close[i], prices.close[i], prices.volume[i])
+            for i in range(len(prices.close))]
+    mine = [CustomIndicator("Average", 'line(sma(close, 50), "50 days")'),
+            CustomIndicator("Range", 'panel(sma(high - low, 10), "10 days")\nlevel(2)')]
+    shared = SharedCustom(CustomStore(lambda: mine, lambda found: True))
+    window = ChartWindow("DEMO", "Made-up stock", rows, custom=shared)
+    window.resize(1100, 800)
+    window.show()
+    app.processEvents()
+    window.grab().save(picture)
+    print(f"\nPicture of the chart written to {picture}")
+    window.close()
+
+
+def main(argv: list[str]) -> int:
+    """Read a good script and some bad ones, and calculate the documented examples.
+
+    :param argv: Optional file for a picture of a chart.
     :returns: 0.
     """
     print(GOOD)
@@ -62,8 +97,10 @@ def main() -> int:
         show_values(script)
     print("\nDividing by zero:")
     show_values('panel(close / 0, "Impossible")')
+    if argv:
+        draw_in_a_chart(argv[0])
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

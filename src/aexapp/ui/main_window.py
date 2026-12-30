@@ -37,6 +37,7 @@ from aexapp.staleness import DEFAULT_STALE_AFTER_DAYS, staleness_message
 from aexapp.ui.axis_link import AxisLinker
 from aexapp.ui.chart_window import ChartWindow, IndicatorStore
 from aexapp.ui.compare_window import CompareWindow
+from aexapp.ui.custom_store import CustomStore, SharedCustom
 from aexapp.ui.export_dialog import ExportDialog
 from aexapp.ui.focus_order import focus_frame_style, restore_focus, set_tab_order
 from aexapp.ui.index_screen import IndexScreen
@@ -189,6 +190,7 @@ class MainWindow(QWidget):
         a restart; ``None`` hides the checkbox.
     :param indicator_store: Restores and saves the indicator choice of the chart windows;
         ``None`` keeps the choice per window only.
+    :param custom_store: Keeps the investor's own indicators; ``None`` leaves them out.
     :param export_choice: Lets the user export stored prices to CSV; ``None`` hides the button.
     :param show_welcome: Whether :meth:`start` shows the welcome screen when no prices
         are stored yet, and downloads the history only if the user agrees.
@@ -218,6 +220,7 @@ class MainWindow(QWidget):
         watchlist_choice: WatchlistChoice | None = None,
         rendering_choice: RenderingChoice | None = None,
         indicator_store: IndicatorStore | None = None,
+        custom_store: CustomStore | None = None,
         export_choice: ExportChoice | None = None,
         show_welcome: bool = False,
         stale_after_days: Callable[[], int] = lambda: DEFAULT_STALE_AFTER_DAYS,
@@ -245,6 +248,8 @@ class MainWindow(QWidget):
         # Every chart and the settings screen share one choice.
         self._indicator_store = (None if indicator_store is None
                                  else SharedIndicators(indicator_store, self))
+        #: The investor's own indicators, or ``None``.
+        self.custom = None if custom_store is None else SharedCustom(custom_store, self)
         #: The open indicator settings screen, or ``None``.
         self.indicator_screen: IndicatorScreen | None = None
         self._language_choice = language_choice
@@ -451,7 +456,7 @@ class MainWindow(QWidget):
             language = None
             if self._language_choice is not None:
                 language = self._language_choice.load()
-            screen = IndicatorScreen(self._indicator_store, language, over)
+            screen = IndicatorScreen(self._indicator_store, language, over, custom=self.custom)
             screen.setAttribute(Qt.WA_DeleteOnClose)
             screen.destroyed.connect(self._forget_indicator_screen)
             self.indicator_screen = screen
@@ -959,7 +964,7 @@ class MainWindow(QWidget):
         return ChartWindow(symbol, name, rows, self._indicator_store,
                            currency=self.currency_of(symbol),
                            language_choice=self._language_choice,
-                           open_settings=self._settings_opener())
+                           open_settings=self._settings_opener(), custom=self.custom)
 
     def currency_of(self, symbol: str) -> str:
         """Return what a row of the table is quoted in.

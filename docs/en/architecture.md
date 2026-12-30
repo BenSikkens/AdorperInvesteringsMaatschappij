@@ -30,6 +30,9 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.refresh` | `refresh()`: runs the update and turns every outcome (including a crash) into a `RefreshResult` with a plain-language message; never raises |
 | `aexapp.script_parser` | Reads a script of the indicator language into a tree, refusing everything else (see "The indicator language") |
 | `aexapp.script_interpreter` | Calculates a parsed script on prices; never raises |
+| `aexapp.custom_indicators` | One of your own indicators: name, script, on or off; no Qt |
+| `aexapp.ui.custom_editor` | `CustomEditor`: the window to write, check and try an indicator |
+| `aexapp.ui.custom_store` | `SharedCustom`: your indicators, shared by the charts and screens |
 | `aexapp.download` | What is used and downloaded: `ticked_symbols(indexes, skipped, shortlist)`, `not_offered(indexes, unused, shortlist)` and `pick(instruments, symbols)` and `large_download_question(count)`; no Qt, no database |
 | `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux); the environment variable `AEXAPP_DATA_DIR` replaces that folder (see "Comparing interface variants") |
 | `aexapp.panel_layout` | `divide`: how the height of a chart is shared between the price, the volume and the panels, and which panels are shown; no Qt |
@@ -135,6 +138,8 @@ The language of [indicator-language.md](indicator-language.md) is handled by mod
 `aexapp.script_parser.parse(source)` reads a script with Python's `ast` module, which parses and never runs anything, and copies it node by node into a small tree of its own (`Program`, `Assign`, `Output`, `Number`, `Name`, `Unary`, `Binary`, `Choose`, `Call`). The copy is a list of what is allowed: any other construct of Python raises `ScriptError` with a plain message and the line. Names, the number of values of a function and periods are checked here too, so an editor can report every mistake without prices. Limits on the length, the number of operations and the depth keep a script from keeping the app busy.
 
 `aexapp.script_interpreter.run(script, data)` walks that tree on a `PriceData` (one list per price) and returns an `Outcome`: the series with their labels, the levels, where to draw it, or an error in plain words. It never raises. The interpreter knows only the node types above and the functions of the language, so there is nothing through which a script could reach a file, the network or the system. The averages, RSI, ATR, ADX and OBV are those of `aexapp.indicators`.
+
+`ui.custom_store.SharedCustom` holds the indicators and signals every change, the way `SharedIndicators` does for the built-in ones. `ChartWindow` runs the ticked ones on its bars: `line()` output goes on the price chart, each `panel()` indicator gets a panel from a pool that is made once and hidden when unused, so the panel layout and scrolling work as for the built-in panels. A script that cannot run is named above the chart; the others are drawn. `CustomEditor` checks the script a quarter of a second after the last keystroke and lists the last 30 values on the prices of the chart it was opened from.
 
 ## Large downloads
 

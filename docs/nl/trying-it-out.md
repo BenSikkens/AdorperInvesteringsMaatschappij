@@ -1032,6 +1032,20 @@ De demo leest de voorbeelden van de [specificatie](indicator-language.md) en een
 
 De demo rekent ook elk voorbeeld van de specificatie uit op verzonnen koersen en print de laatste waarde van elke lijn. Een script dat door nul deelt geeft geen waarde, geen fout.
 
+## 73. Een eigen indicator schrijven
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py picture.png
+```
+
+De demo schrijft een plaatje van een grafiek met twee eigen indicatoren. In de app:
+
+1. Open een grafiek en kies "My indicators..." in het paneel "Indicators". Het voorbeeldscript is correct en de tabel toont de waarden.
+2. Verander `close` in `clos`: het regelnummer en de reden verschijnen terwijl je typt, en "Save" is grijs.
+3. Herstel het, geef een naam en kies "Save". Het wordt meteen getekend en heeft een vinkje. Haal het weg en zet het terug.
+4. Kies "New", schrijf `panel(high - low, "Range")` en sla op: het krijgt een paneel onder de grafiek.
+5. Open "Indicator settings...": beide staan onder "My own indicators".
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

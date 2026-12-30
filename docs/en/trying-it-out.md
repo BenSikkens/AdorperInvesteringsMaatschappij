@@ -1032,6 +1032,20 @@ The demo reads the examples of the [specification](indicator-language.md) and a 
 
 The demo also calculates every example of the specification on made-up prices and prints the last value of each line. A script that divides by zero gives no value, not an error.
 
+## 73. Writing your own indicator
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py picture.png
+```
+
+The demo writes a picture of a chart with two indicators of its own. In the app:
+
+1. Open a chart and choose "My indicators..." in the "Indicators" panel. The example script is correct and the table lists its values.
+2. Change `close` into `clos`: the line number and the reason appear while you type, and "Save" is greyed.
+3. Put it right, give it a name and choose "Save". It is drawn at once and has a tick box. Untick it and tick it again.
+4. Choose "New", write `panel(high - low, "Range")` and save: it gets a panel below the chart.
+5. Open "Indicator settings...": both are under "My own indicators".
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

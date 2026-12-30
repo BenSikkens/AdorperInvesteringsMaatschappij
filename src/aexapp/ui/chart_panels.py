@@ -302,6 +302,6 @@ class ChartPanelsMainWindow(MainWindow):
         chart = ChartWindow(symbol, name, rows, store, docked_controls=True,
                             currency=self.currency_of(symbol),
                             language_choice=self._language_choice,
-                            open_settings=self._settings_opener())
+                            open_settings=self._settings_opener(), custom=self.custom)
         return ChartPanelsWindow(chart, self.entry_for(symbol), self._layout_choice,
                                  cascade=len(self.charts) % 6)
