@@ -237,16 +237,18 @@ class WatchlistModel(QAbstractTableModel):
             return entry.name
         if col == _SYMBOL:
             return entry.symbol
+        # Prices in another currency than the euro are followed by it.
+        unit = "" if entry.currency == "EUR" else f" {entry.currency}"
         if col == _CLOSE:
-            return "-" if entry.last_close is None else f"{entry.last_close:,.2f}"
+            return "-" if entry.last_close is None else f"{entry.last_close:,.2f}{unit}"
         if col == _CHANGE:
             return format_change(entry.change_pct)
         if col == _TREND:
             return ""
         if col == _HIGH:
-            return "-" if entry.high_52w is None else f"{entry.high_52w:,.2f}"
+            return "-" if entry.high_52w is None else f"{entry.high_52w:,.2f}{unit}"
         if col == _LOW:
-            return "-" if entry.low_52w is None else f"{entry.low_52w:,.2f}"
+            return "-" if entry.low_52w is None else f"{entry.low_52w:,.2f}{unit}"
         if col == _DRAWDOWN:
             return format_drawdown(entry.drawdown_pct)
         if col in _RELATIVE_COLUMNS:

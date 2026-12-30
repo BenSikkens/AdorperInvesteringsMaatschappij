@@ -267,13 +267,15 @@ class ChartWindow(QWidget):
         :attr:`controls_panel` (one column, nothing folded), for a host that docks them
         beside the chart.
     :param parent: Optional Qt parent.
+    :param currency: What the prices are quoted in; named on the price axis.
     """
 
     def __init__(self, symbol: str, name: str, rows: list[PriceRow],
                  indicator_store: IndicatorStore | None = None,
                  parent: QWidget | None = None, docked_controls: bool = False,
                  language_choice: LanguageChoice | None = None,
-                 open_settings: Callable[[QWidget], None] | None = None) -> None:
+                 open_settings: Callable[[QWidget], None] | None = None,
+                 currency: str = "EUR") -> None:
         """Build the plots and connect the hover."""
         super().__init__(parent)
         self._docked = docked_controls
@@ -551,7 +553,7 @@ class ChartWindow(QWidget):
             return
 
         self.glw = ChartView()
-        self.glw.setAccessibleName(chart_summary(name, self.bars))
+        self.glw.setAccessibleName(chart_summary(name, self.bars, currency))
         self._base_description = (
             "Left and right arrows move the chart in time, plus and minus zoom, "
             "Home and End jump to the oldest and newest day. Shift with left or right arrow "
@@ -625,7 +627,7 @@ class ChartWindow(QWidget):
         for plot in (self.volume_plot, self.rsi_plot, self.macd_plot, self.atr_plot,
                      self.adx_plot, self.stoch_plot, self.obv_plot):
             plot.vb.sigResized.connect(plot.vb.linkedXChanged)
-        self.price_plot.setLabel("left", "Price (EUR)")
+        self.price_plot.setLabel("left", f"Price ({currency})")
         self.volume_plot.setLabel("left", "Volume")
         self.rsi_plot.setYRange(0, 100, padding=0)
         self.rsi_plot.setMouseEnabled(x=True, y=False)

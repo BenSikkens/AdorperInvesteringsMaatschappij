@@ -12,12 +12,13 @@ from aexapp.ui.theme import HEADING_CSS, load_fonts
 WELCOME_TEXT = (
     f'<h2 style="{HEADING_CSS}">Welcome to {SHORT_NAME}</h2>'
     f"<p>{SHORT_NAME}, the app of the {APP_NAME}, stores the daily "
-    "closing prices of the AEX and DAX indexes and their stocks on this computer, and "
+    "closing prices of stock indexes, such as the AEX and DAX, and of their stocks on this "
+    "computer, and "
     "shows them as charts: candlesticks with volume, comparisons with the index and "
     "technical "
     "indicators.</p>"
     "<p>There is no data yet. The app now downloads the full price history of what is "
-    'ticked under "Indices" (everything, unless you changed that) from Yahoo Finance. '
+    'ticked under "Indices" (the AEX and DAX, unless you changed that) from Yahoo Finance. '
     "This needs an internet connection and takes a few minutes.</p>"
     "<p>You can stop the download at any time. What has been downloaded is kept, "
     'and the rest follows the next time you start the app or press "Update now". '

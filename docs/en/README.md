@@ -16,9 +16,10 @@ Background and decisions: [AEX-design-decisions.md](../../AEX-design-decisions.m
 
 ## What exists today
 
-`python -m aexapp` opens the app on a start page with your shortlist and the way to the indices (AEX and DAX); behind it are price tables with sparklines, candlestick and comparison charts with technical indicators, and a Windows installer can be built from it. The data layer behind it can also be used from Python:
+`python -m aexapp` opens the app on a start page with your shortlist and the way to the indices (AEX and DAX, and AMX and AMS Next 20 when you tick them); behind it are price tables with sparklines, candlestick and comparison charts with technical indicators, and a Windows installer can be built from it. The data layer behind it can also be used from Python:
 
-- **Instrument list** (task 8): the AEX and DAX indexes and their stocks, read from a CSV file.
+- **Instrument list** (task 8): the AEX, AMX, AMS Next 20 and DAX indexes and their stocks, read from a CSV file.
+- **More indexes** (task 29): the list of indices is grouped by region. AMX and AMS Next 20 (the former AScX) are unticked until you tick "Use"; their prices are downloaded only then. The AEX has its 30 stocks.
 - **Yahoo data source** (task 7): daily prices from Yahoo Finance, with typed errors.
 - **Price repository** (task 6): SQLite storage of instruments and daily prices.
 - **Initial history load** (task 9): `python -m aexapp.history` downloads the full history of every instrument.
@@ -32,7 +33,7 @@ Background and decisions: [AEX-design-decisions.md](../../AEX-design-decisions.m
 - **Windows build pipeline** (task 23): `python scripts/build.py` builds the one-folder app and tests it with `--self-check`; a GitHub workflow does the same on Windows and keeps the result as a download.
 - **Non-trading days and restated history** (task 12): an update on a weekend or holiday is not an error, and when a split or dividend makes Yahoo restate older prices the update notices and reloads that instrument's whole history, so adjusted closes stay right.
 - **Indicator module** (task 38): `aexapp.indicators` computes SMA, EMA, RSI, Bollinger Bands and MACD from closes, as plain lists aligned with the dates (`None` while there is too little data).
-- **Pre-filled database** (task 26): `python -m aexapp.seed build` makes a starting database (about 39 MB, 67 instruments, full history); if it is packaged with the app, the first start copies it in when no database exists, so charts work at once and the normal refresh adds the newest days. It never replaces an existing database. Not in the GitHub build (Yahoo data is for personal use). See [building.md](building.md).
+- **Pre-filled database** (task 26): `python -m aexapp.seed build` makes a starting database (about 39 MB, the AEX and DAX, 72 instruments, full history); if it is packaged with the app, the first start copies it in when no database exists, so charts work at once and the normal refresh adds the newest days. It never replaces an existing database. Not in the GitHub build (Yahoo data is for personal use). See [building.md](building.md).
 - **Installer** (task 24): `packaging/installer.iss` builds `AI-mij-Setup-<version>.exe` with Inno Setup from the one-folder build (per user, Start menu shortcut, upgrade in place, uninstall keeps your data unless you say Yes). The `build` workflow on GitHub builds and tests it; it has not yet been run on Windows. See [building.md](building.md).
 - **Own name** (task 75): the app is called **AI-mij** (Adorper Investerings Maatschappij) in the window title, the welcome screen, error boxes, the installer and the Start menu. "AEX" still means the index.
 - **Start page** (task 76): the app opens on a page with its name and the ways further. "Start page" or Esc goes back.

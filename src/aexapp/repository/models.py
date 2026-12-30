@@ -20,6 +20,8 @@ class Instrument:
     :param currency: ISO currency code, such as ``EUR``.
     :param member_of: Symbols of the indexes a stock is part of, from the instrument list;
         not stored in the database and ignored when instruments are compared.
+    :param region: For an index, the part of the world it is listed under on screen.
+    :param optional: For an index, whether it is left unused until the user ticks it.
     """
 
     symbol: str
@@ -27,6 +29,8 @@ class Instrument:
     type: str = "stock"
     currency: str = "EUR"
     member_of: tuple[str, ...] = field(default=(), compare=False)
+    region: str = field(default="", compare=False)
+    optional: bool = field(default=False, compare=False)
 
 
 @dataclass(frozen=True)

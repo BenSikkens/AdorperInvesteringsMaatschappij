@@ -8,9 +8,9 @@ Hands-on checks voor wat er tot nu toe is gebouwd. Voer alles uit vanuit de proj
 .venv/bin/python scripts/examples/demo.py
 ```
 
-Hij slaat de 67 meegeleverde instrumenten op, haalt twee weken prijzen op voor `^AEX`, `ASML.AS`, `SHELL.AS` en `REN.AS`, slaat ze op, en print de laatste 5 dagen van elk.
+Hij slaat de 119 meegeleverde instrumenten op, haalt twee weken prijzen op voor `^AEX`, `ASML.AS`, `SHELL.AS` en `REN.AS`, slaat ze op, en print de laatste 5 dagen van elk.
 
-Je zou moeten zien: `Stored 67 instruments`, een "days stored" regel per symbool (ongeveer 10 tot 11 dagen), en een tabel met prijzen. Hij gebruikt een tijdelijke database, dus er wordt niets bewaard.
+Je zou moeten zien: `Stored 119 instruments`, een "days stored" regel per symbool (ongeveer 10 tot 11 dagen), en een tabel met prijzen. Hij gebruikt een tijdelijke database, dus er wordt niets bewaard.
 
 Om de database te bewaren en zelf te inspecteren, geef een bestandsnaam mee:
 
@@ -143,7 +143,7 @@ Download alles wat beschikbaar is voor elk instrument (ongeveer 140.000 rijen, o
 .venv/bin/python -m aexapp.history --db full.db
 ```
 
-Verwacht: een regel per instrument, zoals `[1/67] ^AEX ... 8727 days`, en een laatste `Loaded 67 of 67 instruments, ... daily rows.` Fouten worden aan het eind lijsted en de exit code is 1; één falend instrument stopt de anderen niet. Voer het een tweede keer uit: het rijaantal blijft hetzelfde, omdat rijen worden upserted.
+Verwacht: een regel per instrument, zoals `[1/119] ^AEX ... 8727 days`, en een laatste `Loaded 119 of 119 instruments, ... daily rows.` Fouten worden aan het eind lijsted en de exit code is 1; één falend instrument stopt de anderen niet. Voer het een tweede keer uit: het rijaantal blijft hetzelfde, omdat rijen worden upserted.
 
 Dezelfde load, met een opzettelijk ongeldige ticker om faalsoordeel te tonen, staat in [scripts/examples/history_demo.py](../../scripts/examples/history_demo.py).
 
@@ -869,7 +869,7 @@ python -m aexapp
 
 In de app:
 
-1. De startpagina heeft één knop "Indices". Die toont "AEX (25 stocks)" en "DAX (40 stocks)".
+1. De startpagina heeft één knop "Indices". Die toont "AEX (30 stocks)", "AMX (25 stocks)", "AMS Next 20 (20 stocks)" en "DAX (40 stocks)".
 2. Kies "DAX" en druk dan op Esc: je bent terug in de lijst, met de focus op "DAX". Druk nog eens op Esc voor de startpagina.
 3. Doe hetzelfde met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een.
 
@@ -974,6 +974,20 @@ Het eerste toont hoe goed de lijnkleuren afsteken. In de app:
 4. Beweeg de muis over de grafiek: het gestreepte dradenkruis en het raster zijn te zien. Zet onder "Advanced" steun en weerstand aan: de labels zijn leesbaar.
 5. Selecteer een paar aandelen en kies "Compare selected". De index is een dikke gestreepte lijn en elk aandeel heeft een eigen kleur en streepstijl, ook met "Relative strength" aangevinkt.
 6. Zet software rendering aan en start opnieuw: de grafieken zien er hetzelfde uit, met minder vloeiende lijnen.
+
+## 68. Meer indices
+
+```bash
+.venv/bin/python scripts/examples/more_indices_demo.py
+```
+
+Het eerste loopt het door met verzonnen koersen. In de app:
+
+1. Kies "Indices". De lijst heeft de kopjes "Netherlands" en "Germany". "AMX (25 stocks)" en "AMS Next 20 (20 stocks)" zijn grijs, en "Use" is niet aangevinkt.
+2. Vink "Use" aan voor de AMX met het toetsenbord (Tab ernaartoe, dan de spatiebalk). Open de AMX: hij biedt aan de koersen te downloaden.
+3. Download ze, dubbelklik een aandeel, en vergelijk twee aandelen: de andere lijn is de AMX.
+4. Sluit de app en start hem opnieuw: de AMX is nog aangevinkt.
+5. Open de AEX: die heeft 30 aandelen.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

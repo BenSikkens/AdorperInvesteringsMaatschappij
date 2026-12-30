@@ -39,7 +39,7 @@ def test_the_welcome_screen_shows_both_names(qapp):
     welcome = WelcomeDialog()
     text = welcome.text.text()
     assert branding.APP_NAME in text and branding.SHORT_NAME in text
-    assert "AEX and DAX indexes" in text
+    assert "such as the AEX and DAX" in text
 
 
 def test_error_boxes_carry_the_short_name(qapp, monkeypatch, tmp_path):

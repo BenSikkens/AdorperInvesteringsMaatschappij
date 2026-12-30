@@ -67,7 +67,7 @@ def main(argv: list[str]) -> int:
                 window.grab().save(str(folder / f"{name}.png"))
 
         report("Everything ticked (the default)")
-        screen.boxes[1].setChecked(False)
+        screen.boxes[3].setChecked(False)
         report("DAX unticked")
         screen.shortlist_box.setChecked(False)
         report("DAX and shortlist unticked")
@@ -77,7 +77,7 @@ def main(argv: list[str]) -> int:
 
         window.show_indices()
         picture("indices-ticks")
-        window.show_index(1)
+        window.show_index(3)
         app.processEvents()
         print(f"{'Opening the DAX':34}: {window.missing_label.text()}")
         picture("dax-missing")

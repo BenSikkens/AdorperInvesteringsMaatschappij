@@ -2,26 +2,49 @@
 
 import pytest
 
-from aexapp.instruments import InstrumentFileError, load_instruments, parse_instruments
+from aexapp.instruments import (
+    InstrumentFileError,
+    core_instruments,
+    load_instruments,
+    parse_instruments,
+)
 from aexapp.repository import Instrument, PriceRepository
+from aexapp.watchlist import index_members
 
 HEADER = "symbol,name,type,currency\n"
 
 
-def test_bundled_list_has_two_indexes_and_their_stocks():
-    """Ship the AEX with 25 ``.AS`` stocks and the DAX with 40 ``.DE`` stocks."""
+def test_bundled_list_has_its_indexes_and_their_stocks():
+    """Ship the AEX, AMX, AMS Next 20 and DAX, each with its full set of stocks."""
     items = load_instruments()
     by_symbol = {i.symbol: i for i in items}
-    assert by_symbol["^AEX"].type == by_symbol["^GDAXI"].type == "index"
     stocks = [i for i in items if i.type == "stock"]
-    for index, suffix, count in (("^AEX", ".AS", 25), ("^GDAXI", ".DE", 40)):
-        members = [i for i in stocks if i.member_of == (index,)]
-        assert len(members) == count
-        assert all(i.symbol.endswith(suffix) for i in members)
-    assert len(stocks) == 65
+    for index, count in (("^AEX", 30), ("^AMX", 25), ("ASCX.AS", 20), ("^GDAXI", 40)):
+        assert by_symbol[index].type == "index"
+        assert len([i for i in stocks if i.member_of == (index,)]) == count
+    assert len(stocks) == 115
     assert {"SAP.DE", "SIE.DE"} <= set(by_symbol)
     assert len(by_symbol) == len(items)
     assert all(i.name and i.currency for i in items)
+
+
+def test_the_new_indexes_are_optional_and_grouped_by_region():
+    """AMX and AMS Next 20 are not used until ticked; only AEX and DAX are pre-filled."""
+    items = load_instruments()
+    assert {i.symbol for i in items if i.optional} == {"^AMX", "ASCX.AS"}
+    assert [label for label, _ in index_members(items)] == ["AEX", "AMX", "AMS Next 20", "DAX"]
+    core = core_instruments(items)
+    assert [i.symbol for i in core if i.type == "index"] == ["^AEX", "^GDAXI"]
+    assert len(core) == 72
+
+
+def test_an_index_is_added_with_rows_only():
+    """Region and optional come from the file, and are only for an index."""
+    text = (HEADER.strip() + ",member_of,region,optional\n"
+            "^A,A Index,index,EUR,,Somewhere,yes\nX,X,stock,EUR,^A,,\n")
+    index = parse_instruments(text)[0]
+    assert index.region == "Somewhere" and index.optional
+    assert core_instruments(parse_instruments(text)) == []
 
 
 def test_load_from_custom_file(tmp_path):
@@ -54,6 +77,8 @@ def test_member_of_names_the_indexes_of_a_stock():
         (HEADER + "A.AS,A,stock,EUR\nA.AS,B,stock,EUR\n", "duplicate A.AS"),
         (HEADER.strip() + ",member_of\nA.AS,A,stock,EUR,^NO\n", "names no index"),
         (HEADER.strip() + ",member_of\n^A,A,index,EUR,^A\n", "empty for an index"),
+        (HEADER.strip() + ",region\nX,X,stock,EUR,Here\n", "only for an index"),
+        (HEADER.strip() + ",optional\n^A,A,index,EUR,no\n", "yes or empty"),
     ],
 )
 def test_invalid_files_are_rejected(text, message):

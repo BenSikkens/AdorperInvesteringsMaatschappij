@@ -138,17 +138,20 @@ def keep_in_view(left: float, right: float, first: float, last: float,
     return left, left + width
 
 
-def chart_summary(name: str, bars: Bars) -> str:
+def chart_summary(name: str, bars: Bars, currency: str = "EUR") -> str:
     """Describe a chart in one sentence, for a screen reader.
 
     :param name: Display name of the instrument.
     :param bars: Its prices.
+    :param currency: What they are quoted in; named unless it is the euro.
     :returns: For example ``"ASML chart, last close 712.50 on 2026-12-24, up 1.20% on the
         day, 5,000 days of history"``, or a sentence saying there is no data.
     """
     if not len(bars):
         return f"{name} chart, no data stored"
-    text = f"{name} chart, last close {bars.close[-1]:,.2f} on {bars.dates[-1].isoformat()}"
+    unit = "" if currency == "EUR" else f" {currency}"
+    text = (f"{name} chart, last close {bars.close[-1]:,.2f}{unit} on "
+            f"{bars.dates[-1].isoformat()}")
     if len(bars) > 1 and bars.close[-2]:
         change = (bars.close[-1] / bars.close[-2] - 1) * 100
         if round(change, 2) == 0:

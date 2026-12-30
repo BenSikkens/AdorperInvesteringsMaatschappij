@@ -2,18 +2,21 @@
 
 Hoe we weten dat de instrumentenlijst en de Yahoo-prijzen vertrouwd kunnen worden (taak 2). Voer de checks opnieuw uit whenever de indexsamenstelling verandert, een ticker wordt toegevoegd, of prijzen er fout uitzien.
 
-## 1. Welke aandelen zitten in de AEX
+## 1. Welke aandelen in de AEX, AMX en AMS Next 20 zitten
 
-De meegeleverde lijst is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): de index `^AEX` plus 25 aandelen, en de DAX (zie sectie 4).
+De meegeleverde lijst is [src/aexapp/data/instruments.csv](../../src/aexapp/data/instruments.csv): de AEX, AMX en AMS Next 20 met hun aandelen, en de DAX (zie sectie 4).
 
-| Bewijs | Dekt | Datum |
+| Index (ticker) | Aandelen | Bron en datum |
 |---|---|---|
-| [Euronext AEX index samenstelling (PDF)](https://live.euronext.com/sites/default/files/documentation/index-composition/AEX_Index_Composition.pdf), officieel, publiek | De 20 grootste naar gewicht: ASML, Shell, Unilever, ING, RELX, Prosus, ASM International, Ahold Delhaize, Adyen, ABN AMRO, ArcelorMittal, NN Group, Heineken, DSM-Firmenich, Philips, Wolters Kluwer, UMG, KPN, BESI, ASR Nederland | 30 september 2026 |
-| Wikipedia "AEX index", citerend dezelfde Euronext PDF | Alle 25, met toevoeging van Aegon, AkzoNobel, Exor, IMCD en Randstad | 31 december 2024 |
+| AEX (`^AEX`) | 30 | Samenstelling op [Euronext](https://live.euronext.com/en/product/indices/NL0000000107-XAMS), gedateerd 30 december 2026 |
+| AMX (`^AMX`) | 25 | [Euronext](https://live.euronext.com/en/product/indices/NL0000249274-XAMS), gedateerd 17 december 2026, met de wijziging van 21 december (Wereldhave erin, Randstad naar de AEX) |
+| AMS Next 20 (`ASCX.AS`) | 20 | [Euronext](https://live.euronext.com/en/product/indices/NL0000249142-XAMS), gedateerd 28 december 2026 |
 
-Euronext's publieke PDF is een beperkte weergave: hij listeert alleen de top 20 en zegt dat de volledige samenstelling beschikbaar is voor gelicenseerde clients. De andere vijf (Aegon, AkzoNobel, Exor, IMCD, Randstad) zijn daarom **niet bevestigd door Euronext voor vandaag**. Het zijn de vijf namen die de 25 compleet maken in de december 2024 lijst, en geen van hen spreekt de 2026 PDF tegen, maar een wijziging in de kleinste gewichten zou daar niet zichtbaar zijn. De eerdere versie van onze lijst had argenx in plaats van RELX; de PDF toont dat RELX in de index zit, dus dat is gecorrigeerd.
+De lijsten zijn op 30 december 2026 gelezen uit de kopie die een zoekmachine van de Euronext-pagina's had, omdat de pagina's hun tabellen met een script laden. Ze zijn **niet** met eigen ogen op live.euronext.com gecontroleerd. De herweging van december is gelezen uit een [persbericht van Euronext in een nieuwsbron](https://www.marketscreener.com/news/euronext-n-announces-december-2026-quarterly-review-results-of-the-aex-family-ce7850dadd8dff2d).
 
-Om opnieuw te controleren: download de PDF hierboven, vergelijk de top 20, en kijk op de Euronext index pagina voor de rest als je toegang hebt.
+De AScX bestaat niet meer: in september 2025 werd het de AMS Next 20, met 20 aandelen, en ging de AEX van 25 naar 30. Euronext herziet de indexen elk kwartaal, dus vergelijk de drie pagina's in maart, juni, september en december met de lijst.
+
+Sommige aandelen staan in de lijst op de beurs waar Yahoo's historie volledig en actueel is, niet op Amsterdam: Air France-KLM (`AF.PA`), Fagron (`FAGR.BR`), Vastned (`VASTB.BR`) en WDP (`WDP.BR`). Alle noteren in euro's.
 
 ## 2. Heeft Yahoo elke ticker
 
@@ -32,6 +35,8 @@ Resultaat van de run op 2026-12-24 (5 jaar, 2021-12-25 tot 2026-12-24):
 - De nieuwste handelsdag (2026-12-23) was nog niet in Yahoo voor elk instrument toen de check draaide. Behandel de nieuwste dag als voorlopig (zie het update-gedrag in [architecture.md](architecture.md)).
 
 De hiaat-check behandelt een dag als een handelsdag wanneer minstens de helft van de instrumenten een prijs heeft, zodat een hiaat in de index zelf naar voren komt.
+
+Resultaat van de run op 2026-12-30 met alle 119 instrumenten (5 jaar): **ontbrekende of verkeerde tickers: geen.** Noteringen die jonger zijn dan vijf jaar hebben een kortere historie (bijvoorbeeld CSG vanaf 2026-01-23 en Triodos Bank vanaf 2025-06-18). Het enige gat is `^AMX` op 2025-10-03.
 
 ## 3. Kloppen de prijzen: spot-check tegen Euronext
 
@@ -86,7 +91,7 @@ Verwachte oorzaken van kleine verschillen: Yahoo's index close kan een paar seco
 
 De lijst bevat de index `^GDAXI` plus 40 aandelen met Xetra-tickers (`.DE`). De namen komen uit het Duitse Wikipedia-artikel "DAX" (tabel van november 2026). De laatste wijziging die het toont, Hochtief die Porsche Automobil Holding vervangt op 22 juni 2026, klopt met [een nieuwsbericht](https://berlinherald.com/hochtief-enters-dax-on-june-22-ousting-porsche-automobil-holding/), en STOXX kondigde [geen DAX-wijzigingen in september 2026](https://stoxx.com/stoxx-announces-scheduled-adjustments-to-dax-blue-chip-indices-sep-3-2026/) aan. Hij is **niet** vergeleken met een officiële lijst van STOXX of Deutsche Börse.
 
-Dekkingsrun op 2026-12-30 (5 jaar): alle 67 instrumenten geven koersen, zonder ontbrekende dagen. De nieuwste dag in Yahoo was voor elk instrument 2026-12-28.
+Dekkingsrun op 2026-12-30 (5 jaar), voordat de andere indexen erbij kwamen: alle 67 instrumenten geven koersen, zonder ontbrekende dagen. De nieuwste dag in Yahoo was voor elk instrument 2026-12-28.
 
 Spot-check van de index op 2026-12-30 tegen [finanzen.net](https://www.finanzen.net/index/dax/historisch), een Duitse bron. Alle negen slotkoersen kloppen:
 

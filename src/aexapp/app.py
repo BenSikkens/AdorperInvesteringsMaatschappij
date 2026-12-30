@@ -11,7 +11,7 @@ from pathlib import Path
 
 from aexapp.branding import SHORT_NAME
 from aexapp.datasource import YahooDataSource
-from aexapp.download import pick
+from aexapp.download import pick, split_unused, unused_indexes
 from aexapp.export import export_prices
 from aexapp.instruments import load_instruments
 from aexapp.logsetup import configure_logging, shutdown_logging
@@ -94,12 +94,19 @@ def _build_window(repo: PriceRepository, settings: Settings):
     instruments = load_instruments()
     repo.upsert_instruments(instruments)
     source = YahooDataSource()
+    regions = {i.symbol: i.region for i in instruments if i.type == "index"}
+    optional = {i.symbol for i in instruments if i.optional}
     indexes = [
         IndexOverview(label, lambda symbols=symbols: build_watchlist(
             repo, symbols, benchmarks_for(instruments, symbols[0])), len(symbols) - 1,
-            tuple(symbols))
+            tuple(symbols), regions[symbols[0]])
         for label, symbols in index_members(instruments)
     ]
+
+    def save_unused(unused: set[str]) -> bool:
+        unticked, added = split_unused(optional, unused)
+        saved = settings.set_unused_indexes(unticked)
+        return settings.set_added_indexes(added) and saved
     return ChartPanelsMainWindow(
         load_entries=lambda: build_watchlist(
             repo, settings.watchlist, benchmarks_for(instruments)),
@@ -111,8 +118,9 @@ def _build_window(repo: PriceRepository, settings: Settings):
             save=settings.set_startup_skip,
         ),
         index_choice=IndexChoice(
-            unused=lambda: settings.unused_indexes,
-            save=settings.set_unused_indexes,
+            unused=lambda: unused_indexes(
+                optional, settings.unused_indexes, settings.added_indexes),
+            save=save_unused,
         ),
         fold_choice=FoldChoice(
             folded=lambda: settings.shortlist_folded,

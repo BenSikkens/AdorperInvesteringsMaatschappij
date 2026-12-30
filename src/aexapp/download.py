@@ -56,3 +56,28 @@ def pick(instruments: Sequence[Instrument], symbols: Collection[str]) -> list[In
     """
     wanted = set(symbols)
     return [item for item in instruments if item.symbol in wanted]
+
+
+def unused_indexes(
+    optional: Collection[str], unticked: Collection[str], added: Collection[str]
+) -> set[str]:
+    """List the indexes that are not used.
+
+    An ordinary index is used until it is unticked, an optional one only once it is ticked.
+
+    :param optional: Tickers of the optional indexes.
+    :param unticked: Ordinary indexes the user unticked.
+    :param added: Optional indexes the user ticked.
+    :returns: The tickers that are not used.
+    """
+    return (set(unticked) - set(optional)) | (set(optional) - set(added))
+
+
+def split_unused(optional: Collection[str], unused: Collection[str]) -> tuple[set[str], set[str]]:
+    """Turn the unused indexes back into what is saved, the reverse of :func:`unused_indexes`.
+
+    :param optional: Tickers of the optional indexes.
+    :param unused: Tickers of the indexes that are not used.
+    :returns: The ordinary indexes that were unticked, and the optional ones that were ticked.
+    """
+    return set(unused) - set(optional), set(optional) - set(unused)
