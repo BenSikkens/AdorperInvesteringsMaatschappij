@@ -635,6 +635,33 @@ As the investor, I want one settings screen where I tick the indicators I want t
 - The screen can be used and closed with the keyboard and works offline.
 - Depends on US-1302.
 
+### US-1304 Index selection screen (S, S)
+As the investor, I want a screen that lists the indices, reached from the start page, so that the start page stays calm however many indices there are.
+- The start page has one "Indices" button instead of a button per index; it opens a screen that lists every index of the instrument list with its name and number of stocks.
+- Choosing an index opens its overview, as the index buttons do now.
+- Back (button or Esc) goes from an overview to the selection screen, and from there to the start page.
+- An index added to the instrument list appears on the screen without a change to the code.
+- The screen works with the keyboard only and offline.
+
+### US-1305 Shortlist section on the start page (S, M)
+As the investor, I want to see my shortlist on the start page itself, so that I see how my own stocks are doing as soon as the app opens.
+- The "My shortlist" button is gone; the start page has a section headed "My shortlist" with a row per chosen stock showing name, last close, daily change and trend.
+- Gain and loss are shown by sign and arrow, not by colour alone.
+- A row opens the stock's chart by double-click or Enter, and the chosen rows can be compared and exported as in an overview.
+- "Edit shortlist..." is in the section, and a change shows at once without a restart.
+- With no stocks chosen the section says so in plain words and offers "Choose stocks...".
+- The section shows stored prices offline, changes when an update finishes, and scrolls when the list is longer than the window, at the normal and a 1.5 times larger font.
+
+### US-1306 Choose what is downloaded at startup (S, M)
+As the investor, I want to choose which indices and stocks are downloaded when the app starts, so that the app is quickly ready and I do not wait for prices I never look at.
+- The index selection screen has a "Download at startup" tick box for every index and one for my shortlist; all are ticked until I change them, so nothing changes by itself.
+- At startup only the ticked indices (the index and its stocks) and, if ticked, the shortlist stocks are downloaded; a stock in more than one of them is downloaded once.
+- With nothing ticked the app downloads nothing at startup and shows the stored prices with the date they are from.
+- "Update now" in an overview downloads what that overview shows, also when it is not ticked; on the start page it downloads the ticked choice and the shortlist.
+- Opening an index without stored prices says so in plain words and offers to download them.
+- The first-start download follows the same choice, and the choice is remembered; if saving fails a plain-language message says so.
+- Depends on US-1304 and US-1305.
+
 ---
 
 ## Out of scope
