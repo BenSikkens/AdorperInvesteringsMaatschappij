@@ -697,6 +697,32 @@ As the investor, I want to choose which indices I use, so that the app shows and
 - The choice is remembered; if saving fails a plain-language message says so.
 - Depends on US-1304 and US-1306.
 
+### US-1308 Logo on the start page and as the app icon (S, M)
+As the investor, I want the company logo on the start page and as the app's icon, so that the app is recognisably mine when I open it and when I look for it on the desktop.
+- The start page shows the logo from the design (crest and name, horizontal form) in place of the text title, and the welcome screen shows it too.
+- The logo matches the design, including the lettering and the motto, on a computer that has neither of its fonts installed, and offline.
+- With the logo the start page, at 1300 by 640 pixels and with the 1.5 times larger font, still shows at least five shortlist rows without scrolling.
+- The window, the taskbar, the program file, the installer and its shortcuts use the small mark (shield with graph and water), recognisable at 32 pixels.
+- A screen reader reads the logo as the company name.
+
+### US-1309 House colours and headings in the whole app (S, M)
+As the investor, I want the screens to use the colours and lettering of the logo, so that the app looks like one whole and stays easy to read.
+- Every window and dialog has the chalk-white background (#F4F0E4) with dark green text (#14382F); buttons, table headers, selection and the focus mark use the house colours.
+- Headings use the logo's lettering (Marcellus) and other text stays as readable as now; no font has to be installed or downloaded.
+- All text has a contrast of at least 4.5 to 1 with its background (3 to 1 for large headings); gold is used for lines and decoration, not for small text.
+- Gain, loss and warnings stay recognisable by sign, arrow or words as well as by colour.
+- The colours are defined in one place, so that changing one there changes it everywhere.
+- The app looks the same on Windows, macOS and Linux, also when the computer is set to a dark theme.
+
+### US-1310 Charts in the house colours (S, M)
+As the investor, I want the charts to use the house colours, so that they belong to the app and I can still tell every line apart.
+- Price charts, the panels under them, comparison charts and the small trend lines have the house background and axis colours.
+- Up and down candles, and up and down volume bars, differ in more than colour alone or differ clearly in lightness.
+- Lines that can be shown together (price, averages, bands, indicators, compared stocks) stay distinguishable, also for a red-green colour-blind reader, and every one is named in a legend.
+- Grid lines, the crosshair, markers and support and resistance lines stay visible on the new background.
+- The charts look right with software rendering on.
+- Depends on US-1309.
+
 ---
 
 ## Out of scope
