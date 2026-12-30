@@ -1046,6 +1046,19 @@ De demo schrijft een plaatje van een grafiek met twee eigen indicatoren. In de a
 4. Kies "New", schrijf `panel(high - low, "Range")` en sla op: het krijgt een paneel onder de grafiek.
 5. Open "Indicator settings...": beide staan onder "My own indicators".
 
+## 74. Indicatoren bewaren, exporteren en importeren
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py
+```
+
+De demo slaat een indicator op in een tijdelijk instellingenbestand, exporteert hem en importeert hem weer. In de app:
+
+1. Sluit de app en start hem opnieuw: je indicatoren zijn er nog, aangevinkt zoals je ze achterliet.
+2. Kies in "My indicators..." er een en "Export...". Open het bestand in een teksteditor: het is je script met de naam erboven.
+3. Verwijder de indicator, kies "Import..." en kies het bestand: hij is terug.
+4. Importeer een bestand dat geen indicator is, zoals een plaatje: een melding zegt waarom, en er verandert niets.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

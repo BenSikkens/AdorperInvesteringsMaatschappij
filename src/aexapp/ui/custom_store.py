@@ -19,10 +19,12 @@ class CustomStore:
 
     :param load: Returns the saved indicators.
     :param save: Saves them; returns ``False`` if they could not be stored.
+    :param damaged: Returns how many saved entries cannot be read as an indicator.
     """
 
     load: Callable[[], Sequence[CustomIndicator]]
     save: Callable[[Sequence[CustomIndicator]], bool]
+    damaged: Callable[[], int] = lambda: 0
 
 
 class SharedCustom(QObject):
@@ -53,6 +55,22 @@ class SharedCustom(QObject):
                 log.exception("Could not read the saved indicators")
                 self._current = ()
         return self._current
+
+    def warning(self) -> str:
+        """Say that saved entries are left out.
+
+        :returns: The sentence, or an empty text when nothing is damaged.
+        """
+        try:
+            count = self._store.damaged()
+        except Exception:  # noqa: BLE001 - a warning must never stop a chart
+            log.exception("Could not check the saved indicators")
+            return ""
+        if not count:
+            return ""
+        what = "entry" if count == 1 else "entries"
+        kept = "is left out; it stays" if count == 1 else "are left out; they stay"
+        return f"{count} damaged {what} in your saved indicators {kept} in settings.json."
 
     def save(self, indicators: Sequence[CustomIndicator]) -> bool:
         """Keep new indicators, save them and pass them on.

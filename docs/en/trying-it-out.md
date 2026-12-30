@@ -1046,6 +1046,19 @@ The demo writes a picture of a chart with two indicators of its own. In the app:
 4. Choose "New", write `panel(high - low, "Range")` and save: it gets a panel below the chart.
 5. Open "Indicator settings...": both are under "My own indicators".
 
+## 74. Keeping, exporting and importing indicators
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py
+```
+
+The demo saves an indicator in a temporary settings file, exports it and imports it again. In the app:
+
+1. Close the app and start it again: your indicators are still there, ticked as you left them.
+2. In "My indicators...", choose one and "Export...". Open the file in a text editor: it is your script with its name above it.
+3. Delete the indicator, choose "Import..." and pick the file: it is back.
+4. Import a file that is not an indicator, such as a picture: a message says why, and nothing changes.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import date
+from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QDialog,
+    QFileDialog,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -25,7 +27,15 @@ from PySide6.QtWidgets import (
 )
 
 from aexapp import colours
-from aexapp.custom_indicators import MAX_INDICATORS, MAX_NAME, CustomIndicator, name_problem
+from aexapp.custom_indicators import (
+    MAX_INDICATORS,
+    MAX_NAME,
+    CustomIndicator,
+    IndicatorFileError,
+    export_indicator,
+    import_indicator,
+    name_problem,
+)
 from aexapp.script_interpreter import PriceData, run
 from aexapp.ui.custom_store import SharedCustom
 
@@ -36,6 +46,7 @@ CHECK_DELAY = 250
 NEW_NAME = "My indicator"
 NEW_SCRIPT = 'line(sma(close, 20), "20 day average")\n'
 NO_CHART = "Open this window from a chart to see the values on its prices."
+FILE_FILTER = "Indicator (*.txt);;All files (*)"
 NOT_SAVED = "Your indicators could not be saved, so they are forgotten when you close the app."
 
 
@@ -74,6 +85,14 @@ class CustomEditor(QDialog):
         self.left = QVBoxLayout()
         self.left.addWidget(self.list, 1)
         self.left.addLayout(left_buttons)
+        self.import_button = QPushButton("Import...")
+        self.export_button = QPushButton("Export...")
+        self.import_button.clicked.connect(lambda: self.choose_import())
+        self.export_button.clicked.connect(lambda: self.choose_export())
+        file_buttons = QHBoxLayout()
+        file_buttons.addWidget(self.import_button)
+        file_buttons.addWidget(self.export_button)
+        self.left.addLayout(file_buttons)
 
         self.name_box = QLineEdit()
         self.name_box.setMaxLength(MAX_NAME)
@@ -96,6 +115,12 @@ class CustomEditor(QDialog):
         self.table.verticalHeader().hide()
         self.preview_label = QLabel()
         self.preview_label.setWordWrap(True)
+        warning = QLabel(shared.warning())
+        warning.setStyleSheet(f"color:{colours.LOSS};")
+        warning.setWordWrap(True)
+        warning.setVisible(bool(warning.text()))
+        #: Says that damaged entries of the saved indicators are left out.
+        self.warning_label = warning
         self.save_button = QPushButton("Save")
         self.save_button.clicked.connect(lambda: self.save())
         self.close_button = QPushButton("Close")
@@ -107,6 +132,7 @@ class CustomEditor(QDialog):
         self.bottom.addWidget(self.close_button)
 
         right = QVBoxLayout()
+        right.addWidget(self.warning_label)
         right.addWidget(name_label)
         right.addWidget(self.name_box)
         right.addWidget(script_label)
@@ -137,7 +163,8 @@ class CustomEditor(QDialog):
         """Show the names of the saved indicators."""
         self.list.blockSignals(True)
         self.list.clear()
-        self.list.addItems([i.name for i in self._shared.load()])
+        self.list.addItems([i.name + (" (has a mistake)" if i.problem else "")
+                            for i in self._shared.load()])
         self.list.blockSignals(False)
 
     def _show(self, name: str, script: str, position: int | None) -> None:
@@ -225,6 +252,7 @@ class CustomEditor(QDialog):
         self.problem_label.setText(problem or "The script is correct.")
         self.problem_label.setStyleSheet(f"color:{colours.LOSS if problem else colours.GAIN};")
         self.save_button.setEnabled(problem is None)
+        self.export_button.setEnabled(problem is None)
         self._show_preview(None if problem else script)
         return problem
 
@@ -301,6 +329,57 @@ class CustomEditor(QDialog):
         if not saved:
             self.problem_label.setText(NOT_SAVED)
             self.problem_label.setStyleSheet(f"color:{colours.LOSS};")
+
+    # -- files -----------------------------------------------------------------------
+
+    def choose_export(self) -> None:
+        """Ask for a file and write the indicator in the boxes to it."""
+        name = self.name_box.text().strip()
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Export indicator", "indicator.txt", FILE_FILTER)
+        if path:
+            self.export_to(Path(path), CustomIndicator(name, self.script_box.toPlainText()))
+
+    def export_to(self, path: Path, indicator: CustomIndicator) -> None:
+        """Write an indicator to a file and say how it went.
+
+        :param path: The file.
+        :param indicator: What to write.
+        """
+        try:
+            export_indicator(indicator, path)
+        except IndicatorFileError as exc:
+            QMessageBox.warning(self, "Export indicator", str(exc))
+            return
+        self.problem_label.setStyleSheet(f"color:{colours.GAIN};")
+        self.problem_label.setText(f"Exported to {path}.")
+
+    def choose_import(self) -> None:
+        """Ask for a file and add the indicator in it."""
+        path, _ = QFileDialog.getOpenFileName(self, "Import indicator", "", FILE_FILTER)
+        if path:
+            self.import_from(Path(path))
+
+    def import_from(self, path: Path) -> bool:
+        """Add the indicator of a file.
+
+        :param path: The file.
+        :returns: Whether it was added; a warning says why not.
+        """
+        if not self.may_discard():
+            return False
+        indicators = list(self._shared.load())
+        try:
+            if len(indicators) >= MAX_INDICATORS:
+                raise IndicatorFileError(
+                    f"There is room for {MAX_INDICATORS} indicators; delete one first.")
+            indicators.append(import_indicator(path, [i.name for i in indicators]))
+        except IndicatorFileError as exc:
+            QMessageBox.warning(self, "Import indicator", str(exc))
+            return False
+        self._loaded = (self.name_box.text(), self.script_box.toPlainText())
+        self.keep(indicators, len(indicators) - 1)
+        return True
 
     def delete(self) -> None:
         """Remove the indicator being edited, after asking."""

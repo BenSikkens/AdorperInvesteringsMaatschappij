@@ -141,6 +141,8 @@ The language of [indicator-language.md](indicator-language.md) is handled by mod
 
 `ui.custom_store.SharedCustom` holds the indicators and signals every change, the way `SharedIndicators` does for the built-in ones. `ChartWindow` runs the ticked ones on its bars: `line()` output goes on the price chart, each `panel()` indicator gets a panel from a pool that is made once and hidden when unused, so the panel layout and scrolling work as for the built-in panels. A script that cannot run is named above the chart; the others are drawn. `CustomEditor` checks the script a quarter of a second after the last keystroke and lists the last 30 values on the prices of the chart it was opened from.
 
+They are kept in `settings.json` under `custom_indicators`, a list of `name`, `script` and `on`. An entry that is not one (and a second one with the same name) is left out with a warning, in the log, above the chart and in the editor, and stays in the file when the others are saved. A script with a mistake is not damage: it is listed with the mistake and not drawn. An exported indicator is a text file with the lines `# AI-mij indicator` and `# name: ...` above the script; importing checks the script first and adds a number when the name is taken.
+
 ## Large downloads
 
 `aexapp.download.large_download_question` words a question when more than `MANY_INSTRUMENTS` (500) are about to be fetched; `MainWindow` asks it before the progress bar, both at startup and for "Update now", and downloads nothing on "No". `refresh` fetches the instruments furthest behind first (those without prices before all others), so a download that was stopped continues with what is missing.

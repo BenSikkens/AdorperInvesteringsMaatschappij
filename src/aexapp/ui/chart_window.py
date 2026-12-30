@@ -1127,7 +1127,7 @@ class ChartWindow(QWidget):
             plot.removeItem(item)
         self._custom_items = []
         self.custom_results = {}
-        problems = []
+        problems = [warning] if (warning := self._custom.warning()) else []
         used = price_lines = 0
         data = PriceData.from_arrays(self.bars)
         for indicator in indicators:

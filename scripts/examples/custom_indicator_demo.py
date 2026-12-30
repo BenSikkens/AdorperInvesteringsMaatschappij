@@ -12,11 +12,14 @@ from __future__ import annotations
 import os
 import re
 import sys
+import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 
+from aexapp.custom_indicators import CustomIndicator, export_indicator, import_indicator
 from aexapp.script_interpreter import PriceData, run
 from aexapp.script_parser import check
+from aexapp.settings import Settings
 
 SPECIFICATION = Path(__file__).resolve().parents[2] / "docs" / "en" / "indicator-language.md"
 
@@ -48,6 +51,21 @@ BAD = (
 )
 
 
+def keep_export_and_import() -> None:
+    """Save an indicator in a temporary settings file, export it and import it."""
+    with tempfile.TemporaryDirectory() as folder:
+        settings = Path(folder) / "settings.json"
+        mine = CustomIndicator("Spread", "panel(high - low)\n")
+        Settings(settings).set_custom_indicators([mine])
+        names = [i.name for i in Settings(settings).custom_indicators]
+        print("\nRead back from the settings:", names)
+        exported = Path(folder) / "spread.txt"
+        export_indicator(mine, exported)
+        print("The exported file:")
+        print(exported.read_text("utf-8"), end="")
+        print("Imported next to the first one as:", import_indicator(exported, ["Spread"]).name)
+
+
 def draw_in_a_chart(picture: str) -> None:
     """Draw two indicators of one's own in a chart and save a picture of it.
 
@@ -56,7 +74,6 @@ def draw_in_a_chart(picture: str) -> None:
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
 
-    from aexapp.custom_indicators import CustomIndicator
     from aexapp.repository import PriceRow
     from aexapp.ui.chart_window import ChartWindow
     from aexapp.ui.custom_store import CustomStore, SharedCustom
@@ -97,6 +114,7 @@ def main(argv: list[str]) -> int:
         show_values(script)
     print("\nDividing by zero:")
     show_values('panel(close / 0, "Impossible")')
+    keep_export_and_import()
     if argv:
         draw_in_a_chart(argv[0])
     return 0
