@@ -28,6 +28,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.instruments` | Loads the instrument list from CSV, including which indexes each stock is part of (see "More than one index") |
 | `aexapp.history` | `load_history` (full history) and `update_history` (only days missing since the last stored day), both with progress and a failure report; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: runs the update and turns every outcome (including a crash) into a `RefreshResult` with a plain-language message; never raises |
+| `aexapp.download` | What is downloaded: `ticked_symbols(indexes, skipped, shortlist)` and `pick(instruments, symbols)`; no Qt, no database |
 | `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux); the environment variable `AEXAPP_DATA_DIR` replaces that folder (see "Comparing interface variants") |
 | `aexapp.panel_layout` | `divide`: how the height of a chart is shared between the price, the volume and the panels, and which panels are shown; no Qt |
 | `aexapp.branding` | The names the user sees: `APP_NAME` (Adorper Investerings Maatschappij), `SHORT_NAME` (AI-mij) and `WINDOW_TITLE`; the package and the data folder keep their old names |
@@ -110,6 +111,16 @@ Both the data source and the repository speak in the plain data classes `Instrum
 ## Updating on app start
 
 `update_history` asks each instrument's source for `[last stored day, today]`, not for the day after. The last stored day can have been saved before the market closed, so it is fetched again and replaced. Empty answers for an instrument that already has data mean "nothing new" and are not failures, so weekends and holidays need no special handling. The request actually starts `OVERLAP_DAYS` (7) days before the last stored day: Yahoo restates the adjusted close of every older day after a dividend, and a split changes older closes too. `_is_restated` compares the re-fetched days before the last stored day with the stored ones (relative tolerance `1e-6` on close and adjusted close); on a difference the instrument's whole history is fetched and stored again (`InstrumentResult.restated`, logged at INFO). The last stored day is excluded from the comparison because it may be an unfinished day. A restatement older than the overlap window is only noticed through a later difference inside it; an instrument that changes its history without touching the last week is not detected. Run `python -m aexapp.history` for a manual full reload. The UI wraps the call in `UpdateProgressDialog`, which runs it on a worker thread so the window stays responsive.
+
+## Choosing what is downloaded
+
+The list of indices has a "Download at startup" box per index and one for the shortlist. The settings file keeps what is *not* ticked, under `startup_skip` (index tickers and `"shortlist"`), so that everything, also an index added later, is downloaded until the user says otherwise. `aexapp.download.ticked_symbols` turns that into tickers, each once: the ticked indices with their stocks, and the shortlist stocks while the shortlist is ticked. `MainWindow` gets a `DownloadChoice(task, skipped, save)`; `app` makes `task(symbols)` a `refresh` of `pick(instruments, symbols)`.
+
+- At startup, and on a first start after the welcome screen, only the ticked tickers are downloaded. With none ticked nothing is, and the stored prices are shown with their date.
+- "Update now" in an index overview downloads what it shows, ticked or not. Elsewhere it downloads the ticked tickers and the shortlist.
+- An index overview with instruments that have no stored prices says how many, with a "Download" button for that index.
+
+A stock on the shortlist is downloaded without its index when that index is not ticked, so the comparison with the index in its chart details then ends at the index's last stored day.
 
 ## Offline and failure behaviour
 
@@ -217,7 +228,7 @@ Qt fixes its graphics backend when the `QApplication` is created, so `aexapp.app
 
 ## First start and cancelling
 
-A start with no stored prices (`MainWindow.has_no_data()`: the watchlist has rows and none has a date) is a first start, for example when the app runs from a checkout or the installer carried no seed. With `show_welcome` on (set by `aexapp.app`), `MainWindow.start()` shows `WelcomeDialog` first: what the app does, that the full history comes from Yahoo Finance, that it needs the network and a few minutes, and that it can be stopped. "Download history" calls `run_update(initial=True)`; "Not now" downloads nothing and leaves the "Update now" button, which calls `run_update()` and is also the retry after a stop or a failure. `UpdateProgressDialog` shows "Downloading <symbol> (k of n)" per instrument and has a Cancel button.
+A start with no stored prices (`MainWindow.has_no_data()`: none of the indices has a stored price) is a first start, for example when the app runs from a checkout or the installer carried no seed. With `show_welcome` on (set by `aexapp.app`), `MainWindow.start()` shows `WelcomeDialog` first: what the app does, that the full history comes from Yahoo Finance, that it needs the network and a few minutes, and that it can be stopped. "Download history" calls `run_update(initial=True)`; "Not now" downloads nothing and leaves the "Update now" button, which calls `run_update()` and is also the retry after a stop or a failure. `UpdateProgressDialog` shows "Downloading <symbol> (k of n)" per instrument and has a Cancel button.
 
 Cancelling is cooperative. An `UpdateTask` is called as `task(progress, cancel)`, where `cancel()` is true once Cancel was pressed (a `threading.Event` in `UpdateWorker`). `refresh(..., cancel=...)` passes it to `update_history` / `load_history`, which ask it before each instrument, so the instrument in progress finishes and its prices are stored. The `LoadReport` then has `cancelled=True`, `refresh` returns `Status.CANCELLED` with a message that says how far it got and how to continue, and the run is not recorded as a successful update. No state is kept for the retry: an instrument without prices always gets its full history, so the next update (the button, or the next start) continues where the stop left off. Nothing in the dialog or window knows about the database or the provider.
 

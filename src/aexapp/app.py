@@ -11,6 +11,7 @@ from pathlib import Path
 
 from aexapp.branding import SHORT_NAME
 from aexapp.datasource import YahooDataSource
+from aexapp.download import pick
 from aexapp.export import export_prices
 from aexapp.instruments import load_instruments
 from aexapp.logsetup import configure_logging, shutdown_logging
@@ -76,6 +77,7 @@ def _build_window(repo: PriceRepository, settings: Settings):
     from aexapp.ui.chart_window import IndicatorStore
     from aexapp.ui.indicator_guide import LanguageChoice
     from aexapp.ui.main_window import (
+        DownloadChoice,
         ExportChoice,
         IndexOverview,
         RenderingChoice,
@@ -88,14 +90,19 @@ def _build_window(repo: PriceRepository, settings: Settings):
     source = YahooDataSource()
     indexes = [
         IndexOverview(label, lambda symbols=symbols: build_watchlist(
-            repo, symbols, benchmarks_for(instruments, symbols[0])), len(symbols) - 1)
+            repo, symbols, benchmarks_for(instruments, symbols[0])), len(symbols) - 1,
+            tuple(symbols))
         for label, symbols in index_members(instruments)
     ]
     return ChartPanelsMainWindow(
         load_entries=lambda: build_watchlist(
             repo, settings.watchlist, benchmarks_for(instruments)),
-        update_task=lambda progress, cancel: refresh(
-            source, repo, instruments, progress=progress, cancel=cancel
+        download_choice=DownloadChoice(
+            task=lambda symbols: lambda progress, cancel: refresh(
+                source, repo, pick(instruments, symbols), progress=progress, cancel=cancel
+            ),
+            skipped=lambda: settings.startup_skip,
+            save=settings.set_startup_skip,
         ),
         export_choice=ExportChoice(
             export=lambda path, symbols: export_prices(repo, path, symbols)

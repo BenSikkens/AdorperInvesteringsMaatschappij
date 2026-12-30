@@ -887,6 +887,20 @@ In the app:
 3. Disconnect the network and start again: the rows show the stored prices.
 4. Make the window low: the list gets a scroll bar, and the buttons stay in view.
 
+## 62. Choose what is downloaded at startup
+
+```bash
+python scripts/examples/startup_download_demo.py
+python -m aexapp
+```
+
+The first shows how many instruments each choice of the boxes downloads. In the app:
+
+1. Open "Indices". Every index and "My shortlist" have "Download at startup" ticked. Untick "DAX", close the app and start it again: the progress window does not fetch the DAX, and the box is still unticked.
+2. Untick everything and start again: no progress window, and the stored prices show with "Data as of <date>".
+3. Open an index whose prices you never downloaded (easiest with an empty data folder, see check 7, and a box unticked before the first download): it says that no prices are stored, and "Download" fetches that index.
+4. In an index overview, "Update now" fetches that index also when it is unticked.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

@@ -887,6 +887,20 @@ In de app:
 3. Verbreek het netwerk en start opnieuw: de rijen tonen de opgeslagen koersen.
 4. Maak het venster laag: de lijst krijgt een schuifbalk, en de knoppen blijven in beeld.
 
+## 62. Kiezen wat bij het starten wordt opgehaald
+
+```bash
+python scripts/examples/startup_download_demo.py
+python -m aexapp
+```
+
+Het eerste toont hoeveel instrumenten elke keuze van de vakjes ophaalt. In de app:
+
+1. Open "Indices". Bij elke index en bij "My shortlist" is "Download at startup" aangevinkt. Vink "DAX" uit, sluit de app en start hem opnieuw: het voortgangsvenster haalt de DAX niet op, en het vakje is nog uitgevinkt.
+2. Vink alles uit en start opnieuw: geen voortgangsvenster, en de opgeslagen koersen verschijnen met "Data as of <date>".
+3. Open een index waarvan je de koersen nooit hebt opgehaald (het makkelijkst met een lege datamap, zie check 7, en een vakje dat voor de eerste download is uitgevinkt): hij zegt dat er geen koersen zijn opgeslagen, en "Download" haalt die index op.
+4. In een indexoverzicht haalt "Update now" die index op, ook als hij is uitgevinkt.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.
