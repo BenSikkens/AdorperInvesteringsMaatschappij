@@ -14,11 +14,11 @@ def test_bundled_list_has_two_indexes_and_their_stocks():
     by_symbol = {i.symbol: i for i in items}
     assert by_symbol["^AEX"].type == by_symbol["^GDAXI"].type == "index"
     stocks = [i for i in items if i.type == "stock"]
-    for index, suffix, count in (("^AEX", ".AS", 25), ("^GDAXI", ".DE", 40)):
+    for index, suffix, count in (("^AEX", ".AS", 30), ("^GDAXI", ".DE", 40)):
         members = [i for i in stocks if i.member_of == (index,)]
         assert len(members) == count
-        assert all(i.symbol.endswith(suffix) for i in members)
-    assert len(stocks) == 65
+        assert all(i.symbol.endswith((suffix, ".BR")) for i in members)
+    assert len(stocks) == 70
     assert {"SAP.DE", "SIE.DE"} <= set(by_symbol)
     assert len(by_symbol) == len(items)
     assert all(i.name and i.currency for i in items)

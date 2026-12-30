@@ -35,7 +35,7 @@ def test_main_builds_window_from_stored_data(tmp_path, monkeypatch):
     monkeypatch.setattr(app_module, "shutdown_logging", lambda: None)
 
     assert app_module.main() == 0
-    assert shown == [0, 26]  # no shortlist yet; the AEX lists all, even without prices
+    assert shown == [0, 31]  # no shortlist yet; the AEX lists all, even without prices
 
 
 def test_self_check_passes_without_network(tmp_path, monkeypatch):

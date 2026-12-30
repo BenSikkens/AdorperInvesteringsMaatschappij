@@ -1,5 +1,6 @@
 symbol,name,type,currency,member_of
 ^AEX,AEX Index,index,EUR,
+AALB.AS,Aalberts,stock,EUR,^AEX
 ABN.AS,ABN AMRO Bank,stock,EUR,^AEX
 AD.AS,Ahold Delhaize,stock,EUR,^AEX
 ADYEN.AS,Adyen,stock,EUR,^AEX
@@ -9,21 +10,25 @@ ASM.AS,ASM International,stock,EUR,^AEX
 ASML.AS,ASML Holding,stock,EUR,^AEX
 ASRNL.AS,ASR Nederland,stock,EUR,^AEX
 BESI.AS,BE Semiconductor Industries,stock,EUR,^AEX
+CVC.AS,CVC Capital Partners,stock,EUR,^AEX
 DSFIR.AS,DSM-Firmenich,stock,EUR,^AEX
 EXO.AS,Exor,stock,EUR,^AEX
 HEIA.AS,Heineken,stock,EUR,^AEX
 IMCD.AS,IMCD,stock,EUR,^AEX
 INGA.AS,ING Groep,stock,EUR,^AEX
 KPN.AS,KPN,stock,EUR,^AEX
+MICC.AS,The Magnum Ice Cream Company,stock,EUR,^AEX
 MT.AS,ArcelorMittal,stock,EUR,^AEX
 NN.AS,NN Group,stock,EUR,^AEX
 PHIA.AS,Philips,stock,EUR,^AEX
 PRX.AS,Prosus,stock,EUR,^AEX
 RAND.AS,Randstad,stock,EUR,^AEX
 REN.AS,RELX,stock,EUR,^AEX
+SBMO.AS,SBM Offshore,stock,EUR,^AEX
 SHELL.AS,Shell,stock,EUR,^AEX
 UMG.AS,Universal Music Group,stock,EUR,^AEX
 UNA.AS,Unilever,stock,EUR,^AEX
+WDP.BR,WDP,stock,EUR,^AEX
 WKL.AS,Wolters Kluwer,stock,EUR,^AEX
 ^GDAXI,DAX Index,index,EUR,
 ADS.DE,Adidas,stock,EUR,^GDAXI

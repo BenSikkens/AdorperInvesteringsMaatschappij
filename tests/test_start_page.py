@@ -109,7 +109,7 @@ def test_index_members_come_from_the_instrument_list():
     instruments = load_instruments()
     (aex, aex_symbols), (dax, dax_symbols) = index_members(instruments)
     assert (aex, dax) == ("AEX", "DAX")
-    assert aex_symbols[0] == "^AEX" and len(aex_symbols) == 26
+    assert aex_symbols[0] == "^AEX" and len(aex_symbols) == 31
     assert dax_symbols[0] == "^GDAXI" and len(dax_symbols) == 41
     assert sorted(aex_symbols + dax_symbols) == sorted(i.symbol for i in instruments)
 
@@ -293,9 +293,9 @@ def test_the_app_wires_the_start_page(qapp, tmp_path):
         assert window.view is None
         assert window.view is None and window.heading.text() == "My shortlist"
         assert [b.text() for b in window.index_screen.buttons] == [
-            "AEX (25 stocks)", "DAX (40 stocks)"]
+            "AEX (30 stocks)", "DAX (40 stocks)"]
         window.show_index(0)
-        assert window.proxy.rowCount() == 26
+        assert window.proxy.rowCount() == 31
         window.show_index(1)
         assert window.proxy.rowCount() == 41
     finally:
