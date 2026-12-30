@@ -113,6 +113,7 @@ def test_what_is_not_in_the_language_is_refused_with_its_line(script, line, said
     ("panel(" + "-" * 100 + "close)", "too complicated"),
     ("panel(" * 500 + ")" * 500, ""),
     ("panel(close)\x00", "cannot be read"),
+    ("".join(f"a{i} = sma(close, 1000)\n" for i in range(6)) + "panel(close)", "add up to more"),
 ])
 def test_limits_and_odd_text_never_crash(script, said):
     """Anything typed gives a message, not an exception of another kind."""

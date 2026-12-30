@@ -24,6 +24,8 @@ MAX_OUTPUTS = 4
 MAX_LEVELS = 4
 MAX_LABEL = 40
 MAX_PERIOD = 1000
+#: The periods of all functions together.
+MAX_DAYS = 5000
 
 #: The names of the prices a script can use.
 PRICE_NAMES = ("open", "high", "low", "close", "volume")
@@ -251,6 +253,7 @@ class _Reader:
         self.names: set[str] = set()
         self.constants: dict[str, float] = {}
         self.operations = 0
+        self.days = 0
         self.line = 1
 
     def fail(self, message: str) -> ScriptError:
@@ -473,4 +476,7 @@ class _Reader:
         if number is None or number != int(number) or not 1 <= number <= MAX_PERIOD:
             raise self.fail(
                 f"The period of {function}() is a whole number from 1 to {MAX_PERIOD}.")
+        self.days += int(number)
+        if self.days > MAX_DAYS:
+            raise self.fail(f"The periods in this script add up to more than {MAX_DAYS} days.")
         return Number(number)

@@ -23,7 +23,7 @@ panel(fast - slow, "Fast minus slow")
 - A script is a list of statements, one per line. A long expression may continue on the next lines inside brackets.
 - `#` starts a comment that runs to the end of the line. Empty lines are allowed.
 - Lines are not indented.
-- A script is at most 4000 characters and 100 lines, with at most 300 operations.
+- A script is at most 4000 characters and 100 lines, with at most 300 operations. All its periods together are at most 5000 days.
 
 ## Statements
 

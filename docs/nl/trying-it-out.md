@@ -1024,6 +1024,14 @@ De demo noemt de nieuwe indices, toont een koers in yen en de vraag vóór een g
 
 De demo leest de voorbeelden van de [specificatie](indicator-language.md) en een paar scripts met een fout of iets wat niet mag. Bij elk daarvan hoor je het regelnummer en een gewone reden te zien.
 
+## 72. De indicatortaal: waarden
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py
+```
+
+De demo rekent ook elk voorbeeld van de specificatie uit op verzonnen koersen en print de laatste waarde van elke lijn. Een script dat door nul deelt geeft geen waarde, geen fout.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

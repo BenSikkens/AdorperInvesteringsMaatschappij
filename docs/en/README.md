@@ -21,6 +21,7 @@ Background and decisions: [AEX-design-decisions.md](../../AEX-design-decisions.m
 - **Instrument list** (task 8): 35 indexes and their stocks, read from a CSV file.
 - **Indicator language** (task 64): a [specification](indicator-language.md) of a small, safe language for your own indicators.
 - **Indicator language parser** (task 65): `aexapp.script_parser` reads a script and refuses, with the line number, whatever is not in the language.
+- **Indicator interpreter** (task 66): `aexapp.script_interpreter` calculates a script on the stored prices and never crashes on it.
 - **US and world indices** (task 83): S&P 500, Dow, Nasdaq 100 and Composite, Russell 2000, VIX, Nikkei, Hang Seng, ASX 200, TSX, Bovespa and Nifty 50, unticked until chosen. Before downloading more than 500 instruments the app asks.
 - **European indices** (task 82): besides the AEX, AMX, AMS Next 20 and DAX, 19 more from MDAX and CAC 40 to Stoxx 600 and FTSE 250, unticked until chosen. Shares in pounds, pence, francs, kronor or złoty show their currency.
 - **More indexes** (task 29): the list of indices is grouped by region. AMX and AMS Next 20 (the former AScX) are unticked until you tick "Use"; their prices are downloaded only then. The AEX has its 30 stocks.

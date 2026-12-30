@@ -1024,6 +1024,14 @@ The demo lists the new indices, shows a price in yen and the question before a l
 
 The demo reads the examples of the [specification](indicator-language.md) and a few scripts with a mistake or something that is not allowed. You should see the line number and a plain reason for each of those.
 
+## 72. The indicator language: values
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py
+```
+
+The demo also calculates every example of the specification on made-up prices and prints the last value of each line. A script that divides by zero gives no value, not an error.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

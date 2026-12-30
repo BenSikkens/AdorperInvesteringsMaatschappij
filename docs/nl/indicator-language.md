@@ -23,7 +23,7 @@ panel(fast - slow, "Fast minus slow")
 - Een script is een lijst opdrachten, één per regel. Een lange uitdrukking mag binnen haakjes op de volgende regels doorlopen.
 - `#` begint commentaar tot het einde van de regel. Lege regels mogen.
 - Regels worden niet ingesprongen.
-- Een script heeft hoogstens 4000 tekens en 100 regels, met hoogstens 300 bewerkingen.
+- Een script heeft hoogstens 4000 tekens en 100 regels, met hoogstens 300 bewerkingen. Alle periodes samen zijn hoogstens 5000 dagen.
 
 ## Opdrachten
 
