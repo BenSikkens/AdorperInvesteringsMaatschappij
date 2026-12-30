@@ -34,6 +34,7 @@ DEFAULTS: dict[str, Any] = {
     "language": DEFAULT_LANGUAGE,
     "startup_skip": [],
     "unused_indexes": [],
+    "shortlist_folded": False,
 }
 
 WATCHLIST = "watchlist"
@@ -44,6 +45,7 @@ CHART_LAYOUT = "chart_layout"
 LANGUAGE = "language"
 STARTUP_SKIP = "startup_skip"
 UNUSED_INDEXES = "unused_indexes"
+SHORTLIST_FOLDED = "shortlist_folded"
 
 
 class Settings:
@@ -240,6 +242,23 @@ class Settings:
         :returns: ``True`` if the file was saved, ``False`` if saving failed.
         """
         return self.set(UNUSED_INDEXES, sorted(unused))
+
+    @property
+    def shortlist_folded(self) -> bool:
+        """Whether the shortlist panel of the start page is folded away."""
+        value = self.get(SHORTLIST_FOLDED)
+        if isinstance(value, bool):
+            return value
+        log.warning("Ignoring invalid shortlist_folded setting: %r", value)
+        return False
+
+    def set_shortlist_folded(self, folded: bool) -> bool:
+        """Store whether the shortlist panel is folded away.
+
+        :param folded: ``True`` when folded.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed.
+        """
+        return self.set(SHORTLIST_FOLDED, bool(folded))
 
     def _load(self) -> dict[str, Any]:
         """Read the file, tolerating a missing, unreadable or damaged one."""

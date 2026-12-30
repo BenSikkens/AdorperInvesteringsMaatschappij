@@ -826,7 +826,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met het bedrijfslogo, "Indicator settings..." en de knop "Indices", en daaronder "My shortlist". "Indices" toont de AEX en de DAX met hun aantal aandelen; "AEX" daar toont de index en al zijn aandelen. "Indices" (of Esc) gaat terug naar de lijst, en "Start page" (of Esc) vandaar naar de startpagina. De shortlist toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
+Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met het bedrijfslogo, "Indicator settings..." en de knop "Indices", en rechts het paneel "My shortlist". "Indices" toont de AEX en de DAX met hun aantal aandelen; "AEX" daar toont de index en al zijn aandelen. "Indices" (of Esc) gaat terug naar de lijst, en "Start page" (of Esc) vandaar naar de startpagina. De shortlist toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
 
 ## 57. Het instellingenscherm voor indicatoren
 
@@ -925,10 +925,25 @@ python -m aexapp
 
 In de app:
 
-1. De startpagina toont het wapenschild met het motto "VAST OP DE WIERDE" en de bedrijfsnaam ernaast, met rechts "Indices" en "Indicator settings..." en daaronder je shortlist.
+1. De startpagina toont het wapenschild met het motto "VAST OP DE WIERDE" en de bedrijfsnaam ernaast, met daaronder "Indices" en "Indicator settings..." en rechts je shortlist.
 2. Het venster en de taakbalk dragen het schild met de grafiek en het water. Bij uitvoeren vanuit de broncode kan Windows op de taakbalk het pictogram van Python tonen.
 3. Op Windows, na installeren: het setupprogramma, de Startmenu-vermelding en de snelkoppeling op het bureaublad hebben hetzelfde schild.
 4. Met een schermlezer wordt het logo als de bedrijfsnaam voorgelezen.
+
+## 65. Het shortlistpaneel
+
+```bash
+python scripts/examples/shortlist_panel_demo.py
+python -m aexapp
+```
+
+In de app:
+
+1. Het logo en de knoppen staan links, "My shortlist" rechts.
+2. Druk op de strook met de pijl naast het paneel: het schuift zijwaarts weg tot een smalle strook waarop "My shortlist" staat, en het logo komt midden op de pagina.
+3. Sluit de app en start hem opnieuw: het paneel is nog ingevouwen. Druk op de strook om het uit te vouwen.
+4. Met alleen het toetsenbord: Tab naar de strook en druk op Enter of spatie.
+5. Open "Indices" en een index: die gebruiken de hele breedte en hebben geen strook.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

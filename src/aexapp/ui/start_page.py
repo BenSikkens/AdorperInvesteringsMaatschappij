@@ -1,21 +1,21 @@
-"""The top of the start page: the company logo and the ways further.
+"""The left of the start page: the company logo and the ways further.
 
-The shortlist below it is the main window's price table.
+The shortlist beside it is the main window's price table, in a folding panel.
 """
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QHBoxLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
 
 from aexapp.ui.focus_order import FOCUS_COLOUR
 from aexapp.ui.logo import logo_label
 
 #: The heading of the investor's own stocks.
 SHORTLIST_LABEL = "My shortlist"
-#: Height of the logo, in pixels.
-LOGO_HEIGHT = 170
+#: Height of the logo, in pixels. Its width leaves room for the shortlist beside it.
+LOGO_HEIGHT = 230
 
 _BUTTON_STYLE = (
     "QPushButton {font-size: 16pt; padding: 12px; border: 2px solid #777777;"
@@ -54,7 +54,7 @@ def big_button(text: str, width: int = 320) -> QPushButton:
 class StartPage(QWidget):
     """The logo, a button for the indices and one for the indicator settings.
 
-    It is kept low, so that the shortlist under it has most of the window.
+    It takes the width that the shortlist leaves.
 
     :param parent: Optional Qt parent.
     """
@@ -78,18 +78,9 @@ class StartPage(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        # As high as the logo and no more: spare height goes to the shortlist.
-        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
-        # The buttons stand beside the logo, to leave the height to the shortlist.
-        buttons = QVBoxLayout()
-        buttons.addStretch(1)
-        buttons.addWidget(self.indices_button)
-        buttons.addWidget(self.settings_button)
-        buttons.addStretch(1)
-        row = QHBoxLayout()
-        row.addStretch(1)
-        row.addWidget(self.logo)
-        row.addSpacing(48)
-        row.addLayout(buttons)
-        row.addStretch(1)
-        layout.addLayout(row)
+        layout.addStretch(1)
+        layout.addWidget(self.logo)
+        layout.addSpacing(24)
+        for button in (self.indices_button, self.settings_button):
+            layout.addWidget(button, 0, Qt.AlignHCenter)
+        layout.addStretch(2)

@@ -81,6 +81,7 @@ def _build_window(repo: PriceRepository, settings: Settings):
     from aexapp.ui.main_window import (
         DownloadChoice,
         ExportChoice,
+        FoldChoice,
         IndexChoice,
         IndexOverview,
         RenderingChoice,
@@ -110,6 +111,10 @@ def _build_window(repo: PriceRepository, settings: Settings):
         index_choice=IndexChoice(
             unused=lambda: settings.unused_indexes,
             save=settings.set_unused_indexes,
+        ),
+        fold_choice=FoldChoice(
+            folded=lambda: settings.shortlist_folded,
+            save=settings.set_shortlist_folded,
         ),
         export_choice=ExportChoice(
             export=lambda path, symbols: export_prices(repo, path, symbols)

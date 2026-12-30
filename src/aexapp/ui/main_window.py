@@ -36,6 +36,7 @@ from aexapp.ui.focus_order import focus_frame_style, restore_focus, set_tab_orde
 from aexapp.ui.index_screen import IndexScreen
 from aexapp.ui.indicator_guide import LanguageChoice
 from aexapp.ui.indicator_screen import IndicatorScreen, SharedIndicators
+from aexapp.ui.side_panel import SidePanel
 from aexapp.ui.start_page import SHORTLIST_LABEL, StartPage
 from aexapp.ui.status_banner import StatusBanner
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
@@ -54,6 +55,8 @@ from aexapp.watchlist import WatchlistEntry
 
 #: The columns of the shortlist on the start page.
 START_COLUMNS = ("Name", "Last close", "Change", "Trend")
+#: Width of the name column the shortlist panel makes room for, in letters.
+NAME_LETTERS = 20
 #: The view of a window without a start page: just the table of the stocks it is given.
 SHORTLIST = "shortlist"
 #: The screen that lists the indices.
@@ -79,6 +82,18 @@ class IndexOverview:
     def symbol(self) -> str:
         """The ticker of the index, or ``""`` when no tickers were given."""
         return self.symbols[0] if self.symbols else ""
+
+
+@dataclass(frozen=True)
+class FoldChoice:
+    """Callables that let the window remember whether the shortlist panel is folded.
+
+    :param folded: Returns whether it was left folded.
+    :param save: Saves that; returns ``False`` if it could not be stored.
+    """
+
+    folded: Callable[[], bool]
+    save: Callable[[bool], bool]
 
 
 @dataclass(frozen=True)
@@ -182,6 +197,8 @@ class MainWindow(QWidget):
     :param index_choice: Lets the user choose which indexes are used: an unused one cannot be
         opened, is not downloaded and its stocks are not offered for the shortlist.
         ``None`` uses every index.
+    :param fold_choice: Remembers whether the shortlist panel of the start page is folded;
+        ``None`` forgets it when the window closes.
     """
 
     def __init__(
@@ -201,6 +218,7 @@ class MainWindow(QWidget):
         indexes: Sequence[IndexOverview] = (),
         download_choice: DownloadChoice | None = None,
         index_choice: IndexChoice | None = None,
+        fold_choice: FoldChoice | None = None,
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
         super().__init__(parent)
@@ -210,6 +228,7 @@ class MainWindow(QWidget):
         self._update_task = update_task
         self._download = download_choice
         self._used = index_choice
+        self._fold = fold_choice
         self._can_update = update_task is not None or download_choice is not None
         self._load_prices = load_prices
         self._choice = watchlist_choice
@@ -295,6 +314,7 @@ class MainWindow(QWidget):
         self.empty_shortlist = QWidget()
         empty_note = QLabel("You have not chosen any stocks for your shortlist yet.")
         empty_note.setAlignment(Qt.AlignHCenter)
+        empty_note.setWordWrap(True)
         self.choose_button = QPushButton("Choose stocks...")
         self.choose_button.clicked.connect(self.edit_watchlist)
         empty_layout = QVBoxLayout(self.empty_shortlist)
@@ -308,7 +328,11 @@ class MainWindow(QWidget):
 
         layout = QVBoxLayout(self)
         layout.addWidget(self.banner)
-        layout.addWidget(self.start_page)
+        # The heading, table and notes: a panel at the right of the start page, and the
+        # whole width everywhere else.
+        listing = QWidget()
+        listed = QVBoxLayout(listing)
+        listed.setContentsMargins(0, 0, 0, 0)
         top = QHBoxLayout()
         top.addWidget(self.back_button)
         top.addWidget(self.heading, 1)
@@ -316,7 +340,7 @@ class MainWindow(QWidget):
         self.edit_button.clicked.connect(self.edit_watchlist)
         self.edit_button.setVisible(watchlist_choice is not None)
         top.addWidget(self.edit_button)
-        layout.addLayout(top)
+        listed.addLayout(top)
         # Above an index overview that has instruments without prices.
         self.missing_row = QWidget()
         self.missing_label = QLabel()
@@ -327,8 +351,16 @@ class MainWindow(QWidget):
         missing.setContentsMargins(0, 0, 0, 0)
         missing.addWidget(self.missing_label, 1)
         missing.addWidget(self.download_button)
-        layout.addWidget(self.missing_row)
-        layout.addWidget(self.pages)
+        listed.addWidget(self.missing_row)
+        listed.addWidget(self.pages)
+        self.side = SidePanel(listing, SHORTLIST_LABEL)
+        if fold_choice is not None:
+            self.side.set_folded(fold_choice.folded())
+        self.side.fold_changed.connect(self._fold_changed)
+        self._body = QHBoxLayout()
+        self._body.addWidget(self.start_page, 1)
+        self._body.addWidget(self.side)
+        layout.addLayout(self._body, 1)
         bottom = QHBoxLayout()
         bottom.addWidget(self.as_of_label, 1)
         self.compare_button = QPushButton("Compare selected")
@@ -389,7 +421,8 @@ class MainWindow(QWidget):
                  self.back_button,
                  *(w for row in zip(self.index_screen.buttons, self.index_screen.use_boxes,
                                     self.index_screen.boxes, strict=True) for w in row),
-                 self.index_screen.shortlist_box, self.download_button] if self._indexes else []
+                 self.index_screen.shortlist_box, self.download_button,
+                 self.side.handle] if self._indexes else []
         set_tab_order([
             *start, self.edit_button, self.table, self.choose_button, self.compare_button,
             self.update_button,
@@ -495,13 +528,47 @@ class MainWindow(QWidget):
             self.back_button.setToolTip("Back to the start page (Esc).")
         for column, title in enumerate(COLUMNS):
             self.table.setColumnHidden(column, on_start and title not in START_COLUMNS)
+        self._dock(on_start)
         table = not (listing or empty)
-        self.compare_button.setVisible(table)
+        self.compare_button.setVisible(table and not (on_start and self.side.folded))
         self.export_button.setVisible(table and self._export is not None)
         self.link_box.setVisible(not listing)
         # An index shows all its stocks, so there is nothing to edit there.
         self.edit_button.setVisible(
             self._choice is not None and (not self._indexes or (on_start and not empty)))
+
+    def _dock(self, on_start: bool) -> None:
+        """Make the table a panel on the start page, and give it the whole width elsewhere.
+
+        :param on_start: Whether the start page is shown.
+        """
+        header = self.table.horizontalHeader()
+        widths = {TREND_COLUMN: 110, **{c: 92 for c, title in enumerate(COLUMNS)
+                                         if title in ("Last close", "Change")}}
+        if on_start:    # wide enough for a large font
+            text = self.table.fontMetrics()
+            widths = {c: max(w, text.horizontalAdvance(f"  {COLUMNS[c]}  "),
+                             text.horizontalAdvance("   \u25b2 +00.00%  "))
+                      for c, w in widths.items()}
+        for column, width in widths.items():
+            header.resizeSection(column, width)
+        name = self.table.fontMetrics().averageCharWidth() * NAME_LETTERS
+        width = name + sum(widths.values()) + 40    # the frame and a scroll bar
+        if self.side.docked != on_start or (on_start and not self.side.folding):
+            self.side.set_docked(on_start, width)
+        self._body.setStretchFactor(self.side, 0 if on_start else 1)
+
+    def _fold_changed(self, folded: bool) -> None:
+        """Remember the panel, and drop a selection that can no longer be seen.
+
+        :param folded: Whether it is folded now.
+        """
+        if folded:
+            self.table.clearSelection()
+        self.compare_button.setVisible(not folded and not self._shortlist_is_empty())
+        if self._fold is not None and not self._fold.save(folded):
+            self._warn("Whether your shortlist is folded could not be saved; it will be "
+                       "forgotten when you close the app. Details are in the log file.")
 
     def reload(self) -> None:
         """Re-read the stored data and show it."""
