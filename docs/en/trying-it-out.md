@@ -826,7 +826,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-The first walks through the pages on made-up prices. In the app: it opens with "AI-mij", "Indicator settings..." and the button "Indices", and under them "My shortlist". "Indices" lists the AEX and the DAX with their number of stocks; "AEX" there shows the index and all its stocks. "Indices" (or Esc) goes back to the list, and "Start page" (or Esc) from there to the start page. The shortlist shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
+The first walks through the pages on made-up prices. In the app: it opens with the company logo, "Indicator settings..." and the button "Indices", and under them "My shortlist". "Indices" lists the AEX and the DAX with their number of stocks; "AEX" there shows the index and all its stocks. "Indices" (or Esc) goes back to the list, and "Start page" (or Esc) from there to the start page. The shortlist shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
 
 ## 57. The indicator settings screen
 
@@ -915,6 +915,20 @@ The first shows what can be opened, downloaded and picked as indices are unticke
 3. Close and start the app: the DAX is still unused and is not downloaded.
 4. Tick "Use" for "DAX" again, with the network off: its overview shows the stored prices at once.
 5. Untick both: the screen says that no index is in use, and your shortlist still works.
+
+## 64. The logo and the icon
+
+```bash
+python scripts/examples/logo_demo.py
+python -m aexapp
+```
+
+In the app:
+
+1. The start page shows the crest with the motto "VAST OP DE WIERDE" and the company name beside it, with "Indices" and "Indicator settings..." to the right and your shortlist below.
+2. The window and the taskbar carry the shield with the graph and the water. When run from source, Windows may show the Python icon on the taskbar.
+3. On Windows, after installing: the setup program, the Start menu entry and the desktop shortcut have the same shield.
+4. With a screen reader, the logo is read as the company name.
 
 ## Known behaviours to be aware of
 

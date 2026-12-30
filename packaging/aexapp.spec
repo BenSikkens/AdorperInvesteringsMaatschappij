@@ -1,5 +1,6 @@
 # PyInstaller spec: one-folder build of the desktop app (see docs/building.md).
 # Run from the project root:  pyinstaller --noconfirm packaging/aexapp.spec
+import sys
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_data_files
@@ -21,6 +22,9 @@ if seed.is_file():
 else:
     print("No seed database found; the app will download its history on first start")
 
+# The program file's icon (a Windows feature; the installer uses the same file).
+icon = root / "src" / "aexapp" / "data" / "logo" / "AI-mij.ico"
+
 a = Analysis(
     [str(root / "packaging" / "launch.py")],
     pathex=[str(root / "src")],
@@ -36,6 +40,7 @@ exe = EXE(
     [],
     exclude_binaries=True,  # one-folder mode, fewer antivirus false positives
     name="AI-mij",
+    icon=str(icon) if sys.platform == "win32" else None,
     console=False,
     upx=False,
 )

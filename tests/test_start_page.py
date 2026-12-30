@@ -9,7 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from aexapp.instruments import load_instruments  # noqa: E402
 from aexapp.repository import Instrument, PriceRepository, PriceRow  # noqa: E402
@@ -137,8 +137,8 @@ def columns(window):
 def test_opens_on_the_start_page_with_the_name_and_the_shortlist(qapp, repo):
     """The names, the way to the indices and the chosen stocks with four figures."""
     window = make_window(repo, Saved(["B.AS"]))
-    texts = [label.text() for label in window.start_page.findChildren(QLabel)]
-    assert "AI-mij" in texts and "Adorper Investerings Maatschappij" in texts
+    logo = window.start_page.logo
+    assert logo.isVisible() and logo.accessibleName() == "Adorper Investerings Maatschappij"
     assert window.view is None
     assert window.heading.text() == "My shortlist" and window.heading.isVisible()
     assert shown(window) == ["B.AS"]
