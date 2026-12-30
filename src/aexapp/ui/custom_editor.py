@@ -37,6 +37,7 @@ from aexapp.custom_indicators import (
     name_problem,
 )
 from aexapp.script_interpreter import PriceData, run
+from aexapp.ui.custom_help import CustomHelp
 from aexapp.ui.custom_store import SharedCustom
 
 #: How many days the preview lists.
@@ -56,17 +57,21 @@ class CustomEditor(QDialog):
     :param shared: The indicators to show and change.
     :param preview: ``(name, dates, prices)`` of the chart it was opened from, or ``None``.
     :param parent: The window it belongs to.
+    :param language: The language the reference opens in (``"en"`` or ``"nl"``).
     """
 
     def __init__(self, shared: SharedCustom,
                  preview: tuple[str, Sequence[date], PriceData] | None = None,
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, language: str = "en") -> None:
         """Build the window and show the first indicator."""
         super().__init__(parent)
         self.setWindowTitle("My indicators")
         self.resize(820, 640)
         self._shared = shared
         self._preview = preview
+        self._language = language
+        #: The open language reference, or ``None``.
+        self.help_window: CustomHelp | None = None
         #: The position of the indicator being edited, or ``None`` for a new one.
         self.editing: int | None = None
         self._loaded = ("", "")
@@ -127,6 +132,9 @@ class CustomEditor(QDialog):
         self.close_button.clicked.connect(self.reject)
         #: The buttons under the preview; the window adds more here.
         self.bottom = QHBoxLayout()
+        self.help_button = QPushButton("Help")
+        self.help_button.clicked.connect(lambda: self.show_help())
+        self.bottom.addWidget(self.help_button)
         self.bottom.addStretch(1)
         self.bottom.addWidget(self.save_button)
         self.bottom.addWidget(self.close_button)
@@ -329,6 +337,13 @@ class CustomEditor(QDialog):
         if not saved:
             self.problem_label.setText(NOT_SAVED)
             self.problem_label.setStyleSheet(f"color:{colours.LOSS};")
+
+    def show_help(self) -> None:
+        """Open the language reference next to the editor."""
+        if self.help_window is None:
+            self.help_window = CustomHelp(self._language, self)
+        self.help_window.show()
+        self.help_window.raise_()
 
     # -- files -----------------------------------------------------------------------
 

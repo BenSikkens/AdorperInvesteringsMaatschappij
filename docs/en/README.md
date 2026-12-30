@@ -24,6 +24,7 @@ Background and decisions: [AEX-design-decisions.md](../../AEX-design-decisions.m
 - **Indicator interpreter** (task 66): `aexapp.script_interpreter` calculates a script on the stored prices and never crashes on it.
 - **Your own indicators** (task 67): "My indicators..." in a chart opens a window to write an indicator, with its mistakes shown while you type and its values on that chart. Saved ones get a tick box like the built-in ones.
 - **Keeping your indicators** (task 68): your indicators are saved in the settings and can be exported to a text file and imported again.
+- **Language reference** (task 69): the [reference](indicator-reference.md) with examples of averages, oscillators and ratios, also behind "Help" in the editor.
 - **US and world indices** (task 83): S&P 500, Dow, Nasdaq 100 and Composite, Russell 2000, VIX, Nikkei, Hang Seng, ASX 200, TSX, Bovespa and Nifty 50, unticked until chosen. Before downloading more than 500 instruments the app asks.
 - **European indices** (task 82): besides the AEX, AMX, AMS Next 20 and DAX, 19 more from MDAX and CAC 40 to Stoxx 600 and FTSE 250, unticked until chosen. Shares in pounds, pence, francs, kronor or złoty show their currency.
 - **More indexes** (task 29): the list of indices is grouped by region. AMX and AMS Next 20 (the former AScX) are unticked until you tick "Use"; their prices are downloaded only then. The AEX has its 30 stocks.

@@ -1105,7 +1105,7 @@ class ChartWindow(QWidget):
             return
         if self.custom_editor is None:
             preview = (self._name, self.bars.dates, PriceData.from_arrays(self.bars))
-            editor = CustomEditor(self._custom, preview, self.window())
+            editor = CustomEditor(self._custom, preview, self.window(), self.language)
             editor.finished.connect(self._forget_editor)
             self.custom_editor = editor
         self.custom_editor.show()

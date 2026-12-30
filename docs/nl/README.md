@@ -24,6 +24,7 @@ Achtergrond en beslissingen: [AEX-design-decisions.md](../../AEX-design-decision
 - **Interpreter van de indicatortaal** (taak 66): `aexapp.script_interpreter` rekent een script uit op de opgeslagen koersen en crasht er nooit op.
 - **Eigen indicatoren** (taak 67): "My indicators..." in een grafiek opent een venster om een indicator te schrijven, met de fouten terwijl je typt en de waarden op die grafiek. Opgeslagen indicatoren krijgen een vinkje zoals de ingebouwde.
 - **Indicatoren bewaren** (taak 68): je indicatoren worden in de instellingen opgeslagen en kunnen naar een tekstbestand geëxporteerd en weer geïmporteerd worden.
+- **Naslag van de taal** (taak 69): de [naslag](indicator-reference.md) met voorbeelden van gemiddelden, oscillatoren en verhoudingen, ook achter "Help" in de editor.
 - **Amerikaanse en wereldindices** (taak 83): S&P 500, Dow, Nasdaq 100 en Composite, Russell 2000, VIX, Nikkei, Hang Seng, ASX 200, TSX, Bovespa en Nifty 50, niet aangevinkt tot je ze kiest. Vóór het downloaden van meer dan 500 instrumenten vraagt de app het eerst.
 - **Europese indices** (taak 82): naast de AEX, AMX, AMS Next 20 en DAX nog 19, van MDAX en CAC 40 tot Stoxx 600 en FTSE 250, niet aangevinkt tot je ze kiest. Aandelen in ponden, pence, franken, kronen of złoty tonen hun valuta.
 - **Meer indexen** (taak 29): de lijst met indices is per regio gegroepeerd. AMX en AMS Next 20 (de vroegere AScX) zijn niet aangevinkt tot je "Use" aanvinkt; pas dan worden hun koersen gedownload. De AEX heeft zijn 30 aandelen.

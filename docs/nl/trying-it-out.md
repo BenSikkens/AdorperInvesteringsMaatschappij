@@ -1059,6 +1059,18 @@ De demo slaat een indicator op in een tijdelijk instellingenbestand, exporteert 
 3. Verwijder de indicator, kies "Import..." en kies het bestand: hij is terug.
 4. Importeer een bestand dat geen indicator is, zoals een plaatje: een melding zegt waarom, en er verandert niets.
 
+## 75. De hulp van de indicatortaal
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py
+```
+
+In de app:
+
+1. Kies in "My indicators..." "Help": de [naslag](indicator-reference.md) opent in de taal van de indicatorgids.
+2. Wissel van taal in het vak bovenaan.
+3. Kopieer een voorbeeld naar het scriptvak: het is correct en de preview toont waarden.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

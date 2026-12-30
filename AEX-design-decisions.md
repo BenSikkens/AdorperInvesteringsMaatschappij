@@ -75,6 +75,14 @@ Planned layout:
 
 The repository layer keeps the UI replaceable: a terminal UI could be added later on the same data layer.
 
+## Custom indicators
+
+Decision (tasks 64 to 69, built 2026-12-31): the investor writes their own indicators in a small language that looks like Python expressions, not in Python and not in a language of an existing charting program.
+
+- A script is parsed with Python's `ast` module and copied into the app's own small tree; anything not in the language is refused. Nothing is ever passed to `eval` or `exec`.
+- There are no loops, so a script cannot hang the app; length, number of operations and periods are limited.
+- Scripts are kept in `settings.json`; the specification and the reference are in `docs/en/` and `docs/nl/`.
+
 ## Distribution to legacy Windows 10
 
 Decision: ship a self-contained installer so nothing else needs installing on the target PC.

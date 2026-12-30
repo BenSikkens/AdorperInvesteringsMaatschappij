@@ -129,6 +129,7 @@ class IndicatorScreen(QDialog):
         layout.addWidget(note)
         layout.addLayout(columns)
         self._custom = custom
+        self._language = language or DEFAULT_LANGUAGE
         #: The tick box of each of your indicators, by name.
         self.custom_boxes: dict[str, QCheckBox] = {}
         #: The open window for your own indicators, or ``None``.
@@ -152,7 +153,7 @@ class IndicatorScreen(QDialog):
     def edit_custom(self) -> None:
         """Open the window for your own indicators."""
         if self.custom_editor is None:
-            self.custom_editor = CustomEditor(self._custom, None, self)
+            self.custom_editor = CustomEditor(self._custom, None, self, self._language)
             self.custom_editor.finished.connect(self._forget_editor)
         self.custom_editor.show()
 

@@ -33,6 +33,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.custom_indicators` | One of your own indicators: name, script, on or off; no Qt |
 | `aexapp.ui.custom_editor` | `CustomEditor`: the window to write, check and try an indicator |
 | `aexapp.ui.custom_store` | `SharedCustom`: your indicators, shared by the charts and screens |
+| `aexapp.ui.custom_help` | `CustomHelp`: the language reference in the app |
 | `aexapp.download` | What is used and downloaded: `ticked_symbols(indexes, skipped, shortlist)`, `not_offered(indexes, unused, shortlist)` and `pick(instruments, symbols)` and `large_download_question(count)`; no Qt, no database |
 | `aexapp.paths` | Per-user folders and files: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` on Windows, `~/Library/Application Support/AexApp` on macOS, `~/.local/share/AexApp` on Linux); the environment variable `AEXAPP_DATA_DIR` replaces that folder (see "Comparing interface variants") |
 | `aexapp.panel_layout` | `divide`: how the height of a chart is shared between the price, the volume and the panels, and which panels are shown; no Qt |
@@ -142,6 +143,8 @@ The language of [indicator-language.md](indicator-language.md) is handled by mod
 `ui.custom_store.SharedCustom` holds the indicators and signals every change, the way `SharedIndicators` does for the built-in ones. `ChartWindow` runs the ticked ones on its bars: `line()` output goes on the price chart, each `panel()` indicator gets a panel from a pool that is made once and hidden when unused, so the panel layout and scrolling work as for the built-in panels. A script that cannot run is named above the chart; the others are drawn. `CustomEditor` checks the script a quarter of a second after the last keystroke and lists the last 30 values on the prices of the chart it was opened from.
 
 They are kept in `settings.json` under `custom_indicators`, a list of `name`, `script` and `on`. An entry that is not one (and a second one with the same name) is left out with a warning, in the log, above the chart and in the editor, and stays in the file when the others are saved. A script with a mistake is not damage: it is listed with the mistake and not drawn. An exported indicator is a text file with the lines `# AI-mij indicator` and `# name: ...` above the script; importing checks the script first and adds a number when the name is taken.
+
+The "Help" button of the editor shows [indicator-reference.md](indicator-reference.md). The installed app has no `docs/` folder, so a copy of both languages is in `src/aexapp/data/`; a test fails when the copy and the page differ, and when a function of the language is missing from a page.
 
 ## Large downloads
 

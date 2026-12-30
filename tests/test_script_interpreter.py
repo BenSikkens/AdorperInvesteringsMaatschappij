@@ -95,8 +95,9 @@ def test_names_labels_levels_and_place():
     assert run("line(3)", DATA).outputs[0][1] == [3.0] * 8
 
 
-@pytest.mark.parametrize("script", examples("indicator-language.md"))
-def test_every_example_of_the_specification_runs(script):
+@pytest.mark.parametrize(
+    "script", examples("indicator-language.md") + examples("indicator-reference.md"))
+def test_every_documented_example_runs(script):
     """The documented examples give values on enough days."""
     closes = [100 + (i % 17) - (i % 5) + i * 0.1 for i in range(260)]
     data = PriceData(closes, [c + 1 for c in closes], [c - 1 for c in closes], closes,

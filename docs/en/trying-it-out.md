@@ -1059,6 +1059,18 @@ The demo saves an indicator in a temporary settings file, exports it and imports
 3. Delete the indicator, choose "Import..." and pick the file: it is back.
 4. Import a file that is not an indicator, such as a picture: a message says why, and nothing changes.
 
+## 75. The help of the indicator language
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py
+```
+
+In the app:
+
+1. In "My indicators..." choose "Help": the [reference](indicator-reference.md) opens in the language of the indicator guide.
+2. Switch the language in the box at the top.
+3. Copy an example into the script box: it is correct and the preview shows values.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.
