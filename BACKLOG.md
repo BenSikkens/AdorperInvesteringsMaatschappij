@@ -239,10 +239,14 @@ As the investor, I want to be told when a newer app version exists, so that a br
 
 ## E8. Scope extensions
 
-### US-801 Other Amsterdam indices (C, M)
+### US-801 Other Amsterdam indices (S, M)
 As the investor, I want AMX and AScX and their constituents, so that I can follow mid and small caps.
-- Depends on US-004.
+- The index selection screen also lists the AMX and the AScX with their number of stocks; both are unticked until I tick them, so nothing extra is downloaded by itself.
+- Ticking one and opening it offers to download it, and after the download it works as the AEX does: overview, charts, comparison and "against the index" with its own index.
 - Adding an index is done by data, not code.
+- Every added ticker is checked against the data source; one that returns no prices is listed with its reason in the data verification document and does not stop the others from downloading.
+- The welcome text and the user documentation no longer name the AEX and DAX as the only indices.
+- Depends on US-004 and US-1307.
 
 ### US-802 Intraday data (C, L)
 As the investor, I want intraday prices, so that I can see movement during the day.
@@ -661,6 +665,16 @@ As the investor, I want to choose which indices and stocks are downloaded when t
 - Opening an index without stored prices says so in plain words and offers to download them.
 - The first-start download follows the same choice, and the choice is remembered; if saving fails a plain-language message says so.
 - Depends on US-1304 and US-1305.
+
+### US-1307 Choose which indices I use (S, M)
+As the investor, I want to choose which indices I use, so that the app shows and downloads only the markets I follow.
+- The index selection screen has a "Use" tick box for every index; the AEX and DAX are ticked until I change them.
+- An unticked index is not offered for opening and is never downloaded at startup or by "Update now" on the start page; its row stays on the screen so that I can tick it again.
+- The stock picker for the shortlist offers the stocks of the used indices; a stock already on the shortlist stays there, is shown and is downloaded with the shortlist, also when its index is unticked.
+- Unticking deletes no stored prices: ticking the index again shows them at once, offline.
+- With no index ticked, the start page and the shortlist still work, and the screen says in plain words that no index is in use.
+- The choice is remembered; if saving fails a plain-language message says so.
+- Depends on US-1304 and US-1306.
 
 ---
 
