@@ -734,6 +734,17 @@ As the investor, I want my shortlist in a panel on the right of the start page t
 - The list of indices and the index overviews keep the full width and have no panel.
 - Depends on US-1305 and US-1308.
 
+### US-1312 Switch indicators on or off for use in the charts (S, M)
+As the investor, I want to switch off the indicators I never use, so that the chart offers only the ones I care about and is easier to read and operate.
+- On the "Indicator settings" screen a tick means "in use": it makes the indicator available in the charts and does not draw it. The screen keeps its layout and groups, and its text says so.
+- A chart offers and draws only the indicators in use: one that is switched off has no tick box, no period fields, no line, no panel and no value in the readout, and charts already open change at once.
+- In the chart the investor still ticks which of the indicators in use are shown; this choice is shared by all charts and remembered.
+- Switching an indicator off keeps its periods and whether it was shown, so switching it on again brings it back as it was.
+- Your own indicators have the same two choices, in use on the settings screen and shown in the chart; switching one off does not delete or change its script.
+- All indicators are in use until I change it, so nothing changes by itself after an update; the choice is remembered, and if saving fails a plain-language message says so.
+- The screen opens from the start page and from the chart window, also when every indicator is switched off, and works with the keyboard only and offline.
+- Depends on US-1303.
+
 ---
 
 ## Out of scope
