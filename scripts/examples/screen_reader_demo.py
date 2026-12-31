@@ -81,7 +81,6 @@ def main() -> None:
         QTest.keyClick(window.glw, key, Qt.ShiftModifier)
         print(f"{label}:\n  ", name_of(window.readout))
     window.sma_check.setChecked(True)
-    window.advanced_button.setChecked(True)
     window.rsi_check.setChecked(True)
     window.step_day(1)
     print("With the average and the RSI on:\n  ", name_of(window.readout))

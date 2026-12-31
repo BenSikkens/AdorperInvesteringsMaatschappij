@@ -280,8 +280,8 @@ class Store:
         self.saved = chosen
 
 
-def test_the_choice_is_remembered_and_named_when_folded(qapp):
-    """A second chart opens with the panel on, and the folded button names it."""
+def test_the_choice_is_remembered(qapp):
+    """A second chart opens with the panel on, and its row ticked."""
     store = Store()
     choice = IndicatorStore(load=store.load, save=store.save)
     first = chart(indicator_store=choice)
@@ -291,7 +291,6 @@ def test_the_choice_is_remembered_and_named_when_folded(qapp):
     second = chart(indicator_store=choice)
     assert second.obv and second.obv_check.isChecked()
     assert second.obv_plot.maximumHeight() > 0
-    assert "OBV" in second.active_advanced()
     second.close()
 
 

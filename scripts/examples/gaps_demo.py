@@ -4,12 +4,12 @@ Run from the project root::
 
     .venv/bin/python scripts/examples/gaps_demo.py [PICTURE.png]
 
-Works offline with made-up prices; it never touches your own data. A stock of 60 days has a
-gap up on day 20 (+3.0%), a gap down on day 40 (-4.0%) and a day that opens exactly on the
-previous high (no gap). The script finds the gaps from the stored bars alone, ticks "Opening
-gaps" (under "Advanced"), prints how many boxes are drawn, the hover text of the gap days and of
-a day without one, checks one size by hand, and shows the saved choice and the folded button.
-With a file name it saves a picture of the chart.
+Works offline with made-up prices; it never touches your own data. A stock of 60 days has a gap
+up on day 20 (+3.0%), a gap down on day 40 (-4.0%) and a day that opens exactly on the previous
+high (no gap). The script finds the gaps from the stored bars alone, ticks "Opening gaps" (in
+the "Indicators" list), prints how many boxes are drawn, the hover text of the gap days and of a
+day without one, checks one size by hand, and shows the saved choice. With a file name it saves
+a picture of the chart.
 
 Needs a display, or ``QT_QPA_PLATFORM=offscreen``.
 """
@@ -69,7 +69,6 @@ def main(picture: Path | None) -> int:
     window = ChartWindow("DEMO.AS", "Demo stock", data)
     window.resize(1000, 650)
     window.show()
-    window.set_advanced_open(True)
     window.select_range("Max")
     print(f"Boxes at start: {len(window._gap_items)}")
     window.gap_check.setChecked(True)
@@ -84,9 +83,6 @@ def main(picture: Path | None) -> int:
     by_hand = (data[20].open - data[19].high) / data[19].high * 100
     print(f"Gap of day 20 by hand: {by_hand:.2f}%  (chart: {up.percent:.2f}%)")
     print(f"Saved form: {window.indicator_settings.to_dict()['overlays']['gaps']}")
-    window.set_advanced_open(False)
-    print(f"Folded: '{window.advanced_button.text()}'")
-    window.set_advanced_open(True)
     if picture is not None:
         window.show_bar(20)
         app.processEvents()

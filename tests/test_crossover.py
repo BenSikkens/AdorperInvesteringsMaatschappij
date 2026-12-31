@@ -213,14 +213,13 @@ def test_the_chart_marks_both_crosses_when_asked(qapp):
     assert window._crossover_items == [] and window._crossover_marks == {}
 
 
-def test_the_choice_is_saved_and_a_folded_section_says_it_is_on(qapp):
-    """The setting round-trips, and the Advanced button names it while folded."""
+def test_the_choice_is_saved_and_shown_in_its_row(qapp):
+    """The setting round-trips, and its row is ticked."""
     assert IndicatorSettings(crossovers=True).to_dict()["overlays"]["crossovers"] == {"on": True}
     assert IndicatorSettings.from_dict(IndicatorSettings(crossovers=True).to_dict()).crossovers
     assert not IndicatorSettings.from_dict({"overlays": {"crossovers": {"on": "yes"}}}).crossovers
     window = ChartWindow("A.AS", "Alpha", rows_for(wave()))
     window.cross_check.setChecked(True)
-    assert "Crosses on" in window.advanced_button.text()
     assert window.indicator_settings.crossovers
 
 

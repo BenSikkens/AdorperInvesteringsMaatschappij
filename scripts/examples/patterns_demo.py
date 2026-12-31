@@ -8,10 +8,10 @@ Works offline with made-up prices; it never touches your own data. The script bu
 that falls, rises and falls again, with one example of each pattern put in by hand: a hammer
 after a fall, a bullish engulfing day, a doji, a hanging man and a shooting star after a rise,
 and a bearish engulfing day. It prints what is found from the stored bars alone, ticks
-"Candlestick patterns" (under "Advanced") and counts the marks drawn (green triangles below
-the candle, orange ones above it, grey diamonds for a doji), prints the hover text of each
-pattern and of a day without one, checks the proportions of the hammer by hand against the
-rule, shows the saved choice and the folded button. With a file name it saves a picture.
+"Candlestick patterns" (in the "Indicators" list) and counts the marks drawn (green triangles
+below the candle, orange ones above it, grey diamonds for a doji), prints the hover text of each
+pattern and of a day without one, checks the proportions of the hammer by hand against the rule,
+shows the saved choice. With a file name it saves a picture.
 
 Needs a display, or ``QT_QPA_PLATFORM=offscreen``.
 """
@@ -92,7 +92,6 @@ def main(picture: Path | None) -> int:
     window = ChartWindow("DEMO.AS", "Demo stock", data)
     window.resize(1000, 650)
     window.show()
-    window.set_advanced_open(True)
     window.select_range("Max")
     print(f"Marks before ticking: {len(window._pattern_items)}")
     window.pattern_check.setChecked(True)
@@ -110,9 +109,6 @@ def main(picture: Path | None) -> int:
           f"({abs(c - o) / (h - low):.0%}, at most 33%), lower shadow {min(o, c) - low:.2f} "
           f"(at least twice the body), upper shadow {h - max(o, c):.2f} (at most the body)")
     print(f"Saved form: {window.indicator_settings.to_dict()['overlays']['patterns']}")
-    window.set_advanced_open(False)
-    print(f"Folded: '{window.advanced_button.text()}'")
-    window.set_advanced_open(True)
     if picture is not None:
         window.show_bar(hammer)
         app.processEvents()

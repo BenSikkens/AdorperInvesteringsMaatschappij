@@ -363,7 +363,7 @@ De eerste gebruikt verzonnen closes; de tweede leest de opgeslagen closes van AS
 .venv/bin/python scripts/examples/overlays_demo.py ASML.AS overlays.png
 ```
 
-In de app dubbelklik een aandeel om zijn kaart te openen. Vink "SMA 20" aan: een doorblauwe lijn verschijnt en een legenda noemt hem; vink "EMA 50" aan voor een gestreepte oranje. Hover over de kaart: de bovenste regel voegt `SMA 20 ...` en `EMA 50 ...` waarden toe (een streepje vóór de eerste dag die er een heeft). Druk 1M, 6M, Max of zoom met de muis: de lijnen blijven en zijn juist aan de linkerrand. Druk "Moving averages..." om een periode te wijzigen (kies 10, 20, 50, 100 of 200, of typ je eigen zoals 30): de selectievakje tekst en legenda veranderen. Cancel verandert niets. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo werkt zonder een display: hij vinkt beide averages aan, print de legenda en hover regel, en schrijft `overlays.png` van ASML's opgeslagen prijzen (of verzonnen prijzen wanneer je geen symbool geeft).
+In de app dubbelklik een aandeel om zijn kaart te openen. Vink "SMA 20" aan: een doorblauwe lijn verschijnt en een legenda noemt hem; vink "EMA 50" aan voor een gestreepte oranje. Hover over de kaart: de bovenste regel voegt `SMA 20 ...` en `EMA 50 ...` waarden toe (een streepje vóór de eerste dag die er een heeft). Druk 1M, 6M, Max of zoom met de muis: de lijnen blijven en zijn juist aan de linkerrand. Druk op de instellingenknop naast SMA om een periode te wijzigen (kies 10, 20, 50, 100 of 200, of typ je eigen zoals 30): de selectievakje tekst en legenda veranderen. Cancel verandert niets. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo werkt zonder een display: hij vinkt beide averages aan, print de legenda en hover regel, en schrijft `overlays.png` van ASML's opgeslagen prijzen (of verzonnen prijzen wanneer je geen symbool geeft).
 
 ## 25. RSI-paneel
 
@@ -371,7 +371,7 @@ In de app dubbelklik een aandeel om zijn kaart te openen. Vink "SMA 20" aan: een
 .venv/bin/python scripts/examples/rsi_demo.py ASML.AS rsi.png
 ```
 
-In de app dubbelklik een aandeel, druk "Advanced" en vink "RSI 14" aan: een paneel verschijnt onder het volume met een paarse lijn tussen 0 en 100 en gestreepte geleiders op 30 (oversold) en 70 (overbought). Hover: de bovenste regel eindigt met `RSI 14 ...`. Druk 1M of zoom met de muis: het RSI-paneel zoemt mee met de prijskaart (en met andere open kaarten wanneer "Link time axes" aan staat). Wijzig het getal naast het selectievakje (2 tot 100): de selectievakje tekst en de lijn veranderen. Vink het uit: het paneel gaat weg en de datums bewegen terug onder het volume. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo werkt zonder een display en schrijft `rsi.png`.
+In de app dubbelklik een aandeel, vink "RSI 14" aan: een paneel verschijnt onder het volume met een paarse lijn tussen 0 en 100 en gestreepte geleiders op 30 (oversold) en 70 (overbought). Hover: de bovenste regel eindigt met `RSI 14 ...`. Druk 1M of zoom met de muis: het RSI-paneel zoemt mee met de prijskaart (en met andere open kaarten wanneer "Link time axes" aan staat). Wijzig het getal naast het selectievakje (2 tot 100): de selectievakje tekst en de lijn veranderen. Vink het uit: het paneel gaat weg en de datums bewegen terug onder het volume. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo werkt zonder een display en schrijft `rsi.png`.
 
 ## 26. Bollinger Bands
 
@@ -379,7 +379,7 @@ In de app dubbelklik een aandeel, druk "Advanced" en vink "RSI 14" aan: een pane
 .venv/bin/python scripts/examples/bollinger_demo.py ASML.AS bollinger.png
 ```
 
-In de app dubbelklik een aandeel, druk "Advanced" en vink "Bollinger 20, 2" aan: drie blauwgroene lijnen verschijnen over de candles (gestippeld boven en onder, doorgetrokken midden) met een licht gearceerd gebied ertussen, en de legenda noemt ze. Hover: de bovenste regel voegt `BB upper / middle / lower` toe. Druk 1M, Max of zoom: de bands blijven en het gearceerde gebied dekt de hele historie. Druk "Bands..." om de periode te wijzigen (10, 20, 50, ... of typ je eigen) en de standaardafwijkingen (0.5 tot 5): de selectievakje tekst en legenda veranderen. Cancel verandert niets. Met het RSI-paneel uit vullen de plots het venster zonder lege strip onderaan. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo schrijft `bollinger.png`.
+In de app dubbelklik een aandeel, vink "Bollinger 20, 2" aan: drie blauwgroene lijnen verschijnen over de candles (gestippeld boven en onder, doorgetrokken midden) met een licht gearceerd gebied ertussen, en de legenda noemt ze. Hover: de bovenste regel voegt `BB upper / middle / lower` toe. Druk 1M, Max of zoom: de bands blijven en het gearceerde gebied dekt de hele historie. Druk op de instellingenknop van Bollinger om de periode te wijzigen (10, 20, 50, ... of typ je eigen) en de standaardafwijkingen (0.5 tot 5): de selectievakje tekst en legenda veranderen. Cancel verandert niets. Met het RSI-paneel uit vullen de plots het venster zonder lege strip onderaan. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo schrijft `bollinger.png`.
 
 ## 27. MACD-paneel
 
@@ -387,7 +387,7 @@ In de app dubbelklik een aandeel, druk "Advanced" en vink "Bollinger 20, 2" aan:
 .venv/bin/python scripts/examples/macd_demo.py ASML.AS macd.png
 ```
 
-In de app dubbelklik een aandeel. De voortschrijdende gemiddelden en de knop "Advanced" staan op de rij onder de hover regel; Bollinger Bands, RSI en MACD zitten achter "Advanced" (check 35), in twee rijen meer die over meer regels afbreken als het venster smal is. Druk "Advanced" en vink "MACD 12/26/9" aan: een paneel verschijnt onderaan met een histogram (groen boven nul, rood eronder), een doorblauwe MACD lijn, een gestreepte oranje signaallijn en een legenda; de datums bewegen eronder. Hover: de bovenste regel eindigt met `MACD ... Signal ... Hist ...`. Zoom of druk 1M: alle panelen bewegen samen. Vink RSI ook aan: de datums blijven onder het MACD-paneel; vink MACD uit en ze bewegen naar het RSI-paneel. Druk "MACD..." om de perioden te wijzigen (een snelle waarde boven de langzame wordt omgewisseld). Het venster blijft smal zelfs met elke indicator aan. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo schrijft `macd.png`.
+In de app dubbelklik een aandeel. Alle indicatoren staan in de lijst naast de grafiek (check 35). Vink "MACD 12/26/9" aan: een paneel verschijnt onderaan met een histogram (groen boven nul, rood eronder), een doorblauwe MACD lijn, een gestreepte oranje signaallijn en een legenda; de datums bewegen eronder. Hover: de bovenste regel eindigt met `MACD ... Signal ... Hist ...`. Zoom of druk 1M: alle panelen bewegen samen. Vink RSI ook aan: de datums blijven onder het MACD-paneel; vink MACD uit en ze bewegen naar het RSI-paneel. Druk op de instellingenknop naast MACD om de perioden te wijzigen (een snelle waarde boven de langzame wordt omgewisseld). Het venster blijft smal zelfs met elke indicator aan. Sluit de kaart en open een andere: de keuze is terug (check 28). De demo schrijft `macd.png`.
 
 ## 28. Opgeslagen indicatorkeuzes
 
@@ -397,7 +397,7 @@ In de app dubbelklik een aandeel. De voortschrijdende gemiddelden en de knop "Ad
 
 De demo gebruikt een tijdelijk settings bestand (nooit het jouwe) en verzonnen prijzen. Hij zet indicators aan, print de opgeslagen JSON (`overlays` en `panels`), opent een tweede kaart die met dezelfde keuze komt, toont dat een hand-geëditte slechte waarde terugvalt op zijn default, dat een beschadigd bestand de defaults geeft en bewaard wordt als `settings.json.corrupt`, en dat een bestand dat niet kan worden geschreven een simpel bericht geeft terwijl de kaart doorwerkt.
 
-In de app: open een kaart, vink "SMA 20" aan, druk "Advanced", vink "RSI 14" aan, zet de RSI periode op 9, druk "Bands..." en vink de bands aan, sluit de kaart en open een andere (of herstart de app): dezelfde indicators staan aan met dezelfde perioden. Open `settings.json` in de datafolder (zie check 7): onder `indicators` zie je `overlays`, `panels` en `advanced_open`. Om het faalbericht te zien, maak `settings.json` read-only (of zijn folder), wijzig een indicator en lees de rode regel onder de besturing; de kaart werkt nog steeds.
+In de app: open een kaart, vink "SMA 20" aan, vink "RSI 14" aan, zet de RSI periode op 9, druk op de instellingenknop van Bollinger en vink de bands aan, sluit de kaart en open een andere (of herstart de app): dezelfde indicators staan aan met dezelfde perioden. Open `settings.json` in de datafolder (zie check 7): onder `indicators` zie je `overlays`, `panels` en `unused`. Om het faalbericht te zien, maak `settings.json` read-only (of zijn folder), wijzig een indicator en lees de rode regel onder de besturing; de kaart werkt nog steeds.
 
 ## 29. Installatieprogramma
 
@@ -490,22 +490,23 @@ In de app (`python -m aexapp`), met de echte data:
 
 Het bereik gebruikt slotkoersen, dus het kan een beetje afwijken van een site die intradag hoogste en laagste koersen toont.
 
-## 35. Geavanceerde indicators weggevouwen
+## 35. De lijst met indicatoren
 
-Let op: de echte app opent grafieken met de bediening in het paneel "Indicators" (check 46), waar niets is ingeklapt, dus elke "druk op Advanced" in deze checks betekent: gebruik de bediening in het paneel. De vouw die hier staat is wat een grafiek zonder panelen toont (het voorbeeld hieronder).
+De indicatoren van een grafiek staan in één lijst, onder koppen.
 
 ```
-.venv/bin/python scripts/examples/advanced_indicators_demo.py pictures
+.venv/bin/python scripts/examples/indicator_panel_demo.py pictures
 ```
 
-Offline, verzonnen prijzen, een tijdelijk instellingenbestand. Hij opent een kaart zoals een nieuwe gebruiker hem ziet (alleen SMA, EMA en de knop `Advanced ▸` in beeld), opent "Advanced", zet RSI en MACD aan, vouwt hem weer weg (`Advanced (RSI, MACD on) ▸`; beide panelen blijven getekend), en opent een tweede kaart uit hetzelfde instellingenbestand: die komt weggevouwen op, en nadat de sectie open was gelaten, uitgeklapt. `pictures/open.png` en `pictures/folded.png` tonen beide toestanden (maak de folder eerst aan, of laat het argument weg).
+Offline, verzonnen koersen. Hij toont de lijst zoals je hem van boven naar beneden leest, wijzigt de RSI-periode en haalt de Parabolic SAR uit gebruik. `pictures/panel.png` toont de grafiek met zijn lijst (maak eerst de map aan, of laat het argument weg).
 
 In de app, dubbelklik een aandeel:
 
-1. Boven de kaart staan alleen "SMA 20", "EMA 50", "Moving averages..." en "Advanced ▸"; de kaart heeft meer ruimte.
-2. Druk "Advanced": "Bollinger 20, 2" met "Bands...", "RSI 14" met zijn periode en "MACD 12/26/9" met "MACD..." verschijnen, en de pijl wordt ▾. De knop werkt ook met het toetsenbord (Tab ernaartoe, dan Spatie).
-3. Vink "RSI 14" aan en vouw "Advanced" weer weg: het RSI-paneel blijft, en de knop zegt `Advanced (RSI on) ▸`, zodat een verborgen indicator nooit een raadsel is.
-4. Laat hem open, sluit de kaart en open een andere (of herstart de app): hij komt open op. Vouw hem weg, en hij komt weggevouwen op.
+1. Het paneel "Indicators" heeft de koppen "On the price chart" en "Below the chart", en "My own indicators" zodra je er een geschreven hebt. Er is geen knop "Advanced".
+2. Elke indicator is één regel: een vinkje en de naam met de perioden. "Volume average 20" heeft geen vinkje.
+3. Druk op de instellingenknop rechts van "RSI 14" en kies 9: de regel zegt "RSI 9" en het paneel volgt meteen. Regels zonder iets om in te stellen hebben geen knop.
+4. De gids, de toetsen, "Indicator settings..." en "My indicators..." staan onderaan. Tab gaat in leesvolgorde door de regels.
+5. Maak het venster laag: de lijst schuift, en geen naam wordt afgesneden.
 
 ## 36. Uitleg bij de indicators
 
@@ -517,7 +518,7 @@ Offline, verzonnen prijzen. Hij print de tooltip van elke indicatorbesturing, to
 
 In de app, dubbelklik een aandeel:
 
-1. Laat de muis rusten op "SMA 20": een tooltip zegt dat het de gemiddelde slotkoers van de laatste dagen is en waar dat voor dient. Doe hetzelfde met "EMA 50". Druk "Advanced" en doe het met "Bollinger 20, 2", "RSI 14" en "MACD 12/26/9". De RSI-tip vertelt wat boven 70 en onder 30 betekent.
+1. Laat de muis rusten op "SMA 20": een tooltip zegt dat het de gemiddelde slotkoers van de laatste dagen is en waar dat voor dient. Doe hetzelfde met "EMA 50". Doe het met "Bollinger 20, 2", "RSI 14" en "MACD 12/26/9". De RSI-tip vertelt wat boven 70 en onder 30 betekent.
 2. Druk op Tab om zonder muis door de besturing te gaan: elke indicatorbesturing toont zijn tooltip zodra hij focus krijgt, en hij verdwijnt als je verder gaat.
 3. Druk "Indicator guide...": een venster legt elke indicator uit onder "What it shows", "How to read it" en "Keep in mind", en noemt dan wat woorden als "overbought" en "trend" betekenen. Scrol met de pijltjestoetsen of Page Down, en sluit met Escape.
 4. Lees de teksten als iemand die nooit een indicator heeft gebruikt: is er een woord dat je niet kent en dat niet in de lijst aan het eind staat?
@@ -567,8 +568,8 @@ In de app (`python -m aexapp`), met de echte data:
 
 1. De tabel heeft een kolom "Signal" vóór "Date". Een aandeel waarbij het 50-daagse gemiddelde het 200-daagse in de laatste 10 handelsdagen kruiste toont `▲ Golden Cross` of `▼ Death Cross`; de meeste rijen zijn leeg, want kruisingen zijn zeldzaam. Hover over de kop: die zegt wat de kolom betekent.
 2. Hover over een gevulde cel: de tooltip noemt de dag en hoeveel handelsdagen geleden het was, en zegt dat het de toekomst niet voorspelt. Klik de kop om die rijen bovenaan te zetten.
-3. Dubbelklik een aandeel, druk "Advanced" en vink "Golden/Death Cross" aan: een groene `▲ Golden Cross` of een oranje `▼ Death Cross` verschijnt bij elke kruising in de opgeslagen historie (gebruik Max of 5Y om meer dan het laatste jaar te zien). Zoom in: de markeringen houden hun grootte. Beweeg de muis naar de kruisingsdag: de regel boven de kaart eindigt met de naam.
-4. Klap "Advanced" weer in: de knop zegt `Advanced (Crosses on) ▸`, en de markeringen blijven. Sluit de kaart en open een andere: het vakje is nog aangevinkt.
+3. Dubbelklik een aandeel, vink "Golden/Death Cross" aan: een groene `▲ Golden Cross` of een oranje `▼ Death Cross` verschijnt bij elke kruising in de opgeslagen historie (gebruik Max of 5Y om meer dan het laatste jaar te zien). Zoom in: de markeringen houden hun grootte. Beweeg de muis naar de kruisingsdag: de regel boven de kaart eindigt met de naam.
+4. Sluit de kaart en open een andere: het vakje is nog aangevinkt.
 5. Open een aandeel met minder dan 200 dagen historie: het vakje aanvinken toont niets en geeft geen fout.
 
 ## 40. ATR-volatiliteitspaneel
@@ -577,15 +578,15 @@ In de app (`python -m aexapp`), met de echte data:
 .venv/bin/python scripts/examples/atr_demo.py pictures/atr.png
 ```
 
-Offline, verzonnen prijzen. Een aandeel beweegt 40 dagen ongeveer 1 euro per dag, daarna 4 euro per dag, met een gat van 6 euro op dag 50. Hij vinkt het ATR-vakje aan en print het legendalabel en de hovertekst van enkele dagen, controleert de eerste waarde met de hand (1.00), laat zien dat het gat meetelt (de true range is 8.1 waar high − low 4.0 is), zet de periode op 5, en laat de ingeklapte knop zien (`Advanced (ATR on) ▸`). `pictures/atr.png` toont de kaart met het paneel (maak eerst de map aan, of laat het argument weg).
+Offline, verzonnen prijzen. Een aandeel beweegt 40 dagen ongeveer 1 euro per dag, daarna 4 euro per dag, met een gat van 6 euro op dag 50. Hij vinkt het ATR-vakje aan en print het legendalabel en de hovertekst van enkele dagen, controleert de eerste waarde met de hand (1.00), laat zien dat het gat meetelt (de true range is 8.1 waar high − low 4.0 is), zet de periode op 5. `pictures/atr.png` toont de kaart met het paneel (maak eerst de map aan, of laat het argument weg).
 
 In de app (`python -m aexapp`), met de echte data:
 
-1. Dubbelklik een aandeel, druk "Advanced" en vink "ATR 14" aan: onderaan verschijnt een paneel met een bruine lijn, en de datums verhuizen eronder. De legenda in het paneel noemt de nieuwste waarde, bijvoorbeeld `ATR 14: 6.80`.
+1. Dubbelklik een aandeel, vink "ATR 14" aan: onderaan verschijnt een paneel met een bruine lijn, en de datums verhuizen eronder. De legenda in het paneel noemt de nieuwste waarde, bijvoorbeeld `ATR 14: 6.80`.
 2. Beweeg de muis over de kaart: de regel erboven eindigt met `ATR 14 ...` voor die dag. Waarden in euro zijn groter voor een duur aandeel dan voor een goedkoop.
 3. Zoom of druk 1M: het paneel beweegt mee met de prijskaart, en zijn as past op de dagen in beeld.
 4. Verander het getal naast "ATR 14" (bijvoorbeeld naar 5): de lijn volgt de schommelingen sneller en het label zegt `ATR 5`. Laat de muis op het vakje rusten: de tooltip legt het uit. Controleer dat "Indicator guide..." een ATR-sectie heeft.
-5. Klap "Advanced" in: de knop noemt het (`Advanced (ATR on) ▸`). Sluit de kaart en open een andere: het paneel en de periode zijn terug.
+5. Sluit de kaart en open een andere: het paneel en de periode zijn terug.
 
 ## 41. Parabolic SAR
 
@@ -597,11 +598,11 @@ Offline, verzonnen prijzen. Een aandeel stijgt 40 dagen, daalt 40 en stijgt weer
 
 In de app (`python -m aexapp`), met de echte data:
 
-1. Dubbelklik een aandeel, druk "Advanced" en vink "Parabolic SAR" aan: groene stippen verschijnen onder de kaarsen terwijl de prijs stijgt en oranje stippen erboven terwijl hij daalt. Een grotere ruit markeert elke dag dat de stippen naar de andere kant springen. Gebruik 6M of 1Y om meerdere omslagen te zien.
+1. Dubbelklik een aandeel, vink "Parabolic SAR" aan: groene stippen verschijnen onder de kaarsen terwijl de prijs stijgt en oranje stippen erboven terwijl hij daalt. Een grotere ruit markeert elke dag dat de stippen naar de andere kant springen. Gebruik 6M of 1Y om meerdere omslagen te zien.
 2. Beweeg de muis over de kaart: de regel erboven eindigt met `SAR 98.11 (uptrend)`, en op een omslagdag met `(downtrend, flipped)`.
 3. Verander het getal naast "Parabolic SAR" (bijvoorbeeld naar 0.10): de stippen volgen de prijs dichter en slaan vaker om. Het vak gaat niet boven 0.20.
 4. Laat de muis op het vakje rusten: de tooltip zegt wat de stippen betekenen. "Indicator guide..." heeft een Parabolic SAR-sectie.
-5. Klap "Advanced" in: de knop zegt `Advanced (SAR on) ▸`. Sluit de kaart en open een andere: de stippen en de factor zijn terug.
+5. Sluit de kaart en open een andere: de stippen en de factor zijn terug.
 
 ## 42. Interfacevarianten vergelijken
 
@@ -704,15 +705,15 @@ In de app:
 .venv/bin/python scripts/examples/gaps_demo.py pictures/gaps.png
 ```
 
-Offline, verzonnen prijzen. Een aandeel van 60 dagen heeft een gap omhoog van 3.0% op dag 20, een gap omlaag van 4.0% op dag 40 en een dag die precies op de vorige hoogste koers opent (geen gap). Hij vindt de gaps alleen uit de opgeslagen balken (dag 20 en 40), vinkt "Opening gaps" aan (twee vlakitems), print de hovertekst van de gapdagen (`Gap up 3.0% (open 103.93, previous high 100.90)`, `Gap down 4.0% (open 105.47, previous low 109.86)`) en van een dag zonder gap, controleert één grootte met de hand (3.00%), en toont de opgeslagen keuze en de ingeklapte knop (`Advanced (Gaps on) ▸`). `pictures/gaps.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+Offline, verzonnen prijzen. Een aandeel van 60 dagen heeft een gap omhoog van 3.0% op dag 20, een gap omlaag van 4.0% op dag 40 en een dag die precies op de vorige hoogste koers opent (geen gap). Hij vindt de gaps alleen uit de opgeslagen balken (dag 20 en 40), vinkt "Opening gaps" aan (twee vlakitems), print de hovertekst van de gapdagen (`Gap up 3.0% (open 103.93, previous high 100.90)`, `Gap down 4.0% (open 105.47, previous low 109.86)`) en van een dag zonder gap, controleert één grootte met de hand (3.00%), en toont de opgeslagen keuze. `pictures/gaps.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
 
 In de app (`python -m aexapp`), met de echte data:
 
-1. Dubbelklik een aandeel, druk "Advanced" en vink "Opening gaps" aan. Gebruik 3M of 6M. Een groen vlak over een strook boven een kaars is een dag die opende boven de hoogste koers van de dag ervoor; een oranje vlak onder een kaars is een dag die opende onder de laagste koers van de dag ervoor.
+1. Dubbelklik een aandeel, vink "Opening gaps" aan. Gebruik 3M of 6M. Een groen vlak over een strook boven een kaars is een dag die opende boven de hoogste koers van de dag ervoor; een oranje vlak onder een kaars is een dag die opende onder de laagste koers van de dag ervoor.
 2. Beweeg de muis over de dag na een vlak: de regel boven de grafiek eindigt met `Gap up 2.1% (open ..., previous high ...)` of `Gap down ...`. Op een dag zonder vlak staat zo'n tekst er niet.
 3. Vergelijk één gap met de kaarsen: de opening van de dag ligt aan de verre rand van het vlak en de vorige hoogste (of laagste) koers aan de nabije rand. Het percentage is de hoogte van het vlak als deel van die vorige hoogste (of laagste) koers.
 4. Haal het vinkje weg: de vlakken verdwijnen. Laat de muis op het vakje rusten: de tooltip zegt wat een gap is. "Indicator guide..." heeft een sectie "Opening gaps".
-5. Klap "Advanced" in: de knop zegt `Advanced (Gaps on) ▸`. Sluit de kaart en open een andere: de vlakken zijn terug. Zet gerust eerst het netwerk uit: er verandert niets, de gaps komen uit de opgeslagen prijzen.
+5. Sluit de kaart en open een andere: de vlakken zijn terug. Zet gerust eerst het netwerk uit: er verandert niets, de gaps komen uit de opgeslagen prijzen.
 
 ## 49. Divergence tussen koers en RSI
 
@@ -720,15 +721,15 @@ In de app (`python -m aexapp`), met de echte data:
 .venv/bin/python scripts/examples/divergence_demo.py pictures/divergence.png
 ```
 
-Offline, verzonnen prijzen. De koers daalt hard naar 90, veert op en zakt langzaam naar 89 (een lager dieptepunt terwijl de RSI een hoger dieptepunt maakt), en stijgt later naar 110 en kruipt naar 111 (een hoger hoogtepunt met een lager RSI-hoogtepunt). Hij vindt beide uit de opgeslagen slotkoersen en de RSI (dag 28 en 52), vinkt "Divergence" aan (vier items: een gestippelde lijn en een naam per markering) terwijl het RSI-paneel uit blijft, print de hovertekst van de twee dagen (`Bullish divergence (price 89.00 below 90.00, RSI 5 11.6 above 0.0)`, `Bearish divergence (price 110.00 above 109.00, RSI 5 88.2 below 94.0)`) en van een gewone dag, toont dat een look-back van 10 niets vindt omdat de swings 15 balken uit elkaar liggen, en toont de opgeslagen keuze en de ingeklapte knop (`Advanced (Divergence on) ▸`). `pictures/divergence.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+Offline, verzonnen prijzen. De koers daalt hard naar 90, veert op en zakt langzaam naar 89 (een lager dieptepunt terwijl de RSI een hoger dieptepunt maakt), en stijgt later naar 110 en kruipt naar 111 (een hoger hoogtepunt met een lager RSI-hoogtepunt). Hij vindt beide uit de opgeslagen slotkoersen en de RSI (dag 28 en 52), vinkt "Divergence" aan (vier items: een gestippelde lijn en een naam per markering) terwijl het RSI-paneel uit blijft, print de hovertekst van de twee dagen (`Bullish divergence (price 89.00 below 90.00, RSI 5 11.6 above 0.0)`, `Bearish divergence (price 110.00 above 109.00, RSI 5 88.2 below 94.0)`) en van een gewone dag, toont dat een look-back van 10 niets vindt omdat de swings 15 balken uit elkaar liggen, en toont de opgeslagen keuze. `pictures/divergence.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
 
 In de app (`python -m aexapp`), met de echte data:
 
-1. Dubbelklik een aandeel, druk "Advanced" en vink "Divergence" aan. Gebruik 6M of 1Y. Een gestippelde groene lijn onder de koers, met `▲ Bullish divergence`, verbindt twee dieptepunten; een gestippelde oranje lijn erboven, met `▼ Bearish divergence`, verbindt twee hoogtepunten. Vink ook "RSI 14" aan om het RSI-paneel onder de grafiek te zien.
+1. Dubbelklik een aandeel, vink "Divergence" aan. Gebruik 6M of 1Y. Een gestippelde groene lijn onder de koers, met `▲ Bullish divergence`, verbindt twee dieptepunten; een gestippelde oranje lijn erboven, met `▼ Bearish divergence`, verbindt twee hoogtepunten. Vink ook "RSI 14" aan om het RSI-paneel onder de grafiek te zien.
 2. Kijk in het RSI-paneel naar de twee dagen van een groene lijn: de koers is lager bij het tweede dieptepunt, de RSI is hoger. Bij een oranje lijn is de koers hoger bij het tweede hoogtepunt en de RSI lager.
 3. Beweeg de muis over het einde van een lijn: de regel boven de grafiek eindigt met `Bullish divergence (price ... below ..., RSI 14 ... above ...)`.
 4. Verander het getal naast "Divergence" (bijvoorbeeld naar 10, daarna naar 40): een kleiner getal houdt alleen keerpunten dicht bij elkaar, een groter getal vindt meer markeringen. Het vak blijft tussen 5 en 100.
-5. Laat de muis op het vakje rusten: de tooltip zegt wat een divergence is. "Indicator guide..." heeft een sectie "Divergence" en een woord in de woordenlijst. Klap "Advanced" in: de knop zegt `Advanced (Divergence on) ▸`. Sluit de kaart en open een andere: de markeringen en het getal zijn terug.
+5. Laat de muis op het vakje rusten: de tooltip zegt wat een divergence is. "Indicator guide..." heeft een sectie "Divergence" en een woord in de woordenlijst. Sluit de kaart en open een andere: de markeringen en het getal zijn terug.
 
 ## 50. ADX-paneel voor trendsterkte
 
@@ -736,15 +737,15 @@ In de app (`python -m aexapp`), met de echte data:
 .venv/bin/python scripts/examples/adx_demo.py pictures/adx.png
 ```
 
-Offline, verzonnen prijzen. Een aandeel beweegt 50 dagen zijwaarts, stijgt 50 dagen gestaag en beweegt daarna weer 40 dagen zijwaarts. Hij vinkt "ADX 14" aan en print de legenda (`ADX 14: 15.9`, `+DI: 23.9`, `-DI: 24.2`), de hovertekst van een zijwaartse dag (`ADX 14 5.2 weak (+DI 24.8, -DI 21.5)`) en van een dag in de stijging (`ADX 14 64.8 strong (+DI 40.3, -DI 7.7)`), controleert de eerste +DI met de hand (21.93, op dag 14) en toont dat de eerste ADX op dag 27 komt (2 × periode − 1), de gestreepte lijn bij 25, dat periode 7 de eerste ADX op dag 13 geeft, de opgeslagen keuze en de ingeklapte knop (`Advanced (ADX on) ▸`). `pictures/adx.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+Offline, verzonnen prijzen. Een aandeel beweegt 50 dagen zijwaarts, stijgt 50 dagen gestaag en beweegt daarna weer 40 dagen zijwaarts. Hij vinkt "ADX 14" aan en print de legenda (`ADX 14: 15.9`, `+DI: 23.9`, `-DI: 24.2`), de hovertekst van een zijwaartse dag (`ADX 14 5.2 weak (+DI 24.8, -DI 21.5)`) en van een dag in de stijging (`ADX 14 64.8 strong (+DI 40.3, -DI 7.7)`), controleert de eerste +DI met de hand (21.93, op dag 14) en toont dat de eerste ADX op dag 27 komt (2 × periode − 1), de gestreepte lijn bij 25, dat periode 7 de eerste ADX op dag 13 geeft, de opgeslagen keuze. `pictures/adx.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
 
 In de app (`python -m aexapp`), met de echte data:
 
-1. Dubbelklik een aandeel, druk "Advanced" en vink "ADX 14" aan. Onderaan verschijnt een paneel met een dikke zwarte lijn (ADX), een gestreepte groene lijn (+DI), een gestippelde oranje lijn (-DI) en een gestreepte grijze lijn bij 25. Gebruik 1Y om meerdere trends te zien.
+1. Dubbelklik een aandeel, vink "ADX 14" aan. Onderaan verschijnt een paneel met een dikke zwarte lijn (ADX), een gestreepte groene lijn (+DI), een gestippelde oranje lijn (-DI) en een gestreepte grijze lijn bij 25. Gebruik 1Y om meerdere trends te zien.
 2. Zoek een stuk waar de koers gestaag stijgt of daalt: de zwarte lijn klimt boven de grijze lijn. Waar de koers alleen wiebelt, blijft hij eronder. Controleer dat de groene lijn boven de oranje ligt terwijl de koers stijgt en eronder terwijl hij daalt.
 3. Beweeg de muis over de grafiek: de regel erboven eindigt met `ADX 14 27.3 strong (+DI ..., -DI ...)`, of `weak` bij 25 of lager. Vroeg in de geschiedenis eindigt hij met `ADX 14 -`.
 4. Verander het getal naast "ADX 14" (bijvoorbeeld naar 7): de lijnen reageren sneller. Het vak blijft tussen 2 en 100. Zoom de prijskaart: het paneel beweegt mee.
-5. Laat de muis op het vakje rusten: de tooltip zegt wat de ADX vertelt. "Indicator guide..." heeft een sectie "ADX (trendsterkte)". Klap "Advanced" in: de knop zegt `Advanced (ADX on) ▸`. Sluit de kaart en open een andere: het paneel en het getal zijn terug.
+5. Laat de muis op het vakje rusten: de tooltip zegt wat de ADX vertelt. "Indicator guide..." heeft een sectie "ADX (trendsterkte)". Sluit de kaart en open een andere: het paneel en het getal zijn terug.
 
 ## 51. Stochastic Oscillator-paneel
 
@@ -752,15 +753,15 @@ In de app (`python -m aexapp`), met de echte data:
 .venv/bin/python scripts/examples/stochastic_demo.py pictures/stochastic.png
 ```
 
-Offline, verzonnen prijzen. Een aandeel zwaait 140 dagen in golven op en neer. Hij vinkt "Stochastic 14/3/3" aan en print de legenda (`%K: 59.6`, `%D: 71.1`), de hovertekst van een dag bij een top (`Stochastic 14/3/3 %K 92.4 overbought %D 92.1`) en bij een bodem (`... %K 8.3 oversold %D 8.5`), controleert de eerste %K met de hand (33.66, op dag 15 = k + smooth − 2) en toont dat de eerste %D twee dagen later komt, de gestreepte lijnen bij 20 en 80, dat periodes 5/3/1 de eerste %K op dag 4 geven, de opgeslagen keuze en de ingeklapte knop (`Advanced (Stochastic on) ▸`). `pictures/stochastic.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+Offline, verzonnen prijzen. Een aandeel zwaait 140 dagen in golven op en neer. Hij vinkt "Stochastic 14/3/3" aan en print de legenda (`%K: 59.6`, `%D: 71.1`), de hovertekst van een dag bij een top (`Stochastic 14/3/3 %K 92.4 overbought %D 92.1`) en bij een bodem (`... %K 8.3 oversold %D 8.5`), controleert de eerste %K met de hand (33.66, op dag 15 = k + smooth − 2) en toont dat de eerste %D twee dagen later komt, de gestreepte lijnen bij 20 en 80, dat periodes 5/3/1 de eerste %K op dag 4 geven, de opgeslagen keuze. `pictures/stochastic.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
 
 In de app (`python -m aexapp`), met de echte data:
 
-1. Dubbelklik een aandeel, druk "Advanced" en vink "Stochastic 14/3/3" aan. Onderaan verschijnt een paneel met een dikke blauwe lijn (%K), een gestreepte oranje lijn (%D) en gestreepte grijze lijnen bij 20 en 80. Gebruik 1Y om meerdere zwaaien te zien.
+1. Dubbelklik een aandeel, vink "Stochastic 14/3/3" aan. Onderaan verschijnt een paneel met een dikke blauwe lijn (%K), een gestreepte oranje lijn (%D) en gestreepte grijze lijnen bij 20 en 80. Gebruik 1Y om meerdere zwaaien te zien.
 2. Zoek een top in de prijskaart: de blauwe lijn zit dicht bij of boven de bovenste grijze lijn. Bij een dal zit hij dicht bij of onder de onderste. De oranje lijn volgt de blauwe iets later.
 3. Beweeg de muis over de grafiek: de regel erboven eindigt met `Stochastic 14/3/3 %K 85.2 overbought %D 78.0`, of `oversold` onder 20. Vroeg in de geschiedenis eindigt hij met `%K - %D -`.
-4. Druk "Stochastic..." en verander een getal (bijvoorbeeld de %K-periode naar 5, of de afvlakking naar 1): de lijnen reageren sneller. Elk vak blijft tussen 1 en 100 en Cancel verandert niets. Zoom de prijskaart: het paneel beweegt mee.
-5. Laat de muis op het vakje rusten: de tooltip zegt wat de oscillator vertelt. "Indicator guide..." heeft een sectie "Stochastic (positie in de recente bandbreedte)". Klap "Advanced" in: de knop zegt `Advanced (Stochastic on) ▸`. Sluit de kaart en open een andere: het paneel en de getallen zijn terug.
+4. Druk op de instellingenknop naast Stochastic en verander een getal (bijvoorbeeld de %K-periode naar 5, of de afvlakking naar 1): de lijnen reageren sneller. Elk vak blijft tussen 1 en 100 en Cancel verandert niets. Zoom de prijskaart: het paneel beweegt mee.
+5. Laat de muis op het vakje rusten: de tooltip zegt wat de oscillator vertelt. "Indicator guide..." heeft een sectie "Stochastic (positie in de recente bandbreedte)". Sluit de kaart en open een andere: het paneel en de getallen zijn terug.
 
 ## 52. Candlestick patterns
 
@@ -768,15 +769,15 @@ In de app (`python -m aexapp`), met de echte data:
 .venv/bin/python scripts/examples/patterns_demo.py pictures/patterns.png
 ```
 
-Offline, verzonnen prijzen. Een koers daalt, stijgt en daalt weer, met één voorbeeld van elke vorm erin gezet. Het script print wat uit de opgeslagen balken alleen wordt gevonden (hammer op dag 8, bullish engulfing op 11, doji op 18, hanging man op 20, shooting star op 22, bearish engulfing op 24), vinkt "Candlestick patterns" aan en telt drie groepen tekens (6 tekens), print de hovertekst van elk (`Hammer (bullish)`, `Doji (neutral)`, ...) en van een dag zonder patroon, controleert de hammer met de hand aan de regel (lijf 0.40 van een bandbreedte van 2.10, onderste schaduw 1.60), en toont de opgeslagen keuze en de ingeklapte knop (`Advanced (Patterns on) ▸`). `pictures/patterns.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+Offline, verzonnen prijzen. Een koers daalt, stijgt en daalt weer, met één voorbeeld van elke vorm erin gezet. Het script print wat uit de opgeslagen balken alleen wordt gevonden (hammer op dag 8, bullish engulfing op 11, doji op 18, hanging man op 20, shooting star op 22, bearish engulfing op 24), vinkt "Candlestick patterns" aan en telt drie groepen tekens (6 tekens), print de hovertekst van elk (`Hammer (bullish)`, `Doji (neutral)`, ...) en van een dag zonder patroon, controleert de hammer met de hand aan de regel (lijf 0.40 van een bandbreedte van 2.10, onderste schaduw 1.60), en toont de opgeslagen keuze. `pictures/patterns.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
 
 In de app (`python -m aexapp`), met de echte data:
 
-1. Dubbelklik een aandeel, druk "Advanced" en vink "Candlestick patterns" aan. Naast sommige kaarsen verschijnen kleine tekens: groene driehoeken omhoog onder een kaars, oranje driehoeken omlaag erboven, grijze ruiten boven een kaars. Gebruik 3M of 6M zodat de kaarsen groot genoeg zijn om te zien.
+1. Dubbelklik een aandeel, vink "Candlestick patterns" aan. Naast sommige kaarsen verschijnen kleine tekens: groene driehoeken omhoog onder een kaars, oranje driehoeken omlaag erboven, grijze ruiten boven een kaars. Gebruik 3M of 6M zodat de kaarsen groot genoeg zijn om te zien.
 2. Beweeg de muis over een gemarkeerde kaars: de regel boven de grafiek eindigt met de naam en de kant, bijvoorbeeld `Hammer (bullish)` of `Bearish engulfing (bearish)`. Bij een kaars zonder teken eindigt hij zoals gewoonlijk.
 3. Controleer er een op het oog. Een doji heeft een open en een close die bijna even hoog liggen. Een hammer heeft een klein lijf bovenin en een lange staart omlaag, na een paar dalende dagen; dezelfde kaars na stijgende dagen is een hanging man. Bij een engulfing-paar bedekt het lijf van de tweede dag het hele lijf van de eerste, in de tegenovergestelde kleur.
 4. Haal het vinkje weg: de tekens verdwijnen en de hovertekst heeft geen patroonnaam.
-5. Laat de muis op het vakje rusten: de tooltip zegt wat de tekens zijn. "Indicator guide..." heeft een sectie "Candlestick patterns". Klap "Advanced" in: de knop zegt `Advanced (Patterns on) ▸`. Sluit de kaart en open een andere: de tekens zijn terug.
+5. Laat de muis op het vakje rusten: de tooltip zegt wat de tekens zijn. "Indicator guide..." heeft een sectie "Candlestick patterns". Sluit de kaart en open een andere: de tekens zijn terug.
 
 ## 53. On-Balance Volume-paneel
 
@@ -784,15 +785,15 @@ In de app (`python -m aexapp`), met de echte data:
 .venv/bin/python scripts/examples/obv_demo.py pictures/obv.png
 ```
 
-Offline, verzonnen prijzen. Een aandeel stijgt 120 dagen in een patroon van twee stijgende dagen en één dalende. In de eerste 60 dagen is de drukke handel op de stijgende dagen, in de volgende 60 op de dalende dagen, zodat de koers blijft klimmen terwijl de lijn omlaag draait. Het script vinkt "On-Balance Volume" aan en print de eerste zeven waarden met de hand en uit de grafiek (`0, 500000, 400000, 900000, 1400000, 1300000, 1800000`, dezelfde), de hovertekst van drie dagen (`OBV 500k`, `OBV 400k`, `OBV 13.80M`), het meningsverschil (de lijn piekt op dag 61 op 17,700,000 met de koers op 126.0; op de laatste dag is de koers 148.0, 22.0 hoger, en de lijn 11,500,000), dat het paneel de tijdas deelt, de opgeslagen keuze (`{'on': True}`) en de ingeklapte knop (`Advanced (OBV on) ▸`), en dat een index zonder volume een leeg paneel krijgt (`OBV (no volume)`). `pictures/obv.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+Offline, verzonnen prijzen. Een aandeel stijgt 120 dagen in een patroon van twee stijgende dagen en één dalende. In de eerste 60 dagen is de drukke handel op de stijgende dagen, in de volgende 60 op de dalende dagen, zodat de koers blijft klimmen terwijl de lijn omlaag draait. Het script vinkt "On-Balance Volume" aan en print de eerste zeven waarden met de hand en uit de grafiek (`0, 500000, 400000, 900000, 1400000, 1300000, 1800000`, dezelfde), de hovertekst van drie dagen (`OBV 500k`, `OBV 400k`, `OBV 13.80M`), het meningsverschil (de lijn piekt op dag 61 op 17,700,000 met de koers op 126.0; op de laatste dag is de koers 148.0, 22.0 hoger, en de lijn 11,500,000), dat het paneel de tijdas deelt, de opgeslagen keuze (`{'on': True}`), en dat een index zonder volume een leeg paneel krijgt (`OBV (no volume)`). `pictures/obv.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
 
 In de app (`python -m aexapp`), met de echte gegevens:
 
-1. Dubbelklik een aandeel, druk "Advanced" en vink "On-Balance Volume" aan. Onderaan verschijnt een paneel met één dikke lijn, die op de eerste dag bij 0 begint, en een dunne grijze lijn bij 0. Gebruik 1Y of 5Y om de vorm te zien.
+1. Dubbelklik een aandeel, vink "On-Balance Volume" aan. Onderaan verschijnt een paneel met één dikke lijn, die op de eerste dag bij 0 begint, en een dunne grijze lijn bij 0. Gebruik 1Y of 5Y om de vorm te zien.
 2. Kijk recht naar beneden door de grafiek. Als de koers stijgt, stijgt de lijn meestal ook. Zoek een stuk waar de koers een nieuw hoogtepunt haalt en de lijn niet (of andersom): dat is het meningsverschil waar het paneel voor is.
 3. Beweeg de muis over de grafiek: de regel erboven eindigt met `OBV 1.25M` (of `-350k`). Op de eerste dag is het `OBV 0`. De getallen op de as zijn ook kort (`15.0M`).
 4. Zoom de koersgrafiek (1M, daarna Max): het paneel beweegt mee en zijn verticale schaal past bij de dagen in beeld. Open de AEX-index: die heeft geen volume, dus het paneel is leeg en de as zegt `OBV (no volume)`.
-5. Houd de muis op het vakje: de tooltip zegt wat de lijn is. "Indicator guide..." heeft een sectie "On-Balance Volume (lopend saldo van het volume)". Klap "Advanced" in: de knop zegt `Advanced (OBV on) ▸`. Sluit de grafiek en open een andere: het paneel is terug.
+5. Houd de muis op het vakje: de tooltip zegt wat de lijn is. "Indicator guide..." heeft een sectie "On-Balance Volume (lopend saldo van het volume)". Sluit de grafiek en open een andere: het paneel is terug.
 
 ## 54. Price levels
 
@@ -800,15 +801,15 @@ In de app (`python -m aexapp`), met de echte gegevens:
 .venv/bin/python scripts/examples/levels_demo.py pictures/levels.png
 ```
 
-Offline, verzonnen prijzen. Een aandeel zwaait 150 dagen tussen ongeveer 90 en 110. Het script vinkt de drie vakjes één voor één aan en print de lijnen die elk tekent met hun labels (`Resistance 111.13` en `Support 88.83`; `R2 99.20`, `R1 98.40`, `PP 97.60`, `S1 96.80`, `S2 96.00`; `38.2% 102.71`, `50.0% 100.04`, `61.8% 97.37`), controleert de pivot points en de Fibonacci-niveaus met de hand aan de formules (dezelfde getallen), kiest de dagen 20 tot 60 voor de beweging (high 110.91, low 88.78), vinkt één soort uit en laat zien dat de andere twee blijven, print de zin die een schermlezer krijgt, en toont de opgeslagen keuze (`{'on': True, 'start': '2026-01-25', 'end': '2026-03-06'}`) en de ingeklapte knop (`Advanced (Support, Pivots, Fibonacci on) ▸`). `pictures/levels.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
+Offline, verzonnen prijzen. Een aandeel zwaait 150 dagen tussen ongeveer 90 en 110. Het script vinkt de drie vakjes één voor één aan en print de lijnen die elk tekent met hun labels (`Resistance 111.13` en `Support 88.83`; `R2 99.20`, `R1 98.40`, `PP 97.60`, `S1 96.80`, `S2 96.00`; `38.2% 102.71`, `50.0% 100.04`, `61.8% 97.37`), controleert de pivot points en de Fibonacci-niveaus met de hand aan de formules (dezelfde getallen), kiest de dagen 20 tot 60 voor de beweging (high 110.91, low 88.78), vinkt één soort uit en laat zien dat de andere twee blijven, print de zin die een schermlezer krijgt, en toont de opgeslagen keuze (`{'on': True, 'start': '2026-01-25', 'end': '2026-03-06'}`). `pictures/levels.png` toont de grafiek (maak eerst de map aan, of laat het argument weg).
 
 In de app (`python -m aexapp`), met de echte gegevens:
 
-1. Dubbelklik een aandeel, druk "Advanced" en vink "Support and resistance" aan. Gestreepte lijnen verschijnen over de koersgrafiek, oranje boven de laatste koers en groen eronder, elk met het label `Resistance 111.13` of `Support 88.83`. Gebruik 1Y om de bewegingen te zien waar ze vandaan komen: de koers keerde bij of vlak bij elke lijn meer dan eens.
+1. Dubbelklik een aandeel, vink "Support and resistance" aan. Gestreepte lijnen verschijnen over de koersgrafiek, oranje boven de laatste koers en groen eronder, elk met het label `Resistance 111.13` of `Support 88.83`. Gebruik 1Y om de bewegingen te zien waar ze vandaan komen: de koers keerde bij of vlak bij elke lijn meer dan eens.
 2. Vink "Pivot points" aan: vijf gestippelde lijnen `R2`, `R1`, `PP`, `S1` en `S2` verschijnen, elk met zijn koers als label. Controleer `PP` met de hand: tel de hoogste, de laagste en de slotkoers van de laatste dag op (beweeg de muis over de laatste kaars) en deel door 3.
-3. Vink "Fibonacci" aan: drie paarse streep-stippellijnen bij 38,2%, 50,0% en 61,8% van de beweging tussen de hoogste en de laagste koers van de laatste 120 dagen. Druk "Fibonacci...", vink "Choose the days of the swing myself" aan, kies twee dagen rond een duidelijke top en een duidelijk dal en druk OK: de lijnen verschuiven naar die beweging. Cancel verandert niets.
+3. Vink "Fibonacci" aan: drie paarse streep-stippellijnen bij 38,2%, 50,0% en 61,8% van de beweging tussen de hoogste en de laagste koers van de laatste 120 dagen. Druk op de instellingenknop naast Fibonacci, vink "Choose the days of the swing myself" aan, kies twee dagen rond een duidelijke top en een duidelijk dal en druk OK: de lijnen verschuiven naar die beweging. Cancel verandert niets.
 4. Vink één vakje uit: alleen die soort verdwijnt. Zoom de koersgrafiek (1M, daarna Max): de lijnen blijven en de koersschaal wordt niet uitgerekt door een lijn ver weg.
-5. Houd de muis op elk vakje: de tooltip zegt wat de lijnen zijn. "Indicator guide..." heeft de secties "Support and resistance", "Pivot points" en "Fibonacci levels". Klap "Advanced" in: de knop noemt wat aan staat. Sluit de grafiek en open een andere: de lijnen en de gekozen beweging zijn terug.
+5. Houd de muis op elk vakje: de tooltip zegt wat de lijnen zijn. "Indicator guide..." heeft de secties "Support and resistance", "Pivot points" en "Fibonacci levels". Sluit de grafiek en open een andere: de lijnen en de gekozen beweging zijn terug.
 
 ## 55. De eigen naam van de app
 
@@ -971,7 +972,7 @@ Het eerste toont hoe goed de lijnkleuren afsteken. In de app:
 1. Open een grafiek. De achtergrond heeft de lichte krijtkleur en de assen zijn donkergroen.
 2. Stijgende candles zijn hol en dalende gevuld. Dagen met een volumepiek hebben donkere staven, andere dagen lichte.
 3. Zet SMA, EMA, de Bollinger Bands en de RSI aan. Elke lijn staat met naam in een legenda, en de EMA is gestreept.
-4. Beweeg de muis over de grafiek: het gestreepte dradenkruis en het raster zijn te zien. Zet onder "Advanced" steun en weerstand aan: de labels zijn leesbaar.
+4. Beweeg de muis over de grafiek: het gestreepte dradenkruis en het raster zijn te zien. Zet in het paneel "Indicators" steun en weerstand aan: de labels zijn leesbaar.
 5. Selecteer een paar aandelen en kies "Compare selected". De index is een dikke gestreepte lijn en elk aandeel heeft een eigen kleur en streepstijl, ook met "Relative strength" aangevinkt.
 6. Zet software rendering aan en start opnieuw: de grafieken zien er hetzelfde uit, met minder vloeiende lijnen.
 

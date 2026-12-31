@@ -363,7 +363,7 @@ The first uses made-up closes; the second reads the stored closes of ASML from t
 .venv/bin/python scripts/examples/overlays_demo.py ASML.AS overlays.png
 ```
 
-In the app double-click a stock to open its chart. Tick "SMA 20": a solid blue line appears and a legend names it; tick "EMA 50" for a dashed orange one. Hover over the chart: the top line adds `SMA 20 ...` and `EMA 50 ...` values (a dash before the first day that has one). Press 1M, 6M, Max or zoom with the mouse: the lines stay and are right at the left edge. Press "Moving averages..." to change a period (pick 10, 20, 50, 100 or 200, or type your own such as 30): the checkbox text and legend change. Cancel changes nothing. Close the chart and open another: the choice is back (check 28). The demo works without a display: it ticks both averages, prints the legend and hover line, and writes `overlays.png` of ASML's stored prices (or made-up prices when you give no symbol).
+In the app double-click a stock to open its chart. Tick "SMA 20": a solid blue line appears and a legend names it; tick "EMA 50" for a dashed orange one. Hover over the chart: the top line adds `SMA 20 ...` and `EMA 50 ...` values (a dash before the first day that has one). Press 1M, 6M, Max or zoom with the mouse: the lines stay and are right at the left edge. Press the settings button beside SMA to change a period (pick 10, 20, 50, 100 or 200, or type your own such as 30): the checkbox text and legend change. Cancel changes nothing. Close the chart and open another: the choice is back (check 28). The demo works without a display: it ticks both averages, prints the legend and hover line, and writes `overlays.png` of ASML's stored prices (or made-up prices when you give no symbol).
 
 ## 25. RSI panel
 
@@ -371,7 +371,7 @@ In the app double-click a stock to open its chart. Tick "SMA 20": a solid blue l
 .venv/bin/python scripts/examples/rsi_demo.py ASML.AS rsi.png
 ```
 
-In the app double-click a stock, press "Advanced" and tick "RSI 14": a panel appears under the volume with a purple line between 0 and 100 and dashed guides at 30 (oversold) and 70 (overbought). Hover: the top line ends with `RSI 14 ...`. Press 1M or zoom with the mouse: the RSI panel zooms with the price chart (and with other open charts when "Link time axes" is on). Change the number next to the checkbox (2 to 100): the checkbox text and the line change. Untick it: the panel goes and the dates move back under the volume. Close the chart and open another: the choice is back (check 28). The demo works without a display and writes `rsi.png`.
+In the app double-click a stock, tick "RSI 14": a panel appears under the volume with a purple line between 0 and 100 and dashed guides at 30 (oversold) and 70 (overbought). Hover: the top line ends with `RSI 14 ...`. Press 1M or zoom with the mouse: the RSI panel zooms with the price chart (and with other open charts when "Link time axes" is on). Change the number next to the checkbox (2 to 100): the checkbox text and the line change. Untick it: the panel goes and the dates move back under the volume. Close the chart and open another: the choice is back (check 28). The demo works without a display and writes `rsi.png`.
 
 ## 26. Bollinger Bands
 
@@ -379,7 +379,7 @@ In the app double-click a stock, press "Advanced" and tick "RSI 14": a panel app
 .venv/bin/python scripts/examples/bollinger_demo.py ASML.AS bollinger.png
 ```
 
-In the app double-click a stock, press "Advanced" and tick "Bollinger 20, 2": three bluish-green lines appear over the candles (dotted upper and lower, solid middle) with a light shaded area between them, and the legend names them. Hover: the top line adds `BB upper / middle / lower`. Press 1M, Max or zoom: the bands stay, and the shaded area covers the whole history. Press "Bands..." to change the period (10, 20, 50, ... or type your own) and the standard deviations (0.5 to 5): the checkbox text and legend change. Cancel changes nothing. With the RSI panel off, the plots fill the window with no empty strip at the bottom. Close the chart and open another: the choice is back (check 28). The demo writes `bollinger.png`.
+In the app double-click a stock, tick "Bollinger 20, 2": three bluish-green lines appear over the candles (dotted upper and lower, solid middle) with a light shaded area between them, and the legend names them. Hover: the top line adds `BB upper / middle / lower`. Press 1M, Max or zoom: the bands stay, and the shaded area covers the whole history. Press the settings button of Bollinger to change the period (10, 20, 50, ... or type your own) and the standard deviations (0.5 to 5): the checkbox text and legend change. Cancel changes nothing. With the RSI panel off, the plots fill the window with no empty strip at the bottom. Close the chart and open another: the choice is back (check 28). The demo writes `bollinger.png`.
 
 ## 27. MACD panel
 
@@ -387,7 +387,7 @@ In the app double-click a stock, press "Advanced" and tick "Bollinger 20, 2": th
 .venv/bin/python scripts/examples/macd_demo.py ASML.AS macd.png
 ```
 
-In the app double-click a stock. The moving averages and the "Advanced" button are on the row under the hover line; Bollinger Bands, RSI and MACD are behind "Advanced" (check 35), in two more rows that wrap onto more lines when the window is narrow. Press "Advanced" and tick "MACD 12/26/9": a panel appears at the bottom with a histogram (green above zero, red below), a solid blue MACD line, a dashed orange signal line and a legend; the dates move under it. Hover: the top line ends with `MACD ... Signal ... Hist ...`. Zoom or press 1M: all panels move together. Tick RSI as well: the dates stay under the MACD panel; untick MACD and they move to the RSI panel. Press "MACD..." to change the periods (a fast value above the slow one is swapped). The window stays narrow even with every indicator on. Close the chart and open another: the choice is back (check 28). The demo writes `macd.png`.
+In the app double-click a stock. All indicators are listed beside the chart (check 35). Tick "MACD 12/26/9": a panel appears at the bottom with a histogram (green above zero, red below), a solid blue MACD line, a dashed orange signal line and a legend; the dates move under it. Hover: the top line ends with `MACD ... Signal ... Hist ...`. Zoom or press 1M: all panels move together. Tick RSI as well: the dates stay under the MACD panel; untick MACD and they move to the RSI panel. Press the settings button beside MACD to change the periods (a fast value above the slow one is swapped). The window stays narrow even with every indicator on. Close the chart and open another: the choice is back (check 28). The demo writes `macd.png`.
 
 ## 28. Saved indicator choices
 
@@ -397,7 +397,7 @@ In the app double-click a stock. The moving averages and the "Advanced" button a
 
 The demo uses a temporary settings file (never yours) and made-up prices. It turns indicators on, prints the saved JSON (`overlays` and `panels`), opens a second chart that comes up with the same choice, shows that a hand-edited bad value falls back to its default, that a damaged file gives the defaults and is kept as `settings.json.corrupt`, and that a file that cannot be written gives a plain message while the chart keeps working.
 
-In the app: open a chart, tick "SMA 20", press "Advanced", tick "RSI 14", set the RSI period to 9, press "Bands..." and tick the bands, close the chart and open another (or restart the app): the same indicators are on with the same periods. Open `settings.json` in the data folder (see check 7): under `indicators` you will see `overlays`, `panels` and `advanced_open`. To see the failure message, make `settings.json` read-only (or its folder), change an indicator and read the red line under the controls; the chart still works.
+In the app: open a chart, tick "SMA 20", tick "RSI 14", set the RSI period to 9, press the settings button of Bollinger and tick the bands, close the chart and open another (or restart the app): the same indicators are on with the same periods. Open `settings.json` in the data folder (see check 7): under `indicators` you will see `overlays`, `panels` and `unused`. To see the failure message, make `settings.json` read-only (or its folder), change an indicator and read the red line under the controls; the chart still works.
 
 ## 29. Installer
 
@@ -490,22 +490,23 @@ In the app (`python -m aexapp`), with the real data:
 
 The range uses closing prices, so it can differ a little from a site that shows intraday highs and lows.
 
-## 35. Advanced indicators folded away
+## 35. The list of indicators
 
-Note: the real app opens charts with the controls in the "Indicators" panel (check 46), where nothing is folded, so every "press Advanced" in these checks means: use the control in the panel. The fold described here is what a chart without panels shows (the example below).
+The indicators of a chart stand in one list, under headings.
 
 ```
-.venv/bin/python scripts/examples/advanced_indicators_demo.py pictures
+.venv/bin/python scripts/examples/indicator_panel_demo.py pictures
 ```
 
-Offline, made-up prices, a temporary settings file. It opens a chart as a new user sees it (only SMA, EMA and the button `Advanced ▸` in view), opens "Advanced", turns on RSI and MACD, folds it again (`Advanced (RSI, MACD on) ▸`; both panels are still drawn), and opens a second chart from the same settings file: it comes up folded, and after leaving the section open, expanded. `pictures/open.png` and `pictures/folded.png` show both states (create the folder first, or leave the argument out).
+Offline, made-up prices. It prints the list as it reads from top to bottom, changes the RSI period and takes the Parabolic SAR out of use. `pictures/panel.png` shows the chart with its list (create the folder first, or leave the argument out).
 
 In the app, double-click a stock:
 
-1. Only "SMA 20", "EMA 50", "Moving averages..." and "Advanced ▸" are above the chart; the chart has more room.
-2. Press "Advanced": "Bollinger 20, 2" with "Bands...", "RSI 14" with its period and "MACD 12/26/9" with "MACD..." appear, and the arrow turns to ▾. The button also works from the keyboard (Tab to it, then Space).
-3. Tick "RSI 14" and fold "Advanced" again: the RSI panel stays, and the button says `Advanced (RSI on) ▸`, so a hidden indicator is never a mystery.
-4. Leave it open, close the chart and open another (or restart the app): it comes up open. Fold it, and it comes up folded.
+1. The "Indicators" panel has the headings "On the price chart" and "Below the chart", and "My own indicators" once you have written one. There is no "Advanced" button.
+2. Each indicator is one row: a tick box and its name with the periods. "Volume average 20" has no tick box.
+3. Press the settings button at the right of "RSI 14" and choose 9: the row says "RSI 9" and the panel follows at once. Rows with nothing to set have no button.
+4. The guide, the keys, "Indicator settings..." and "My indicators..." are at the bottom. Tab goes through the rows in reading order.
+5. Make the window low: the list scrolls, and no name is cut off.
 
 ## 36. Indicator explanations
 
@@ -517,7 +518,7 @@ Offline, made-up prices. It prints the tooltip of every indicator control, shows
 
 In the app, double-click a stock:
 
-1. Rest the mouse on "SMA 20": a tooltip says it is the average closing price of the last few days and what that is for. Do the same with "EMA 50". Press "Advanced" and do it with "Bollinger 20, 2", "RSI 14" and "MACD 12/26/9". The RSI tip tells you what above 70 and below 30 mean.
+1. Rest the mouse on "SMA 20": a tooltip says it is the average closing price of the last few days and what that is for. Do the same with "EMA 50". Do it with "Bollinger 20, 2", "RSI 14" and "MACD 12/26/9". The RSI tip tells you what above 70 and below 30 mean.
 2. Press Tab to move through the controls without the mouse: each indicator control shows its tooltip as it gets focus, and it disappears when you move on.
 3. Press "Indicator guide...": a window explains each indicator under "What it shows", "How to read it" and "Keep in mind", then lists what words such as "overbought" and "trend" mean. Scroll it with the arrow keys or Page Down, and close it with Escape.
 4. Read the texts as someone who has never used an indicator: is there a word you do not know that is not in the list at the end?
@@ -567,8 +568,8 @@ In the app (`python -m aexapp`), with the real data:
 
 1. The table has a "Signal" column before "Date". A stock where the 50-day average crossed the 200-day average in the last 10 trading days shows `▲ Golden Cross` or `▼ Death Cross`; most rows are empty, because crossings are rare. Hover over the header: it says what the column means.
 2. Hover over a filled cell: the tooltip names the day and how many trading days ago it was, and says it does not predict the future. Click the header to bring those rows to the top.
-3. Double-click a stock, press "Advanced" and tick "Golden/Death Cross": a green `▲ Golden Cross` or an orange `▼ Death Cross` appears at each crossing in the stored history (use Max or 5Y to see more than the last year). Zoom in: the marks keep their size. Move the mouse to the crossing day: the line above the chart ends with the name.
-4. Fold "Advanced" again: the button says `Advanced (Crosses on) ▸`, and the marks stay. Close the chart and open another: the box is still ticked.
+3. Double-click a stock, tick "Golden/Death Cross": a green `▲ Golden Cross` or an orange `▼ Death Cross` appears at each crossing in the stored history (use Max or 5Y to see more than the last year). Zoom in: the marks keep their size. Move the mouse to the crossing day: the line above the chart ends with the name.
+4. Close the chart and open another: the box is still ticked.
 5. Open a stock with less than 200 days of history: ticking the box shows nothing and gives no error.
 
 ## 40. ATR volatility panel
@@ -577,15 +578,15 @@ In the app (`python -m aexapp`), with the real data:
 .venv/bin/python scripts/examples/atr_demo.py pictures/atr.png
 ```
 
-Offline, made-up prices. A stock moves about 1 euro a day for 40 days, then 4 euros a day, with a gap of 6 euros on day 50. It ticks the ATR box and prints the legend label and the hover text of some days, checks the first value by hand (1.00), shows that the gap counts (the true range is 8.1 where high − low is 4.0), changes the period to 5, and shows the folded button (`Advanced (ATR on) ▸`). `pictures/atr.png` shows the chart with the panel (create the folder first, or leave the argument out).
+Offline, made-up prices. A stock moves about 1 euro a day for 40 days, then 4 euros a day, with a gap of 6 euros on day 50. It ticks the ATR box and prints the legend label and the hover text of some days, checks the first value by hand (1.00), shows that the gap counts (the true range is 8.1 where high − low is 4.0), changes the period to 5. `pictures/atr.png` shows the chart with the panel (create the folder first, or leave the argument out).
 
 In the app (`python -m aexapp`), with the real data:
 
-1. Double-click a stock, press "Advanced" and tick "ATR 14": a panel appears at the bottom with a brown line, and the dates move under it. The legend in the panel names the latest value, for example `ATR 14: 6.80`.
+1. Double-click a stock, tick "ATR 14": a panel appears at the bottom with a brown line, and the dates move under it. The legend in the panel names the latest value, for example `ATR 14: 6.80`.
 2. Move the mouse over the chart: the line above ends with `ATR 14 ...` for that day. Values in euros are larger for an expensive stock than for a cheap one.
 3. Zoom or press 1M: the panel moves with the price chart, and its axis fits the days in view.
 4. Change the number next to "ATR 14" (for example to 5): the line follows the swings faster and the label says `ATR 5`. Rest the mouse on the box: the tooltip explains the checkbox. Check that "Indicator guide..." has an ATR section.
-5. Fold "Advanced": the button names it (`Advanced (ATR on) ▸`). Close the chart and open another: the panel and the period are back.
+5. Close the chart and open another: the panel and the period are back.
 
 ## 41. Parabolic SAR
 
@@ -597,11 +598,11 @@ Offline, made-up prices. A stock rises for 40 days, falls for 40 and rises again
 
 In the app (`python -m aexapp`), with the real data:
 
-1. Double-click a stock, press "Advanced" and tick "Parabolic SAR": green dots appear below the candles while the price rises and orange dots above them while it falls. A larger diamond marks each day the dots jump to the other side. Use 6M or 1Y to see several flips.
+1. Double-click a stock, tick "Parabolic SAR": green dots appear below the candles while the price rises and orange dots above them while it falls. A larger diamond marks each day the dots jump to the other side. Use 6M or 1Y to see several flips.
 2. Move the mouse over the chart: the line above ends with `SAR 98.11 (uptrend)`, and on a flip day `(downtrend, flipped)`.
 3. Change the number next to "Parabolic SAR" (for example to 0.10): the dots follow the price more closely and flip more often. The box does not go above 0.20.
 4. Rest the mouse on the tick box: the tooltip says what the dots mean. "Indicator guide..." has a Parabolic SAR section.
-5. Fold "Advanced": the button says `Advanced (SAR on) ▸`. Close the chart and open another: the dots and the factor are back.
+5. Close the chart and open another: the dots and the factor are back.
 
 ## 42. Comparing interface variants
 
@@ -704,15 +705,15 @@ In the app:
 .venv/bin/python scripts/examples/gaps_demo.py pictures/gaps.png
 ```
 
-Offline, made-up prices. A stock of 60 days has a gap up of 3.0% on day 20, a gap down of 4.0% on day 40 and a day that opens exactly on the previous high (no gap). It finds the gaps from the stored bars alone (days 20 and 40), ticks "Opening gaps" (two box items), prints the hover text of the gap days (`Gap up 3.0% (open 103.93, previous high 100.90)`, `Gap down 4.0% (open 105.47, previous low 109.86)`) and of a day without a gap, checks one size by hand (3.00%), and shows the saved choice and the folded button (`Advanced (Gaps on) ▸`). `pictures/gaps.png` shows the chart (create the folder first, or leave the argument out).
+Offline, made-up prices. A stock of 60 days has a gap up of 3.0% on day 20, a gap down of 4.0% on day 40 and a day that opens exactly on the previous high (no gap). It finds the gaps from the stored bars alone (days 20 and 40), ticks "Opening gaps" (two box items), prints the hover text of the gap days (`Gap up 3.0% (open 103.93, previous high 100.90)`, `Gap down 4.0% (open 105.47, previous low 109.86)`) and of a day without a gap, checks one size by hand (3.00%), and shows the saved choice. `pictures/gaps.png` shows the chart (create the folder first, or leave the argument out).
 
 In the app (`python -m aexapp`), with the real data:
 
-1. Double-click a stock, press "Advanced" and tick "Opening gaps". Use 3M or 6M. A green box over a strip above a candle is a day that opened above the previous day's high; an orange box below a candle is a day that opened below the previous low.
+1. Double-click a stock, tick "Opening gaps". Use 3M or 6M. A green box over a strip above a candle is a day that opened above the previous day's high; an orange box below a candle is a day that opened below the previous low.
 2. Move the mouse over the day after a box: the line above the chart ends with `Gap up 2.1% (open ..., previous high ...)` or `Gap down ...`. On a day without a box there is no such text.
 3. Compare one gap with the candles: the open of the day is at the far edge of the box, and the previous high (or low) at the near edge. The percentage is the box's height as a part of that previous high (or low).
 4. Untick the box: the boxes disappear. Rest the mouse on it: the tooltip says what a gap is. "Indicator guide..." has an "Opening gaps" section.
-5. Fold "Advanced": the button says `Advanced (Gaps on) ▸`. Close the chart and open another: the boxes are back. Switch off the network first if you like: nothing changes, the gaps come from the stored prices.
+5. Close the chart and open another: the boxes are back. Switch off the network first if you like: nothing changes, the gaps come from the stored prices.
 
 ## 49. Divergence between price and RSI
 
@@ -720,15 +721,15 @@ In the app (`python -m aexapp`), with the real data:
 .venv/bin/python scripts/examples/divergence_demo.py pictures/divergence.png
 ```
 
-Offline, made-up prices. The price falls hard to 90, bounces and drifts down to 89 (a lower low while the RSI makes a higher low), and later rises to 110 and creeps up to 111 (a higher high with a lower RSI high). It finds both from the stored closes and the RSI (days 28 and 52), ticks "Divergence" (four items: a dashed line and a name per mark) while the RSI panel stays off, prints the hover text of the two days (`Bullish divergence (price 89.00 below 90.00, RSI 5 11.6 above 0.0)`, `Bearish divergence (price 110.00 above 109.00, RSI 5 88.2 below 94.0)`) and of an ordinary day, shows that a look-back of 10 finds nothing because the swings are 15 bars apart, and shows the saved choice and the folded button (`Advanced (Divergence on) ▸`). `pictures/divergence.png` shows the chart (create the folder first, or leave the argument out).
+Offline, made-up prices. The price falls hard to 90, bounces and drifts down to 89 (a lower low while the RSI makes a higher low), and later rises to 110 and creeps up to 111 (a higher high with a lower RSI high). It finds both from the stored closes and the RSI (days 28 and 52), ticks "Divergence" (four items: a dashed line and a name per mark) while the RSI panel stays off, prints the hover text of the two days (`Bullish divergence (price 89.00 below 90.00, RSI 5 11.6 above 0.0)`, `Bearish divergence (price 110.00 above 109.00, RSI 5 88.2 below 94.0)`) and of an ordinary day, shows that a look-back of 10 finds nothing because the swings are 15 bars apart, and shows the saved choice. `pictures/divergence.png` shows the chart (create the folder first, or leave the argument out).
 
 In the app (`python -m aexapp`), with the real data:
 
-1. Double-click a stock, press "Advanced" and tick "Divergence". Use 6M or 1Y. A dashed green line under the price, with `▲ Bullish divergence`, joins two lows; a dashed orange line over it, with `▼ Bearish divergence`, joins two highs. Tick "RSI 14" as well to see the RSI panel under the chart.
+1. Double-click a stock, tick "Divergence". Use 6M or 1Y. A dashed green line under the price, with `▲ Bullish divergence`, joins two lows; a dashed orange line over it, with `▼ Bearish divergence`, joins two highs. Tick "RSI 14" as well to see the RSI panel under the chart.
 2. In the RSI panel, look at the two days of a green line: the price is lower at the second low, the RSI is higher. For an orange line, the price is higher at the second high and the RSI is lower.
 3. Move the mouse over the end of a line: the line above the chart ends with `Bullish divergence (price ... below ..., RSI 14 ... above ...)`.
 4. Change the number next to "Divergence" (for example to 10, then to 40): a smaller number keeps only turning points that are close together, a larger one finds more marks. The box stays between 5 and 100.
-5. Rest the mouse on the tick box: the tooltip says what a divergence is. "Indicator guide..." has a "Divergence" section and a word list entry. Fold "Advanced": the button says `Advanced (Divergence on) ▸`. Close the chart and open another: the marks and the number are back.
+5. Rest the mouse on the tick box: the tooltip says what a divergence is. "Indicator guide..." has a "Divergence" section and a word list entry. Close the chart and open another: the marks and the number are back.
 
 ## 50. ADX trend strength panel
 
@@ -736,15 +737,15 @@ In the app (`python -m aexapp`), with the real data:
 .venv/bin/python scripts/examples/adx_demo.py pictures/adx.png
 ```
 
-Offline, made-up prices. A stock moves sideways for 50 days, rises steadily for 50 days and moves sideways again for 40. It ticks "ADX 14" and prints the legend (`ADX 14: 15.9`, `+DI: 23.9`, `-DI: 24.2`), the hover text of a sideways day (`ADX 14 5.2 weak (+DI 24.8, -DI 21.5)`) and of a day in the rise (`ADX 14 64.8 strong (+DI 40.3, -DI 7.7)`), checks the first +DI by hand (21.93, on day 14) and shows that the first ADX comes on day 27 (2 × period − 1), the dashed line at 25, that period 7 gives the first ADX on day 13, the saved choice and the folded button (`Advanced (ADX on) ▸`). `pictures/adx.png` shows the chart (create the folder first, or leave the argument out).
+Offline, made-up prices. A stock moves sideways for 50 days, rises steadily for 50 days and moves sideways again for 40. It ticks "ADX 14" and prints the legend (`ADX 14: 15.9`, `+DI: 23.9`, `-DI: 24.2`), the hover text of a sideways day (`ADX 14 5.2 weak (+DI 24.8, -DI 21.5)`) and of a day in the rise (`ADX 14 64.8 strong (+DI 40.3, -DI 7.7)`), checks the first +DI by hand (21.93, on day 14) and shows that the first ADX comes on day 27 (2 × period − 1), the dashed line at 25, that period 7 gives the first ADX on day 13, the saved choice. `pictures/adx.png` shows the chart (create the folder first, or leave the argument out).
 
 In the app (`python -m aexapp`), with the real data:
 
-1. Double-click a stock, press "Advanced" and tick "ADX 14". A panel appears at the bottom with a thick black line (ADX), a dashed green line (+DI), a dotted orange line (-DI) and a dashed grey line at 25. Use 1Y to see several trends.
+1. Double-click a stock, tick "ADX 14". A panel appears at the bottom with a thick black line (ADX), a dashed green line (+DI), a dotted orange line (-DI) and a dashed grey line at 25. Use 1Y to see several trends.
 2. Find a stretch where the price rises or falls steadily: the black line climbs above the grey line. Where the price only wobbles, it stays below it. Check that the green line is above the orange line while the price rises and below it while the price falls.
 3. Move the mouse over the chart: the line above ends with `ADX 14 27.3 strong (+DI ..., -DI ...)`, or `weak` at 25 or below. Early in the history it ends with `ADX 14 -`.
 4. Change the number next to "ADX 14" (for example to 7): the lines react faster. The box stays between 2 and 100. Zoom the price chart: the panel moves with it.
-5. Rest the mouse on the tick box: the tooltip says what the ADX tells. "Indicator guide..." has an "ADX (trend strength)" section. Fold "Advanced": the button says `Advanced (ADX on) ▸`. Close the chart and open another: the panel and the number are back.
+5. Rest the mouse on the tick box: the tooltip says what the ADX tells. "Indicator guide..." has an "ADX (trend strength)" section. Close the chart and open another: the panel and the number are back.
 
 ## 51. Stochastic Oscillator panel
 
@@ -752,15 +753,15 @@ In the app (`python -m aexapp`), with the real data:
 .venv/bin/python scripts/examples/stochastic_demo.py pictures/stochastic.png
 ```
 
-Offline, made-up prices. A stock swings up and down in waves for 140 days. It ticks "Stochastic 14/3/3" and prints the legend (`%K: 59.6`, `%D: 71.1`), the hover text of a day near a top (`Stochastic 14/3/3 %K 92.4 overbought %D 92.1`) and near a bottom (`... %K 8.3 oversold %D 8.5`), checks the first %K by hand (33.66, on day 15 = k + smooth − 2) and shows that the first %D comes two days later, the dashed lines at 20 and 80, that periods 5/3/1 give the first %K on day 4, the saved choice and the folded button (`Advanced (Stochastic on) ▸`). `pictures/stochastic.png` shows the chart (create the folder first, or leave the argument out).
+Offline, made-up prices. A stock swings up and down in waves for 140 days. It ticks "Stochastic 14/3/3" and prints the legend (`%K: 59.6`, `%D: 71.1`), the hover text of a day near a top (`Stochastic 14/3/3 %K 92.4 overbought %D 92.1`) and near a bottom (`... %K 8.3 oversold %D 8.5`), checks the first %K by hand (33.66, on day 15 = k + smooth − 2) and shows that the first %D comes two days later, the dashed lines at 20 and 80, that periods 5/3/1 give the first %K on day 4, the saved choice. `pictures/stochastic.png` shows the chart (create the folder first, or leave the argument out).
 
 In the app (`python -m aexapp`), with the real data:
 
-1. Double-click a stock, press "Advanced" and tick "Stochastic 14/3/3". A panel appears at the bottom with a thick blue line (%K), a dashed orange line (%D) and dashed grey lines at 20 and 80. Use 1Y to see several swings.
+1. Double-click a stock, tick "Stochastic 14/3/3". A panel appears at the bottom with a thick blue line (%K), a dashed orange line (%D) and dashed grey lines at 20 and 80. Use 1Y to see several swings.
 2. Find a top in the price chart: the blue line is near or above the upper grey line. At a low it is near or below the lower one. The orange line follows the blue one a little later.
 3. Move the mouse over the chart: the line above ends with `Stochastic 14/3/3 %K 85.2 overbought %D 78.0`, or `oversold` below 20. Early in the history it ends with `%K - %D -`.
-4. Press "Stochastic..." and change a number (for example the %K period to 5, or the smoothing to 1): the lines react faster. Each box stays between 1 and 100, and Cancel changes nothing. Zoom the price chart: the panel moves with it.
-5. Rest the mouse on the tick box: the tooltip says what the oscillator tells. "Indicator guide..." has a "Stochastic (position in the recent range)" section. Fold "Advanced": the button says `Advanced (Stochastic on) ▸`. Close the chart and open another: the panel and the numbers are back.
+4. Press the settings button beside Stochastic and change a number (for example the %K period to 5, or the smoothing to 1): the lines react faster. Each box stays between 1 and 100, and Cancel changes nothing. Zoom the price chart: the panel moves with it.
+5. Rest the mouse on the tick box: the tooltip says what the oscillator tells. "Indicator guide..." has a "Stochastic (position in the recent range)" section. Close the chart and open another: the panel and the numbers are back.
 
 ## 52. Candlestick patterns
 
@@ -768,15 +769,15 @@ In the app (`python -m aexapp`), with the real data:
 .venv/bin/python scripts/examples/patterns_demo.py pictures/patterns.png
 ```
 
-Offline, made-up prices. A price falls, rises and falls again with one example of each shape put in by hand. The script prints what is found from the stored bars alone (hammer on day 8, bullish engulfing on 11, doji on 18, hanging man on 20, shooting star on 22, bearish engulfing on 24), ticks "Candlestick patterns" and counts three groups of marks (6 marks), prints the hover text of each (`Hammer (bullish)`, `Doji (neutral)`, ...) and of a day without a pattern, checks the hammer by hand against the rule (body 0.40 of a range of 2.10, lower shadow 1.60), and shows the saved choice and the folded button (`Advanced (Patterns on) ▸`). `pictures/patterns.png` shows the chart (create the folder first, or leave the argument out).
+Offline, made-up prices. A price falls, rises and falls again with one example of each shape put in by hand. The script prints what is found from the stored bars alone (hammer on day 8, bullish engulfing on 11, doji on 18, hanging man on 20, shooting star on 22, bearish engulfing on 24), ticks "Candlestick patterns" and counts three groups of marks (6 marks), prints the hover text of each (`Hammer (bullish)`, `Doji (neutral)`, ...) and of a day without a pattern, checks the hammer by hand against the rule (body 0.40 of a range of 2.10, lower shadow 1.60), and shows the saved choice. `pictures/patterns.png` shows the chart (create the folder first, or leave the argument out).
 
 In the app (`python -m aexapp`), with the real data:
 
-1. Double-click a stock, press "Advanced" and tick "Candlestick patterns". Small marks appear next to some candles: green triangles pointing up below a candle, orange ones pointing down above it, grey diamonds above a candle. Use 3M or 6M so the candles are large enough to see.
+1. Double-click a stock, tick "Candlestick patterns". Small marks appear next to some candles: green triangles pointing up below a candle, orange ones pointing down above it, grey diamonds above a candle. Use 3M or 6M so the candles are large enough to see.
 2. Move the mouse over a marked candle: the line above the chart ends with the name and the lean, for example `Hammer (bullish)` or `Bearish engulfing (bearish)`. On a candle without a mark it ends as usual.
 3. Check one by eye. A doji has an open and a close that are almost at the same height. A hammer has a small body at the top and a long tail downwards, after some falling days; the same candle after rising days is a hanging man. In an engulfing pair the body of the second day covers the whole body of the first, in the opposite colour.
 4. Untick the box: the marks disappear and the hover text has no pattern name.
-5. Rest the mouse on the tick box: the tooltip says what the marks are. "Indicator guide..." has a "Candlestick patterns" section. Fold "Advanced": the button says `Advanced (Patterns on) ▸`. Close the chart and open another: the marks are back.
+5. Rest the mouse on the tick box: the tooltip says what the marks are. "Indicator guide..." has a "Candlestick patterns" section. Close the chart and open another: the marks are back.
 
 ## 53. On-Balance Volume panel
 
@@ -784,15 +785,15 @@ In the app (`python -m aexapp`), with the real data:
 .venv/bin/python scripts/examples/obv_demo.py pictures/obv.png
 ```
 
-Offline, made-up prices. A stock rises for 120 days in a pattern of two up days and one down day. In the first 60 days the heavy trading is on the up days, in the next 60 on the down days, so the price keeps climbing while the line turns down. The script ticks "On-Balance Volume" and prints the first seven values by hand and from the chart (`0, 500000, 400000, 900000, 1400000, 1300000, 1800000`, the same), the hover text of three days (`OBV 500k`, `OBV 400k`, `OBV 13.80M`), the disagreement (the line peaks on day 61 at 17,700,000 with the price at 126.0; on the last day the price is 148.0, 22.0 higher, and the line is 11,500,000), that the panel shares the time axis, the saved choice (`{'on': True}`) and the folded button (`Advanced (OBV on) ▸`), and that an index without volume gets an empty panel (`OBV (no volume)`). `pictures/obv.png` shows the chart (create the folder first, or leave the argument out).
+Offline, made-up prices. A stock rises for 120 days in a pattern of two up days and one down day. In the first 60 days the heavy trading is on the up days, in the next 60 on the down days, so the price keeps climbing while the line turns down. The script ticks "On-Balance Volume" and prints the first seven values by hand and from the chart (`0, 500000, 400000, 900000, 1400000, 1300000, 1800000`, the same), the hover text of three days (`OBV 500k`, `OBV 400k`, `OBV 13.80M`), the disagreement (the line peaks on day 61 at 17,700,000 with the price at 126.0; on the last day the price is 148.0, 22.0 higher, and the line is 11,500,000), that the panel shares the time axis, the saved choice (`{'on': True}`), and that an index without volume gets an empty panel (`OBV (no volume)`). `pictures/obv.png` shows the chart (create the folder first, or leave the argument out).
 
 In the app (`python -m aexapp`), with the real data:
 
-1. Double-click a stock, press "Advanced" and tick "On-Balance Volume". A panel appears at the bottom with one thick line, starting at 0 on the first day, and a thin grey line at 0. Use 1Y or 5Y to see the shape.
+1. Double-click a stock, tick "On-Balance Volume". A panel appears at the bottom with one thick line, starting at 0 on the first day, and a thin grey line at 0. Use 1Y or 5Y to see the shape.
 2. Look straight down the chart. When the price rises, the line usually rises too. Look for a stretch where the price makes a new high and the line does not (or the other way round): that is the disagreement the panel is for.
 3. Move the mouse over the chart: the line above ends with `OBV 1.25M` (or `-350k`). On the first day it is `OBV 0`. The numbers on the axis are short too (`15.0M`).
 4. Zoom the price chart (1M, then Max): the panel moves with it and its vertical scale fits the days in view. Open the AEX index: it has no volume, so the panel is empty and its axis says `OBV (no volume)`.
-5. Rest the mouse on the tick box: the tooltip says what the line is. "Indicator guide..." has an "On-Balance Volume (running total of volume)" section. Fold "Advanced": the button says `Advanced (OBV on) ▸`. Close the chart and open another: the panel is back.
+5. Rest the mouse on the tick box: the tooltip says what the line is. "Indicator guide..." has an "On-Balance Volume (running total of volume)" section. Close the chart and open another: the panel is back.
 
 ## 54. Price levels
 
@@ -800,15 +801,15 @@ In the app (`python -m aexapp`), with the real data:
 .venv/bin/python scripts/examples/levels_demo.py pictures/levels.png
 ```
 
-Offline, made-up prices. A stock swings between about 90 and 110 for 150 days. The script ticks the three boxes one at a time and prints the lines each draws with their labels (`Resistance 111.13` and `Support 88.83`; `R2 99.20`, `R1 98.40`, `PP 97.60`, `S1 96.80`, `S2 96.00`; `38.2% 102.71`, `50.0% 100.04`, `61.8% 97.37`), checks the pivot points and the Fibonacci levels by hand from the formulas (the same numbers), chooses the days 20 to 60 for the swing (high 110.91, low 88.78), unticks one kind and shows that the other two stay, prints the sentence a screen reader gets, and shows the saved choice (`{'on': True, 'start': '2026-01-25', 'end': '2026-03-06'}`) and the folded button (`Advanced (Support, Pivots, Fibonacci on) ▸`). `pictures/levels.png` shows the chart (create the folder first, or leave the argument out).
+Offline, made-up prices. A stock swings between about 90 and 110 for 150 days. The script ticks the three boxes one at a time and prints the lines each draws with their labels (`Resistance 111.13` and `Support 88.83`; `R2 99.20`, `R1 98.40`, `PP 97.60`, `S1 96.80`, `S2 96.00`; `38.2% 102.71`, `50.0% 100.04`, `61.8% 97.37`), checks the pivot points and the Fibonacci levels by hand from the formulas (the same numbers), chooses the days 20 to 60 for the swing (high 110.91, low 88.78), unticks one kind and shows that the other two stay, prints the sentence a screen reader gets, and shows the saved choice (`{'on': True, 'start': '2026-01-25', 'end': '2026-03-06'}`). `pictures/levels.png` shows the chart (create the folder first, or leave the argument out).
 
 In the app (`python -m aexapp`), with the real data:
 
-1. Double-click a stock, press "Advanced" and tick "Support and resistance". Dashed lines appear across the price chart, orange above the last price and green below it, each labelled `Resistance 111.13` or `Support 88.83`. Use 1Y to see the swings they come from: the price turned at or near each line more than once.
+1. Double-click a stock, tick "Support and resistance". Dashed lines appear across the price chart, orange above the last price and green below it, each labelled `Resistance 111.13` or `Support 88.83`. Use 1Y to see the swings they come from: the price turned at or near each line more than once.
 2. Tick "Pivot points": five dotted lines `R2`, `R1`, `PP`, `S1` and `S2` appear, each labelled with its price. Check `PP` by hand: add the high, low and close of the last day (hover over the last candle) and divide by 3.
-3. Tick "Fibonacci": three dash-dotted purple lines at 38.2%, 50.0% and 61.8% of the move between the highest and lowest price of the latest 120 days. Press "Fibonacci...", tick "Choose the days of the swing myself", pick two days around a clear top and bottom and press OK: the lines move to that swing. Cancel changes nothing.
+3. Tick "Fibonacci": three dash-dotted purple lines at 38.2%, 50.0% and 61.8% of the move between the highest and lowest price of the latest 120 days. Press the settings button beside Fibonacci, tick "Choose the days of the swing myself", pick two days around a clear top and bottom and press OK: the lines move to that swing. Cancel changes nothing.
 4. Untick one box: only that kind disappears. Zoom the price chart (1M, then Max): the lines stay and the price scale is not stretched by a line far away.
-5. Rest the mouse on each box: the tooltip says what the lines are. "Indicator guide..." has "Support and resistance", "Pivot points" and "Fibonacci levels" sections. Fold "Advanced": the button names what is on. Close the chart and open another: the lines and the chosen swing are back.
+5. Rest the mouse on each box: the tooltip says what the lines are. "Indicator guide..." has "Support and resistance", "Pivot points" and "Fibonacci levels" sections. Close the chart and open another: the lines and the chosen swing are back.
 
 ## 55. The app's own name
 
@@ -971,7 +972,7 @@ The first prints how well the line colours stand out. In the app:
 1. Open a chart. The background is the light chalk colour and the axes are dark green.
 2. Rising candles are hollow and falling ones filled. Days with a volume spike have dark bars, other days light ones.
 3. Switch on SMA, EMA, the Bollinger Bands and the RSI. Each line is named in a legend, and the EMA is dashed.
-4. Move the mouse over the chart: the dashed crosshair and the grid can be seen. Switch on support and resistance under "Advanced": the labels are readable.
+4. Move the mouse over the chart: the dashed crosshair and the grid can be seen. Switch on support and resistance in the "Indicators" panel: the labels are readable.
 5. Select a few stocks and choose "Compare selected". The index is a thick dashed line and each stock has its own colour and dash style, also with "Relative strength" ticked.
 6. Switch on software rendering and restart: the charts look the same, with less smooth lines.
 

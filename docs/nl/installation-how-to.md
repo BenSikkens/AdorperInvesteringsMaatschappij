@@ -97,7 +97,7 @@ Als het installatieprogramma wordt geblokkeerd, download dan het artifact **AI-m
 
 1. De startpagina opent. Druk op **Indices** en dan op **AEX**: de tabel vult zich met koersen.
 2. Dubbelklik een aandeel: een grafiekvenster opent met kaarsen en volume.
-3. Druk "Advanced" en vink een paar indicators aan: ze worden getekend en het venster blijft reageren.
+3. Vink een paar indicators aan: ze worden getekend en het venster blijft reageren.
 4. Sluit de app en open hem opnieuw: de keuzes zijn er nog.
 5. Upgrade: als er een nieuwer installatieprogramma is, voer het uit over het oude heen. De opgeslagen geschiedenis is er nog.
 6. Verwijder via Settings, Apps, **AI-mij**. Aan het eind vraagt hij "Also remove your stored prices, settings and log?" met **No** als standaard. Antwoord No en controleer dat `%APPDATA%\AexApp` er nog is.

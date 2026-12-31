@@ -1054,8 +1054,6 @@ class IndicatorSettings:
     :param bollinger: The Bollinger Bands.
     :param rsi: The RSI panel.
     :param macd: The MACD panel.
-    :param advanced_open: Whether the "Advanced" section of the controls (Bollinger Bands,
-        RSI, MACD) is expanded; the moving averages are always in view.
     :param volume: The period of the volume average over the volume bars.
     :param crossovers: Whether Golden Cross and Death Cross are marked on the price chart.
     :param atr: The ATR panel.
@@ -1076,7 +1074,6 @@ class IndicatorSettings:
     bollinger: BollingerSetting = BollingerSetting()
     rsi: RsiSetting = RsiSetting()
     macd: MacdSetting = MacdSetting()
-    advanced_open: bool = False
     volume: VolumeSetting = VolumeSetting()
     crossovers: bool = False
     atr: AtrSetting = AtrSetting()
@@ -1099,7 +1096,6 @@ class IndicatorSettings:
         """
         o, b, r, m = self.overlays, self.bollinger, self.rsi, self.macd
         return {
-            "advanced_open": self.advanced_open,
             "unused": sorted(self.unused),
             "overlays": {
                 "sma": {"on": o.sma, "period": o.sma_period},
@@ -1163,7 +1159,6 @@ class IndicatorSettings:
                 _flag(macd, "on"), _number(macd, "fast", int, indicators.MACD_FAST),
                 _number(macd, "slow", int, indicators.MACD_SLOW),
                 _number(macd, "signal", int, indicators.MACD_SIGNAL)),
-            _flag(data if isinstance(data, dict) else {}, "advanced_open"),
             VolumeSetting(_number(volume, "period", int, indicators.VOLUME_PERIOD)),
             _flag(_section(overlays, "crossovers"), "on"),
             AtrSetting(_flag(atr, "on"), _number(atr, "period", int, indicators.ATR_PERIOD)),

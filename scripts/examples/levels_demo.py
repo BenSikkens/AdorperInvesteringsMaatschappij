@@ -4,13 +4,13 @@ Run from the project root::
 
     .venv/bin/python scripts/examples/levels_demo.py [PICTURE.png]
 
-Works offline with made-up prices; it never touches your own data. A stock swings between
-about 90 and 110 for 150 days. The script ticks "Support and resistance", "Pivot points" and
-"Fibonacci" (under "Advanced") one at a time and prints the lines each one draws with their
-labels, checks the pivot points and the Fibonacci levels by hand from the formulas, chooses
-the days of the swing, shows that each kind can be switched off alone, shows the sentence a
-screen reader gets, and shows the saved choice and the folded button. With a file name it
-saves a picture of the chart.
+Works offline with made-up prices; it never touches your own data. A stock swings between about
+90 and 110 for 150 days. The script ticks "Support and resistance", "Pivot points" and
+"Fibonacci" (in the "Indicators" list) one at a time and prints the lines each one draws with
+their labels, checks the pivot points and the Fibonacci levels by hand from the formulas,
+chooses the days of the swing, shows that each kind can be switched off alone, shows the
+sentence a screen reader gets, and shows the saved choice. With a file name it saves a picture
+of the chart.
 
 Needs a display, or ``QT_QPA_PLATFORM=offscreen``.
 """
@@ -66,7 +66,6 @@ def main(picture: Path | None) -> int:
     window = ChartWindow("DEMO.AS", "Demo stock", data)
     window.resize(1000, 650)
     window.show()
-    window.set_advanced_open(True)
     window.select_range("Max")
     print(f"Lines at start: {len(window._support_items + window._pivot_items + window._fib_items)}")
 
@@ -104,9 +103,6 @@ def main(picture: Path | None) -> int:
     window.support_check.setChecked(True)
     print(f"Screen reader: {window.glw.accessibleDescription()[-170:]}")
     print(f"Saved form: {window.indicator_settings.to_dict()['overlays']['fibonacci']}")
-    window.set_advanced_open(False)
-    print(f"Folded: '{window.advanced_button.text()}'")
-    window.set_advanced_open(True)
     if picture is not None:
         window.set_fibonacci(FibonacciSetting(True))
         app.processEvents()
