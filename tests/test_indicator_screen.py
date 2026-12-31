@@ -16,6 +16,7 @@ from aexapp.chartdata import (  # noqa: E402
     PRICE_SWITCHES,
     IndicatorSettings,
     is_on,
+    put_in_use,
     switched,
 )
 from aexapp.explanations import texts  # noqa: E402
@@ -83,33 +84,71 @@ def test_the_screen_names_and_explains_in_the_chosen_language(qapp, tmp_path, la
     screen.close()
 
 
-def test_ticks_reach_open_and_new_charts_and_charts_reach_the_screen(qapp, tmp_path):
-    """One choice: the screen, an open chart and a later chart show the same."""
+def test_a_tick_on_the_screen_offers_the_indicator_and_does_not_draw_it(qapp, tmp_path):
+    """Everything is in use at first; the chart decides what is shown."""
     shared = SharedIndicators(store_for(tmp_path / "s.json"))
-    open_chart = ChartWindow("A.AS", "Alpha", rows(), shared)
+    chart = ChartWindow("A.AS", "Alpha", rows(), shared)
     screen = IndicatorScreen(shared)
-    for key in KEYS:
-        screen.boxes[key].setChecked(True)
-    assert all(is_on(open_chart.indicator_settings, key) for key in KEYS)
-    assert open_chart.sma_check.isChecked() and open_chart.obv_check.isChecked()
-    later = ChartWindow("A.AS", "Alpha", rows(), shared)
-    assert all(is_on(later.indicator_settings, key) for key in KEYS)
-    later.rsi_check.setChecked(False)
-    assert not screen.boxes["rsi"].isChecked()
-    assert not open_chart.rsi_check.isChecked()
-    for widget in (screen, open_chart, later):
+    assert all(box.isChecked() for box in screen.boxes.values())
+    assert not any(chart.shows(key) for key in KEYS)
+    screen.boxes["rsi"].setChecked(False)
+    screen.boxes["rsi"].setChecked(True)
+    assert not chart.shows("rsi") and not chart.rsi_check.isChecked()
+    for widget in (screen, chart):
         widget.close()
+
+
+@pytest.mark.parametrize("key", KEYS)
+def test_switched_off_is_gone_from_the_chart_and_comes_back_as_it_was(qapp, tmp_path, key):
+    """No controls and nothing drawn while off; shown again when put in use again."""
+    shared = SharedIndicators(store_for(tmp_path / "s.json"))
+    shared.save(switched(IndicatorSettings(), key, True))
+    chart = ChartWindow("A.AS", "Alpha", rows(), shared)
+    chart.show()
+    screen = IndicatorScreen(shared)
+    assert chart.shows(key)
+    screen.boxes[key].setChecked(False)
+    assert not chart.shows(key)
+    assert not any(widget.isVisibleTo(chart) for widget in chart._controls_of()[key])
+    assert is_on(chart.indicator_settings, key)
+    later = ChartWindow("A.AS", "Alpha", rows(), SharedIndicators(store_for(tmp_path / "s.json")))
+    assert not later.shows(key)
+    screen.boxes[key].setChecked(True)
+    assert chart.shows(key)
+    for widget in (screen, chart, later):
+        widget.close()
+
+
+def test_an_indicator_that_is_off_draws_no_lines_and_no_panel(qapp, tmp_path):
+    """The averages leave the legend and the RSI panel leaves the chart."""
+    shared = SharedIndicators(store_for(tmp_path / "s.json"))
+    chart = ChartWindow("A.AS", "Alpha", rows(), shared)
+    chart.sma_check.setChecked(True)
+    chart.rsi_check.setChecked(True)
+    assert chart._overlay_lines and chart._rsi_values is not None
+    chosen = put_in_use(put_in_use(shared.load(), "sma", False), "rsi", False)
+    shared.save(chosen)
+    assert not chart._overlay_lines and chart._rsi_values is None
+    assert "RSI" not in chart.readout.text() and "SMA" not in chart.readout.text()
+    chart.close()
+
+
+def test_a_damaged_list_of_unused_indicators_is_ignored():
+    """Anything that is not a known key is left out."""
+    for value in (None, 5, "rsi", [3, "nonsense"]):
+        assert IndicatorSettings.from_dict({"unused": value}).unused == frozenset()
+    assert IndicatorSettings.from_dict({"unused": ["rsi", "x"]}).unused == {"rsi"}
 
 
 def test_choices_made_before_are_kept_and_restored(qapp, tmp_path):
     """A choice saved earlier is ticked, and a new tick survives a restart."""
     path = tmp_path / "s.json"
-    store_for(path).save(switched(IndicatorSettings(), "macd", True))
+    store_for(path).save(put_in_use(IndicatorSettings(), "macd", False))
     screen = IndicatorScreen(SharedIndicators(store_for(path)))
-    assert screen.boxes["macd"].isChecked()
-    screen.boxes["atr"].setChecked(True)
+    assert not screen.boxes["macd"].isChecked()
+    screen.boxes["atr"].setChecked(False)
     again = IndicatorScreen(SharedIndicators(store_for(path)))
-    assert again.boxes["atr"].isChecked() and again.boxes["macd"].isChecked()
+    assert not again.boxes["atr"].isChecked() and not again.boxes["macd"].isChecked()
     screen.close()
     again.close()
 
@@ -120,12 +159,12 @@ def test_a_failed_save_is_said_and_the_choice_still_applies(qapp):
     chart = ChartWindow("A.AS", "Alpha", rows(), shared)
     screen = IndicatorScreen(shared)
     screen.show()
-    screen.boxes["rsi"].setChecked(True)
+    screen.boxes["rsi"].setChecked(False)
     assert screen.save_notice.isVisible()
     assert "could not be saved" in screen.save_notice.text()
-    assert chart.rsi.on
+    assert "rsi" in chart.unused
     later = ChartWindow("A.AS", "Alpha", rows(), shared)
-    assert later.rsi.on
+    assert "rsi" in later.unused
     for widget in (screen, chart, later):
         widget.close()
 
@@ -143,12 +182,12 @@ def test_opens_from_the_start_page_and_the_chart_and_works_by_keyboard(qapp, tmp
     QApplication.processEvents()
     assert screen.boxes["sma"].hasFocus()
     QTest.keyClick(screen.boxes["sma"], Qt.Key_Space)
-    assert screen.boxes["sma"].isChecked()
+    assert not screen.boxes["sma"].isChecked()
     QTest.keyClick(screen.boxes["sma"], Qt.Key_Escape)
     QApplication.processEvents()
     assert window.indicator_screen is None
     chart = window._make_chart("A.AS", "Alpha", rows())
-    assert chart.sma_check.isChecked()
+    assert "sma" in chart.unused
     chart.show()
     chart.settings_button.click()
     assert window.indicator_screen is not None

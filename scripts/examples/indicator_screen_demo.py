@@ -1,4 +1,4 @@
-"""Tick indicators on the settings screen and watch the charts follow.
+"""Switch indicators off and on on the settings screen and watch the charts follow.
 
 Run from the project root::
 
@@ -20,7 +20,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from aexapp.chartdata import PANEL_SWITCHES, PRICE_SWITCHES, IndicatorSettings, is_on  # noqa: E402
+from aexapp.chartdata import PANEL_SWITCHES, PRICE_SWITCHES, IndicatorSettings  # noqa: E402
 from aexapp.repository import PriceRow  # noqa: E402
 from aexapp.settings import Settings  # noqa: E402
 from aexapp.ui.chart_window import ChartWindow, IndicatorStore  # noqa: E402
@@ -41,7 +41,7 @@ def rows() -> list[PriceRow]:
 
 
 def main(argv: list[str]) -> int:
-    """Tick some indicators and report what the charts show.
+    """Switch some indicators off and on and report what the charts show.
 
     :param argv: Optional folder for the pictures.
     :returns: 0.
@@ -54,24 +54,26 @@ def main(argv: list[str]) -> int:
             save=lambda chosen: Settings(path).set_indicators(chosen.to_dict()))
         shared = SharedIndicators(store)
 
-        def on(chart: ChartWindow) -> str:
-            found = [k for k in (*PRICE_SWITCHES, *PANEL_SWITCHES)
-                     if is_on(chart.indicator_settings, k)]
+        def shown(chart: ChartWindow) -> str:
+            found = [k for k in (*PRICE_SWITCHES, *PANEL_SWITCHES) if chart.shows(k)]
             return ", ".join(found) or "none"
 
         chart = ChartWindow("DEMO", "Demo", rows(), shared)
         screen = IndicatorScreen(shared)
-        print(f"Open chart before           : {on(chart)}")
-        for key in ("sma", "bollinger", "rsi", "macd"):
-            screen.boxes[key].setChecked(True)
-        print(f"Open chart after four ticks : {on(chart)}")
+        for box in (chart.sma_check, chart.rsi_check, chart.macd_check):
+            box.setChecked(True)
+        print(f"Ticked in the chart          : {shown(chart)}")
+        screen.boxes["macd"].setChecked(False)
+        screen.boxes["obv"].setChecked(False)
+        print(f"MACD and OBV out of use      : {shown(chart)}")
+        print(f"  their controls are hidden  : "
+              f"{chart.macd_check.isHidden() and chart.obv_check.isHidden()}")
         later = ChartWindow("DEMO", "Demo", rows(), shared)
-        print(f"Chart opened afterwards     : {on(later)}")
-        later.macd_check.setChecked(False)
-        print(f"MACD unticked in that chart : screen ticked = {screen.boxes['macd'].isChecked()}")
-        again = SharedIndicators(store).load()
-        print("After a restart             :",
-              ", ".join(k for k in (*PRICE_SWITCHES, *PANEL_SWITCHES) if is_on(again, k)))
+        print(f"Chart opened afterwards      : {shown(later)}")
+        unused = sorted(SharedIndicators(store).load().unused)
+        print(f"After a restart, not in use  : {', '.join(unused)}")
+        screen.boxes["macd"].setChecked(True)
+        print(f"MACD in use again            : {shown(chart)}")
         if argv:
             folder = Path(argv[0])
             screen.show()

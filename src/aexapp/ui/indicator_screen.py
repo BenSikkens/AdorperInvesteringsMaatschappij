@@ -1,4 +1,4 @@
-"""One screen to choose which indicators the charts show, and the choice all charts share."""
+"""One screen to choose which indicators the charts offer, and the choice all charts share."""
 
 from __future__ import annotations
 
@@ -18,7 +18,13 @@ from PySide6.QtWidgets import (
 )
 
 from aexapp import colours
-from aexapp.chartdata import PANEL_SWITCHES, PRICE_SWITCHES, IndicatorSettings, is_on, switched
+from aexapp.chartdata import (
+    PANEL_SWITCHES,
+    PRICE_SWITCHES,
+    IndicatorSettings,
+    in_use,
+    put_in_use,
+)
 from aexapp.explanations import DEFAULT_LANGUAGE, texts
 from aexapp.ui.chart_window import SAVE_FAILED, IndicatorStore
 from aexapp.ui.custom_editor import CustomEditor
@@ -79,7 +85,10 @@ class SharedIndicators(QObject):
 
 
 class IndicatorScreen(QDialog):
-    """A tick box per indicator, grouped by where it is drawn; a tick applies at once.
+    """A tick box per indicator, grouped by where it is drawn; a tick puts it in use.
+
+    An indicator in use is offered by the charts, which decide whether to show it. A tick
+    applies at once.
 
     :param shared: The choice to show and change.
     :param language: Language of the names and tooltips (``"en"`` or ``"nl"``).
@@ -115,8 +124,9 @@ class IndicatorScreen(QDialog):
             letter_group_title(group)
             columns.addWidget(group)
 
-        note = QLabel("A tick shows the indicator in every chart, at once. The volume chart "
-                      "is always shown. Periods and other numbers are set in the chart.")
+        note = QLabel("A tick puts the indicator in use: the charts then offer it, and you "
+                      "choose there which ones to show. The volume chart is always shown. "
+                      "Periods and other numbers are set in the chart.")
         note.setWordWrap(True)
         self.save_notice = QLabel(SAVE_FAILED)
         self.save_notice.setStyleSheet(f"color:{colours.LOSS};")
@@ -177,13 +187,13 @@ class IndicatorScreen(QDialog):
                 box.setAccessibleName(indicator.name)
                 box.toggled.connect(
                     lambda on, name=indicator.name: self.save_notice.setVisible(
-                        not self._custom.switch(name, on)))
+                        not self._custom.use(name, on)))
                 self.custom_boxes[indicator.name] = box
                 self._custom_column.insertWidget(position, box)
         for indicator in indicators:
             box = self.custom_boxes[indicator.name]
             box.blockSignals(True)
-            box.setChecked(indicator.on)
+            box.setChecked(indicator.in_use)
             box.blockSignals(False)
 
     def _show(self, chosen: IndicatorSettings) -> None:
@@ -193,7 +203,7 @@ class IndicatorScreen(QDialog):
         """
         for key, box in self.boxes.items():
             box.blockSignals(True)
-            box.setChecked(is_on(chosen, key))
+            box.setChecked(in_use(chosen, key))
             box.blockSignals(False)
 
     def _toggled(self, key: str, on: bool) -> None:
@@ -202,5 +212,5 @@ class IndicatorScreen(QDialog):
         :param key: The indicator.
         :param on: Whether it is ticked now.
         """
-        saved = self._shared.save(switched(self._shared.load(), key, on))
+        saved = self._shared.save(put_in_use(self._shared.load(), key, on))
         self.save_notice.setVisible(not saved)

@@ -1069,6 +1069,7 @@ class IndicatorSettings:
     :param support: Whether support and resistance levels are drawn on the price chart.
     :param pivots: Whether the classic pivot points are drawn on the price chart.
     :param fibonacci: The Fibonacci retracement levels of a swing.
+    :param unused: Keys of the indicators the charts do not offer (see :func:`in_use`).
     """
 
     overlays: Overlays = Overlays()
@@ -1089,6 +1090,7 @@ class IndicatorSettings:
     support: bool = False
     pivots: bool = False
     fibonacci: FibonacciSetting = FibonacciSetting()
+    unused: frozenset[str] = frozenset()
 
     def to_dict(self) -> dict:
         """Return the choice as plain JSON-ready data.
@@ -1098,6 +1100,7 @@ class IndicatorSettings:
         o, b, r, m = self.overlays, self.bollinger, self.rsi, self.macd
         return {
             "advanced_open": self.advanced_open,
+            "unused": sorted(self.unused),
             "overlays": {
                 "sma": {"on": o.sma, "period": o.sma_period},
                 "ema": {"on": o.ema, "period": o.ema_period},
@@ -1178,6 +1181,7 @@ class IndicatorSettings:
             _flag(_section(overlays, "pivots"), "on"),
             FibonacciSetting(
                 _flag(fib, "on"), _day(fib.get("start")), _day(fib.get("end"))),
+            _keys(data.get("unused") if isinstance(data, dict) else None),
         )
 
 
@@ -1185,6 +1189,14 @@ def _section(data: object, key: str) -> dict:
     """Return ``data[key]`` if it is a dictionary, else an empty one."""
     value = data.get(key) if isinstance(data, dict) else None
     return value if isinstance(value, dict) else {}
+
+
+def _keys(value: object) -> frozenset[str]:
+    """Read a stored list of indicator keys, leaving out anything that is not one."""
+    if not isinstance(value, list):
+        return frozenset()
+    known = (*PRICE_SWITCHES, *PANEL_SWITCHES)
+    return frozenset(key for key in value if isinstance(key, str) and key in known)
 
 
 def _day_text(value: date | None) -> str | None:
@@ -1345,6 +1357,30 @@ def is_on(settings: IndicatorSettings, key: str) -> bool:
     if key in _FLAG_FIELDS:
         return getattr(settings, _FLAG_FIELDS[key])
     return getattr(settings, key).on
+
+
+def in_use(settings: IndicatorSettings, key: str) -> bool:
+    """Tell whether the charts offer an indicator at all.
+
+    :param settings: The choice.
+    :param key: One of :data:`PRICE_SWITCHES` or :data:`PANEL_SWITCHES`.
+    :returns: ``False`` if the investor switched it off on the settings screen.
+    """
+    return key not in settings.unused
+
+
+def put_in_use(settings: IndicatorSettings, key: str, on: bool) -> IndicatorSettings:
+    """Return the choice with one indicator offered by the charts, or not.
+
+    Whether it was shown and its numbers are kept, so switching it on again brings it back.
+
+    :param settings: The choice.
+    :param key: One of :data:`PRICE_SWITCHES` or :data:`PANEL_SWITCHES`.
+    :param on: Whether the charts have to offer it.
+    :returns: A new choice.
+    """
+    unused = settings.unused - {key} if on else settings.unused | {key}
+    return replace(settings, unused=unused)
 
 
 def switched(settings: IndicatorSettings, key: str, on: bool) -> IndicatorSettings:
