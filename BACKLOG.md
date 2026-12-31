@@ -745,6 +745,17 @@ As the investor, I want to switch off the indicators I never use, so that the ch
 - The screen opens from the start page and from the chart window, also when every indicator is switched off, and works with the keyboard only and offline.
 - Depends on US-1303.
 
+### US-1313 Calm, grouped indicator panel in the chart window (S, M)
+As the investor, I want the indicators in the chart window laid out in one calm, orderly list, so that I find the one I want at a glance and the screen looks professional.
+- The Indicators panel lists the indicators under three headings, "On the price chart", "Below the chart" and "My own indicators", all open; the chart and the Details panel keep their places.
+- Every indicator is one row: a tick box with its name and current periods, lined up with the other rows, and nothing else except one small settings button, at the right edge, for those that have settings.
+- That button opens the periods and other numbers of the indicator; no number fields and no wide buttons stand in the list. The volume average is a row without a tick box, because volume is always shown.
+- "Indicator guide...", "Keyboard keys...", "Indicator settings..." and editing my own indicators are apart from the indicators, in one quiet place at the bottom of the panel.
+- All indicators are listed without an "Advanced" button; this replaces the hiding of advanced indicators (US-1106), and what is not wanted is switched off under "Indicator settings..." (US-1312).
+- With the window at the size it opens at and a font 1.5 times as large, no name is cut off and nothing needs sideways scrolling; the panel scrolls up and down when the list does not fit.
+- Every tick box and settings button can be reached and used with the keyboard in reading order, has a name a screen reader can read and keeps its plain-language tooltip; a picture from an example script shows the result.
+- Depends on US-1303.
+
 ---
 
 ## Out of scope
