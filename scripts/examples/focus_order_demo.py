@@ -100,7 +100,6 @@ def main() -> None:
     chart = window.charts[-1]
     app.processEvents()
     print(f"\nOpened a chart; focus is on: {label(chart.focusWidget())}")
-    chart.set_advanced_open(True)
     print("Chart window:")
     tab_through(chart, chart.glw)
     if len(sys.argv) > 1:

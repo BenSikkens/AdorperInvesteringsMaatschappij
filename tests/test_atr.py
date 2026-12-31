@@ -141,7 +141,6 @@ def test_the_period_is_configurable_and_remembered(qapp):
     assert saved == {"on": True, "period": 5}
     assert IndicatorSettings.from_dict(window.indicator_settings.to_dict()).atr == AtrSetting(
         True, 5)
-    assert "ATR" in window.advanced_button.text()
 
 
 def test_a_chart_without_data_keeps_the_controls_disabled(qapp):

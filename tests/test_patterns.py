@@ -223,8 +223,8 @@ class Store:
         self.saved = chosen
 
 
-def test_the_choice_is_remembered_and_named_when_folded(qapp):
-    """A second chart opens with the marks on, and the folded button names them."""
+def test_the_choice_is_remembered(qapp):
+    """A second chart opens with the marks on, and the lines drawn."""
     store = Store()
     choice = IndicatorStore(load=store.load, save=store.save)
     first = ChartWindow("A.AS", "Alpha", make_rows(), indicator_store=choice)
@@ -233,7 +233,6 @@ def test_the_choice_is_remembered_and_named_when_folded(qapp):
     first.close()
     second = ChartWindow("A.AS", "Alpha", make_rows(), indicator_store=choice)
     assert second.patterns and len(second._pattern_items) == 2
-    assert "Patterns" in second.active_advanced()
     second.close()
 
 

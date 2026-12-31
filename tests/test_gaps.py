@@ -184,7 +184,7 @@ def test_a_chart_without_prices_has_a_disabled_box(qapp):
 
 
 def test_the_choice_is_remembered_between_charts(qapp):
-    """A second chart opens with the gaps on and names them in the folded button."""
+    """A second chart opens with the gaps on."""
     from aexapp.ui.chart_window import IndicatorStore
 
     store = Store()
@@ -195,7 +195,6 @@ def test_the_choice_is_remembered_between_charts(qapp):
     first.close()
     second = ChartWindow("A.AS", "Alpha", make_rows(), indicator_store=choice)
     assert second.gaps and second.gap_check.isChecked()
-    assert "Gaps" in second.active_advanced()
     assert len(second._gap_items) == 2
     second.close()
 

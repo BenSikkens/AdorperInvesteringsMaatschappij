@@ -52,7 +52,6 @@ def main(picture: Path | None) -> int:
     window = ChartWindow("DEMO.AS", "Demo stock", rows())
     window.resize(1000, 700)
     window.show()
-    window.set_advanced_open(True)
     window.select_range("Max")
 
     print(f"ATR panel at start: {'shown' if window.atr_plot.isVisible() else 'hidden'}")
@@ -77,11 +76,8 @@ def main(picture: Path | None) -> int:
 
     window.atr_period.setValue(5)
     print(f"With period 5: label '{window.atr_check.text()}', ATR on day 45 "
-          f"{window._atr_values[45]:.2f}, button '{window.advanced_button.text()}'")
-    window.set_advanced_open(False)
-    print(f"Folded: '{window.advanced_button.text()}'")
+          f"{window._atr_values[45]:.2f}")
     window.set_atr(AtrSetting(True, 14))
-    window.set_advanced_open(True)
     if picture is not None:
         app.processEvents()
         window.grab().save(str(picture))

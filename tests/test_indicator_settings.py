@@ -45,14 +45,14 @@ def store_for(settings: Settings) -> IndicatorStore:
 
 CHOSEN = IndicatorSettings(
     Overlays(True, 50, True, 100), BollingerSetting(True, 30, 2.5),
-    RsiSetting(True, 9), MacdSetting(True, 8, 21, 5), advanced_open=True,
+    RsiSetting(True, 9), MacdSetting(True, 8, 21, 5),
 )
 
 
 def test_dict_round_trip_and_layout():
     """Overlays and panels are stored apart; reading gives back what was stored."""
     data = CHOSEN.to_dict()
-    assert set(data) == {"overlays", "panels", "advanced_open", "unused"}
+    assert set(data) == {"overlays", "panels", "unused"}
     assert set(data["overlays"]) == {
         "sma", "ema", "bollinger", "crossovers", "sar", "gaps", "divergence", "patterns", "support",
         "pivots", "fibonacci"}

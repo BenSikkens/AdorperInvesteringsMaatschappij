@@ -4,13 +4,13 @@ Run from the project root::
 
     .venv/bin/python scripts/examples/stochastic_demo.py [PICTURE.png]
 
-Works offline with made-up prices; it never touches your own data. A stock swings up and down
-in waves for 140 days. The script ticks "Stochastic 14/3/3" (under "Advanced"), prints the
+Works offline with made-up prices; it never touches your own data. A stock swings up and down in
+waves for 140 days. The script ticks "Stochastic 14/3/3" (in the "Indicators" list), prints the
 legend labels with the latest values, the hover text of a day near a top and of a day near a
-bottom (it says overbought or oversold), checks the first %K by hand from the formula, shows
-the dashed lines at 20 and 80, changes the periods through the dialog's setting to show the
-first value arriving earlier, and shows the saved choice and the folded button. With a file
-name it saves a picture of the chart.
+bottom (it says overbought or oversold), checks the first %K by hand from the formula, shows the
+dashed lines at 20 and 80, changes the periods through the dialog's setting to show the first
+value arriving earlier, and shows the saved choice. With a file name it saves a picture of the
+chart.
 
 Needs a display, or ``QT_QPA_PLATFORM=offscreen``.
 """
@@ -66,7 +66,6 @@ def main(picture: Path | None) -> int:
     window = ChartWindow("DEMO.AS", "Demo stock", data)
     window.resize(1000, 750)
     window.show()
-    window.set_advanced_open(True)
     window.select_range("Max")
     print(f"Stochastic panel visible at start: {window.stoch_plot.isVisible()}")
     window.stoch_check.setChecked(True)
@@ -98,9 +97,6 @@ def main(picture: Path | None) -> int:
           f"{first_index(window._stoch_lines['k'])}")
     window.set_stochastic(StochasticSetting(True))
     print(f"Saved form: {window.indicator_settings.to_dict()['panels']['stochastic']}")
-    window.set_advanced_open(False)
-    print(f"Folded: '{window.advanced_button.text()}'")
-    window.set_advanced_open(True)
     if picture is not None:
         window.show_bar(top)
         app.processEvents()

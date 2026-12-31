@@ -186,19 +186,16 @@ def test_details_html_escapes_the_text():
 # -- chart controls in a panel ------------------------------------------------------------
 
 
-def test_a_docked_chart_keeps_its_controls_in_a_panel(qapp):
-    """The controls are a widget of their own, in one column, with nothing folded."""
+def test_a_docked_chart_leaves_its_list_to_the_host(qapp):
+    """A docked chart hands the list over; a plain one scrolls it beside the chart."""
     window = ChartWindow("A.AS", "Alpha", make_rows(), docked_controls=True)
-    assert window.controls_panel is not None
+    assert window.controls_area is None
     window.controls_panel.show()
     assert window.controls_panel.isAncestorOf(window.rsi_check)
     assert window.rsi_check.isVisible() and window.band_check.isVisible()
-    assert not window.advanced_button.isVisible()
-    assert window.advanced_button not in window.control_chain()
     window.close()
     plain = ChartWindow("A.AS", "Alpha", make_rows())
-    assert plain.controls_panel is None
-    assert plain.advanced_button in plain.control_chain()
+    assert plain.controls_area.widget() is plain.controls_panel
     plain.close()
 
 
@@ -254,7 +251,11 @@ def test_tab_goes_from_the_chart_to_the_ranges_to_the_controls(qapp):
         step, hops = step.nextInFocusChain(), hops + 1
     assert step is ranges[0]
     assert ranges[0].nextInFocusChain() is ranges[1]
-    assert ranges[-1].nextInFocusChain() is chart.sma_check
+    step = ranges[-1].nextInFocusChain()
+    while not step.focusPolicy() & Qt.TabFocus or not step.isVisible() \
+            or step.objectName().startswith("qt_dockwidget"):
+        step = step.nextInFocusChain()        # Tab passes over what takes no focus
+    assert step is chart.sma_check
     window.close()
 
 

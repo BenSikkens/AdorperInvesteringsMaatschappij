@@ -4,15 +4,14 @@ Run from the project root::
 
     .venv/bin/python scripts/examples/obv_demo.py [PICTURE.png]
 
-Works offline with made-up prices; it never touches your own data. A stock rises for 120 days
-in a pattern of two up days and one down day. In the first 60 days the heavy trading is on the
-up days, in the next 60 on the down days, so the price keeps climbing while the On-Balance
-Volume turns down: the disagreement the panel exists to show. The script ticks "On-Balance
-Volume" (under "Advanced"), checks the first days by hand against the rule (add the volume on
-an up day, subtract it on a down day), prints the hover text, compares the price and the line
-at the top of the line and at the end, shows that an index without volume gets an empty
-panel, and shows the saved choice and the folded button. With a file name it saves a picture
-of the chart.
+Works offline with made-up prices; it never touches your own data. A stock rises for 120 days in
+a pattern of two up days and one down day. In the first 60 days the heavy trading is on the up
+days, in the next 60 on the down days, so the price keeps climbing while the On-Balance Volume
+turns down: the disagreement the panel exists to show. The script ticks "On-Balance Volume" (in
+the "Indicators" list), checks the first days by hand against the rule (add the volume on an up
+day, subtract it on a down day), prints the hover text, compares the price and the line at the
+top of the line and at the end, shows that an index without volume gets an empty panel, and
+shows the saved choice. With a file name it saves a picture of the chart.
 
 Needs a display, or ``QT_QPA_PLATFORM=offscreen``.
 """
@@ -62,7 +61,6 @@ def main(picture: Path | None) -> int:
     window = ChartWindow("DEMO.AS", "Demo stock", data)
     window.resize(1000, 700)
     window.show()
-    window.set_advanced_open(True)
     window.select_range("Max")
     print(f"OBV panel visible at start: {window.obv_plot.isVisible()}")
     window.obv_check.setChecked(True)
@@ -93,9 +91,6 @@ def main(picture: Path | None) -> int:
     print(f"Unticked: panel visible {window.obv_plot.isVisible()}")
     window.set_obv(True)
     print(f"Saved form: {window.indicator_settings.to_dict()['panels']['obv']}")
-    window.set_advanced_open(False)
-    print(f"Folded: '{window.advanced_button.text()}'")
-    window.set_advanced_open(True)
     if picture is not None:
         window.show_bar(peak)
         app.processEvents()

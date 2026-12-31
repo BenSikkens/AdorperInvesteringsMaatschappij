@@ -55,7 +55,6 @@ def main(folder: Path | None) -> int:
     window = ChartWindow("DEMO.AS", "Demo", made_up_rows())
     window.resize(1000, 700)
     window.show()
-    window.set_advanced_open(True)
     app.processEvents()
 
     print("1. The tooltip of each control (what hovering shows):")
@@ -65,7 +64,7 @@ def main(folder: Path | None) -> int:
         ("Bollinger", window.band_check), ("Bands...", window.band_button),
         ("RSI", window.rsi_check), ("RSI period", window.rsi_period),
         ("MACD", window.macd_check), ("MACD...", window.macd_button),
-        ("Advanced", window.advanced_button), ("Indicator guide...", window.guide_button),
+        ("Indicator guide...", window.guide_button),
     ]
     for label, widget in controls:
         print(f"   {label}:")

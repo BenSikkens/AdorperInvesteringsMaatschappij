@@ -238,8 +238,8 @@ def test_a_chart_without_prices_has_disabled_controls(qapp):
     window.close()
 
 
-def test_the_choice_is_remembered_and_named_when_folded(qapp):
-    """A second chart opens with the marks on, and the folded button names them."""
+def test_the_choice_is_remembered(qapp):
+    """A second chart opens with the marks on, and the lines drawn."""
     store = Store()
     choice = IndicatorStore(load=store.load, save=store.save)
     first = chart(indicator_store=choice)
@@ -249,7 +249,6 @@ def test_the_choice_is_remembered_and_named_when_folded(qapp):
     second = chart(indicator_store=choice)
     assert second.divergence == DivergenceSetting(True, 25)
     assert second.div_check.isChecked() and second.div_lookback.value() == 25
-    assert "Divergence" in second.active_advanced()
     second.close()
 
 
@@ -259,7 +258,7 @@ def test_the_controls_are_in_the_tab_order_and_explained(qapp):
 
     window = chart()
     chain = window.control_chain()
-    assert window.div_check in chain and window.div_lookback in chain
+    assert window.div_check in chain and window.div_button in chain
     assert window.div_check.toolTip() == explanation("divergence").tip
     assert window.div_lookback.toolTip() == CONTROL_TIPS["div_lookback"]
     window.close()

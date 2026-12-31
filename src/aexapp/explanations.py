@@ -360,8 +360,7 @@ REMINDER = (
 #: Tooltips of the controls that are not an indicator themselves, by the name of the chart
 #: window attribute that holds the control.
 CONTROL_TIPS: dict[str, str] = {
-    "overlay_button": "Choose which moving averages to show and how many days each one "
-                      "looks back.",
+    "overlay_button": "Choose how many days the simple moving average looks back.",
     "band_button": "Choose how many days the bands look back and how wide they are.",
     "macd_button": "Choose how many days the fast average, the slow average and the signal "
                    "line look back.",
@@ -375,7 +374,7 @@ CONTROL_TIPS: dict[str, str] = {
                   "reacts faster and moves more.",
     "keys_button": "The keys that zoom and move the chart without a mouse. F1 shows them too.",
     "guide_button": "A short explanation, in plain words, of every indicator on this chart.",
-    "settings_button": "Tick the indicators to show in every chart, all on one screen.",
+    "settings_button": "Choose which indicators the charts offer, all on one screen.",
 }
 
 

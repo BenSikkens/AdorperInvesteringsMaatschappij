@@ -364,8 +364,7 @@ LABELS = GuideLabels(
 #: Tooltips of the controls that are not an indicator themselves (see
 #: :data:`aexapp.explanations.CONTROL_TIPS`).
 CONTROL_TIPS: dict[str, str] = {
-    "overlay_button": "Kies welke voortschrijdende gemiddelden je ziet en hoeveel dagen "
-                      "elk terugkijkt.",
+    "overlay_button": "Kies hoeveel dagen het gewone voortschrijdende gemiddelde terugkijkt.",
     "band_button": "Kies hoeveel dagen de banden terugkijken en hoe breed ze zijn.",
     "macd_button": "Kies hoeveel dagen het snelle gemiddelde, het trage gemiddelde en de "
                    "signaallijn terugkijken.",
@@ -382,6 +381,5 @@ CONTROL_TIPS: dict[str, str] = {
                    "toont ze ook.",
     "guide_button": "Een korte uitleg, in gewone woorden, van elke indicator op deze "
                     "grafiek.",
-    "settings_button": "Vink op één scherm de indicatoren aan die elke grafiek moet "
-                       "tonen.",
+    "settings_button": "Kies op één scherm welke indicatoren de grafieken aanbieden.",
 }

@@ -115,7 +115,7 @@ def test_the_other_controls_explain_themselves_too(qapp):
     """The buttons and the period box that go with the indicators have a tooltip."""
     window = ChartWindow("A.AS", "Alpha", make_rows())
     for widget in (window.overlay_button, window.band_button, window.macd_button,
-                   window.rsi_period, window.guide_button, window.advanced_button):
+                   window.rsi_button, window.rsi_period, window.guide_button):
         assert widget.toolTip().strip(), widget
     assert "14" in window.rsi_period.toolTip()
 
@@ -165,12 +165,12 @@ def test_the_guide_covers_every_indicator_and_the_words(qapp):
 
 
 def test_the_guide_button_is_always_in_view_and_opens_the_guide(qapp, monkeypatch):
-    """It sits in the basic row, folded or not, and opens the guide window."""
+    """It sits under the list and opens the guide window."""
     opened = []
     monkeypatch.setattr(IndicatorGuide, "exec", lambda self: opened.append(self) or 0)
     window = ChartWindow("A.AS", "Alpha", make_rows())
     window.show()
-    assert not window.advanced_open and window.guide_button.isVisible()
+    assert window.guide_button.isVisible()
     window.guide_button.click()
     assert len(opened) == 1
 

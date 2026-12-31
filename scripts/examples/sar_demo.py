@@ -4,13 +4,13 @@ Run from the project root::
 
     .venv/bin/python scripts/examples/sar_demo.py [PICTURE.png]
 
-Works offline with made-up prices; it never touches your own data. A stock rises for 40
-days, falls for 40 and rises again for 40. The script ticks "Parabolic SAR" (under "Advanced"),
-prints how many dots sit below the price (uptrend) and above it (downtrend), the days on which
-the trend flipped, the hover text of the flip days, checks one dot by hand with the formula,
-changes the acceleration factor from 0.02 to 0.10 to show that the dots follow the price more
-closely, and shows the saved choice and the folded button. With a file
-name it saves a picture of the chart.
+Works offline with made-up prices; it never touches your own data. A stock rises for 40 days,
+falls for 40 and rises again for 40. The script ticks "Parabolic SAR" (in the "Indicators"
+list), prints how many dots sit below the price (uptrend) and above it (downtrend), the days on
+which the trend flipped, the hover text of the flip days, checks one dot by hand with the
+formula, changes the acceleration factor from 0.02 to 0.10 to show that the dots follow the
+price more closely, and shows the saved choice. With a file name it saves a picture of the
+chart.
 
 Needs a display, or ``QT_QPA_PLATFORM=offscreen``.
 """
@@ -54,7 +54,6 @@ def main(picture: Path | None) -> int:
     window = ChartWindow("DEMO.AS", "Demo stock", rows())
     window.resize(1000, 650)
     window.show()
-    window.set_advanced_open(True)
     window.select_range("Max")
 
     print(f"Dots at start: {len(window._sar_items)}")
@@ -90,9 +89,6 @@ def main(picture: Path | None) -> int:
           f"{closer:.2f} below the low instead of {gap:.2f}, so it follows the price closer")
     window.set_sar(SarSetting(True, 0.02))
     print(f"Saved form: {window.indicator_settings.to_dict()['overlays']['sar']}")
-    window.set_advanced_open(False)
-    print(f"Folded: '{window.advanced_button.text()}'")
-    window.set_advanced_open(True)
     if picture is not None:
         app.processEvents()
         window.grab().save(str(picture))

@@ -4,14 +4,13 @@ Run from the project root::
 
     .venv/bin/python scripts/examples/adx_demo.py [PICTURE.png]
 
-Works offline with made-up prices; it never touches your own data. A stock moves sideways for
-50 days, rises steadily for 50 days and then moves sideways again for 40. The script ticks
-"ADX 14" (under "Advanced"), prints the legend labels with the latest values, the ADX, +DI and
+Works offline with made-up prices; it never touches your own data. A stock moves sideways for 50
+days, rises steadily for 50 days and then moves sideways again for 40. The script ticks "ADX 14"
+(in the "Indicators" list), prints the legend labels with the latest values, the ADX, +DI and
 -DI of a sideways day and of a day in the rise (with the hover text that says weak or strong),
-checks the +DI of the first day that has one by hand from the formula, shows that the panel
-has a dashed line at 25, changes the period from 14 to 7 to show the first value arriving
-earlier, and shows the saved choice and the folded button. With a file name it saves a picture
-of the chart.
+checks the +DI of the first day that has one by hand from the formula, shows that the panel has
+a dashed line at 25, changes the period from 14 to 7 to show the first value arriving earlier,
+and shows the saved choice. With a file name it saves a picture of the chart.
 
 Needs a display, or ``QT_QPA_PLATFORM=offscreen``.
 """
@@ -60,7 +59,6 @@ def main(picture: Path | None) -> int:
     window = ChartWindow("DEMO.AS", "Demo stock", data)
     window.resize(1000, 750)
     window.show()
-    window.set_advanced_open(True)
     window.select_range("Max")
     print(f"ADX panel visible at start: {window.adx_plot.isVisible()}")
     window.adx_check.setChecked(True)
@@ -92,9 +90,6 @@ def main(picture: Path | None) -> int:
           f"{int(np.argmax(~np.isnan(window._adx_lines['adx'])))}")
     window.adx_period.setValue(14)
     print(f"Saved form: {window.indicator_settings.to_dict()['panels']['adx']}")
-    window.set_advanced_open(False)
-    print(f"Folded: '{window.advanced_button.text()}'")
-    window.set_advanced_open(True)
     if picture is not None:
         window.show_bar(95)
         app.processEvents()

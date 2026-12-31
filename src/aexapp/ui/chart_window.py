@@ -150,7 +150,6 @@ from aexapp.script_interpreter import Outcome, PriceData, run
 from aexapp.ui.chart_view import ChartView
 from aexapp.ui.custom_editor import CustomEditor
 from aexapp.ui.custom_store import SharedCustom
-from aexapp.ui.flow_layout import FlowLayout
 from aexapp.ui.focus_order import RANGE_BUTTON_STYLE, mark_only, set_tab_order
 from aexapp.ui.focus_tips import FocusTips
 from aexapp.ui.indicator_dialog import (
@@ -161,6 +160,17 @@ from aexapp.ui.indicator_dialog import (
     StochasticDialog,
 )
 from aexapp.ui.indicator_guide import IndicatorGuide, LanguageChoice
+from aexapp.ui.indicator_panel import (
+    CUSTOM_HEADING,
+    PANEL_HEADING,
+    PRICE_HEADING,
+    IndicatorPanel,
+    NumberDialog,
+    PanelScroll,
+    own_name,
+    quiet_button,
+    settings_button,
+)
 
 log = logging.getLogger(__name__)
 
@@ -191,20 +201,6 @@ class IndicatorStore:
 #: Shown under the controls when the indicator choice could not be saved.
 SAVE_FAILED = ("Your indicator choices could not be saved, so they will be forgotten when "
                "you close the app. The chart still works.")
-
-
-def _group(*widgets: QWidget) -> QWidget:
-    """Put widgets side by side in one container, so a wrapping row keeps them together.
-
-    :param widgets: The widgets, left to right.
-    :returns: The container.
-    """
-    box = QWidget()
-    row = QHBoxLayout(box)
-    row.setContentsMargins(0, 0, 0, 0)
-    for widget in widgets:
-        row.addWidget(widget)
-    return box
 
 
 class VolumeAxis(pg.AxisItem):
@@ -302,8 +298,6 @@ class ChartWindow(QWidget):
         self._language_choice = language_choice
         #: The language of the tooltips and the guide (``"en"`` or ``"nl"``).
         self.language = self._load_language()
-        #: The indicator controls as a widget of their own (``None`` unless docked).
-        self.controls_panel: QWidget | None = QWidget() if docked_controls else None
         self.setWindowTitle(f"{name} ({symbol})")
         self.resize(1000, 640)
         self.bars = Bars.from_rows(rows)
@@ -376,8 +370,6 @@ class ChartWindow(QWidget):
         self.volume = VolumeSetting()
         self._volume_average = np.array([], dtype=float)
         self._volume_items: list[object] = []
-        #: Whether the "Advanced" controls (Bollinger Bands, RSI, MACD, ATR, ADX, ...) are expanded.
-        self.advanced_open = False
         self._macd_lines: dict[str, np.ndarray] = {}
         self._bar_index = 0
         self._store = indicator_store
@@ -405,38 +397,20 @@ class ChartWindow(QWidget):
         layout = QVBoxLayout(self)
         top = QHBoxLayout()
         top.addWidget(self.readout, 1)
-        # The basic row (moving averages and the "Advanced" button) is always in view; the
-        # advanced rows (bands over the price chart, panels below it) can be folded away.
-        # Rows wrap when the window is narrow, so a wide font (as on Windows) can never
-        # force the window wider.
-        row_type = QVBoxLayout if docked_controls else FlowLayout
-        indicators, bands_row, panels = row_type(), row_type(), row_type()
-        self.advanced_button = QPushButton()
-        self.advanced_button.setCheckable(True)
-        self.advanced_button.setToolTip(
-            "Show or hide the more advanced indicators: Bollinger Bands, RSI, MACD, ATR, ADX "
-            "and Stochastic. Ones that are switched on keep working while hidden."
-        )
-        self.advanced_button.toggled.connect(self.set_advanced_open)
-        #: Holds the advanced rows; hidden until the user opens "Advanced".
-        self.advanced_box = QWidget()
-        advanced_layout = QVBoxLayout(self.advanced_box)
-        advanced_layout.setContentsMargins(0, 0, 0, 0)
-        advanced_layout.addLayout(bands_row)
-        advanced_layout.addLayout(panels)
+        panel = IndicatorPanel()
         self.sma_check = QCheckBox()
         self.ema_check = QCheckBox()
         self.sma_check.toggled.connect(lambda on: self._toggle_overlay(sma=on))
         self.ema_check.toggled.connect(lambda on: self._toggle_overlay(ema=on))
-        self.overlay_button = QPushButton("Moving averages...")
-        self.overlay_button.clicked.connect(self.edit_overlays)
+        self.overlay_button = settings_button("the simple moving average")
+        self.overlay_button.clicked.connect(lambda _=False: self.edit_overlays("sma"))
         self.rsi_check = QCheckBox()
         self.rsi_check.toggled.connect(lambda on: self.set_rsi(RsiSetting(on, self.rsi.period)))
         self.rsi_period = QSpinBox()
         self.rsi_period.setRange(RSI_MIN_PERIOD, RSI_MAX_PERIOD)
         self.rsi_period.valueChanged.connect(
             lambda value: self.set_rsi(RsiSetting(self.rsi.on, value)))
-        self.volume_label = QLabel("Volume average")
+        self.volume_label = QLabel()
         self.volume_period = QSpinBox()
         self.volume_period.setRange(VOLUME_MIN_PERIOD, VOLUME_MAX_PERIOD)
         self.volume_period.setAccessibleName("Volume average period in days")
@@ -456,7 +430,7 @@ class ChartWindow(QWidget):
         self.fib_check = QCheckBox("Fibonacci")
         self.fib_check.toggled.connect(lambda on: self.set_fibonacci(FibonacciSetting(
             on, self.fibonacci.start, self.fibonacci.end)))
-        self.fib_button = QPushButton("Fibonacci...")
+        self.fib_button = settings_button("Fibonacci")
         self.fib_button.clicked.connect(self.edit_fibonacci)
         self.pattern_check = QCheckBox("Candlestick patterns")
         self.pattern_check.toggled.connect(self.set_patterns)
@@ -477,12 +451,12 @@ class ChartWindow(QWidget):
         self.sar_step.setAccessibleName("Parabolic SAR acceleration factor")
         self.sar_step.valueChanged.connect(
             lambda value: self.set_sar(SarSetting(self.sar.on, value)))
-        self.band_button = QPushButton("Bands...")
+        self.band_button = settings_button("the Bollinger Bands")
         self.band_button.clicked.connect(self.edit_bollinger)
         self.macd_check = QCheckBox()
         self.macd_check.toggled.connect(lambda on: self.set_macd(MacdSetting(
             on, self.macd.fast, self.macd.slow, self.macd.signal)))
-        self.macd_button = QPushButton("MACD...")
+        self.macd_button = settings_button("the MACD")
         self.macd_button.clicked.connect(self.edit_macd)
         self.adx_check = QCheckBox()
         self.adx_check.toggled.connect(lambda on: self.set_adx(AdxSetting(on, self.adx.period)))
@@ -494,7 +468,7 @@ class ChartWindow(QWidget):
         self.stoch_check = QCheckBox()
         self.stoch_check.toggled.connect(lambda on: self.set_stochastic(StochasticSetting(
             on, self.stochastic.k, self.stochastic.d, self.stochastic.smooth)))
-        self.stoch_button = QPushButton("Stochastic...")
+        self.stoch_button = settings_button("the Stochastic Oscillator")
         self.stoch_button.clicked.connect(self.edit_stochastic)
         self.obv_check = QCheckBox("On-Balance Volume")
         self.obv_check.toggled.connect(self.set_obv)
@@ -505,46 +479,63 @@ class ChartWindow(QWidget):
         self.atr_period.setAccessibleName("ATR period in days")
         self.atr_period.valueChanged.connect(
             lambda value: self.set_atr(AtrSetting(self.atr.on, value)))
-        # Each group stays together when a row wraps.
-        indicators.addWidget(_group(self.sma_check, self.ema_check, self.overlay_button))
-        self.guide_button = QPushButton("Indicator guide...")
+        self.ema_button = settings_button("the exponential moving average")
+        self.sar_button = settings_button("the Parabolic SAR")
+        self.div_button = settings_button("the divergence marks")
+        self.rsi_button = settings_button("the RSI")
+        self.atr_button = settings_button("the ATR")
+        self.adx_button = settings_button("the ADX")
+        self.volume_button = settings_button("the volume average")
+        #: The window that holds each plain number, by indicator.
+        self.number_dialogs: dict[str, NumberDialog] = {}
+        for key, button, title, label, box in (
+                ("sar", self.sar_button, "Parabolic SAR", "Acceleration factor", self.sar_step),
+                ("divergence", self.div_button, "Divergence", "Look-back in bars",
+                 self.div_lookback),
+                ("rsi", self.rsi_button, "RSI", "Period in days", self.rsi_period),
+                ("atr", self.atr_button, "ATR", "Period in days", self.atr_period),
+                ("adx", self.adx_button, "ADX", "Period in days", self.adx_period),
+                ("volume", self.volume_button, "Volume average", "Period in days",
+                 self.volume_period)):
+            self.number_dialogs[key] = NumberDialog(title, label, box, self)
+            button.clicked.connect(lambda _=False, chosen=key: self.edit_number(chosen))
+        self.ema_button.clicked.connect(lambda _=False: self.edit_overlays("ema"))
+        self.guide_button = quiet_button("Indicator guide...")
         self.guide_button.clicked.connect(self.show_guide)
-        indicators.addWidget(_group(self.volume_label, self.volume_period))
-        indicators.addWidget(self.advanced_button)
-        indicators.addWidget(self.guide_button)
-        self.keys_button = QPushButton("Keyboard keys...")
+        self.keys_button = quiet_button("Keyboard keys...")
         self.keys_button.clicked.connect(self.show_keys)
-        indicators.addWidget(self.keys_button)
-        self.settings_button = QPushButton("Indicator settings...")
+        self.settings_button = quiet_button("Indicator settings...")
         self.settings_button.clicked.connect(
             lambda _=False: self._open_settings(self.window()))
-        indicators.addWidget(self.settings_button)
-        self.settings_button.setVisible(self._open_settings is not None)
         self._keys_shortcut = QShortcut(QKeySequence("F1"), self)
         self._keys_shortcut.activated.connect(self.show_keys)
-        self.custom_button = QPushButton("My indicators...")
+        self.custom_button = quiet_button("My indicators...")
         self.custom_button.clicked.connect(lambda _=False: self.edit_custom())
+        for main, button in (
+                (self.sma_check, self.overlay_button), (self.ema_check, self.ema_button),
+                (self.band_check, self.band_button), (self.cross_check, None),
+                (self.sar_check, self.sar_button), (self.gap_check, None),
+                (self.pattern_check, None), (self.support_check, None),
+                (self.pivot_check, None), (self.fib_check, self.fib_button),
+                (self.div_check, self.div_button)):
+            panel.add_row(PRICE_HEADING, main, button)
+        for main, button in (
+                (self.volume_label, self.volume_button), (self.rsi_check, self.rsi_button),
+                (self.macd_check, self.macd_button), (self.atr_check, self.atr_button),
+                (self.adx_check, self.adx_button), (self.stoch_check, self.stoch_button),
+                (self.obv_check, None)):
+            panel.add_row(PANEL_HEADING, main, button)
+        #: Holds the tick boxes of your own indicators, under their heading.
+        self.custom_box, self._custom_column = panel.groups[CUSTOM_HEADING]
+        self.custom_box.hide()
+        panel.add_footer(self.guide_button, self.keys_button, self.settings_button,
+                         self.custom_button)
+        self.settings_button.setVisible(self._open_settings is not None)
         self.custom_button.setVisible(custom is not None)
-        #: Holds the tick boxes of your own indicators.
-        self.custom_box = QWidget()
-        row_type(self.custom_box)
-        panels.addWidget(self.custom_button)
-        panels.addWidget(self.custom_box)
-        bands_row.addWidget(_group(self.band_check, self.band_button))
-        bands_row.addWidget(self.cross_check)
-        bands_row.addWidget(self.gap_check)
-        bands_row.addWidget(self.pattern_check)
-        bands_row.addWidget(self.support_check)
-        bands_row.addWidget(self.pivot_check)
-        bands_row.addWidget(_group(self.fib_check, self.fib_button))
-        bands_row.addWidget(_group(self.sar_check, self.sar_step))
-        bands_row.addWidget(_group(self.div_check, self.div_lookback))
-        panels.addWidget(_group(self.rsi_check, self.rsi_period))
-        panels.addWidget(_group(self.macd_check, self.macd_button))
-        panels.addWidget(_group(self.atr_check, self.atr_period))
-        panels.addWidget(_group(self.adx_check, self.adx_period))
-        panels.addWidget(_group(self.stoch_check, self.stoch_button))
-        panels.addWidget(self.obv_check)
+        #: The indicator controls, grouped in one list.
+        self.controls_panel = panel
+        #: The same list, scrolling up and down when it does not fit.
+        self.controls_area: PanelScroll | None = None
         self._explain_controls()
         self._sync_overlay_controls()
         self._sync_rsi_controls()
@@ -556,7 +547,6 @@ class ChartWindow(QWidget):
         self._sync_sar_controls()
         self._sync_divergence_controls()
         self._sync_volume_controls()
-        self._sync_advanced_button()
         for label in RANGES:
             button = QPushButton(label)
             button.setCheckable(True)
@@ -566,16 +556,8 @@ class ChartWindow(QWidget):
             top.addWidget(button)
             self.range_buttons[label] = button
         layout.addLayout(top)
-        if docked_controls:
-            column = QVBoxLayout(self.controls_panel)
-            column.setContentsMargins(4, 4, 4, 4)
-            column.addLayout(indicators)
-            column.addWidget(self.advanced_box)
-            column.addStretch(1)
-            self.advanced_button.hide()
-        else:
-            layout.addLayout(indicators)
-            layout.addWidget(self.advanced_box)
+        if not docked_controls:
+            self.controls_area = PanelScroll(panel)
         layout.addWidget(self.custom_notice)
         layout.addWidget(self.save_notice)
         if not len(self.bars):
@@ -592,8 +574,12 @@ class ChartWindow(QWidget):
                            self.adx_check, self.adx_period, self.stoch_check,
                            self.stoch_button, self.obv_check, self.support_check,
                            self.pivot_check, self.fib_check, self.fib_button,
-                           self.custom_button):
+                           self.custom_button, self.ema_button, self.sar_button,
+                           self.div_button, self.rsi_button, self.atr_button, self.adx_button,
+                           self.volume_button):
                 widget.setEnabled(False)
+            if self.controls_area is not None:
+                layout.addWidget(self.controls_area)
             self._arrange_tab_order()
             return
 
@@ -619,6 +605,8 @@ class ChartWindow(QWidget):
         chart_row = QHBoxLayout()
         chart_row.addWidget(self.glw, 1)
         chart_row.addWidget(self.panel_scroll)
+        if self.controls_area is not None:
+            chart_row.addWidget(self.controls_area)
         layout.addLayout(chart_row, 1)
         self.price_plot = self.glw.addPlot(row=0, col=0,
                                            axisItems={"bottom": pg.DateAxisItem()})
@@ -729,6 +717,7 @@ class ChartWindow(QWidget):
         if not self.bars.has_volume:
             self.volume_plot.setLabel("left", "Volume (none)")
             self.volume_period.setEnabled(False)
+            self.volume_button.setEnabled(False)
         self.volume_legend = self.volume_plot.addLegend(
             offset=(10, 5), labelTextColor=CHART_AXIS)
         self._restoring = True      # the first draw must not overwrite the saved choice
@@ -776,6 +765,8 @@ class ChartWindow(QWidget):
             self.cross_check, self.gap_check, self.pattern_check, self.sar_check, self.div_check,
             self.rsi_check, self.macd_check, self.atr_check, self.adx_check, self.stoch_check,
             self.obv_check, self.support_check, self.pivot_check, self.fib_check,
+            self.ema_button, self.sar_button, self.div_button, self.rsi_button, self.atr_button,
+            self.adx_button, self.volume_button, self.fib_button, self.stoch_button,
             *(getattr(self, name) for name in texts().control_tips),
         ]
         for widget in self._tipped:
@@ -794,7 +785,10 @@ class ChartWindow(QWidget):
             self.macd_check: "macd", self.atr_check: "atr", self.adx_check: "adx",
             self.stoch_check: "stochastic", self.obv_check: "obv",
             self.support_check: "support", self.pivot_check: "pivots",
-            self.fib_check: "fibonacci",
+            self.fib_check: "fibonacci", self.ema_button: "ema", self.sar_button: "sar",
+            self.div_button: "divergence", self.rsi_button: "rsi", self.atr_button: "atr",
+            self.adx_button: "adx", self.volume_button: "volume",
+            self.fib_button: "fibonacci", self.stoch_button: "stochastic",
         }
         by_key = {item.key: item for item in words.explanations}
         for widget, key in tips.items():
@@ -828,33 +822,39 @@ class ChartWindow(QWidget):
     def _arrange_tab_order(self) -> None:
         """Make Tab visit the chart first, then the indicator controls, then the range buttons.
 
-        Controls that are folded away or disabled are skipped by Qt while they are.
+        Controls that are hidden or disabled are skipped by Qt while they are. A docked
+        list is chained by the window that holds it.
         """
+        chart = [getattr(self, "glw", None), getattr(self, "panel_scroll", None)]
         if self._docked:
-            set_tab_order([getattr(self, "glw", None), getattr(self, "panel_scroll", None),
-                           *self.range_buttons.values()])
+            set_tab_order([*chart, *self.range_buttons.values()])
             return
-        set_tab_order([getattr(self, "glw", None), getattr(self, "panel_scroll", None),
-                       *self.control_chain(), *self.range_buttons.values()])
+        set_tab_order([*chart, *self.control_chain(), *self.range_buttons.values()])
 
     def control_chain(self) -> list[QWidget]:
-        """Return the indicator controls in the order Tab visits them.
+        """Return the indicator controls in the order Tab visits them: as they are listed.
 
-        :returns: Moving averages, volume average, the buttons, then the advanced controls
-            (the "Advanced" button is left out of a docked panel, where nothing is folded).
+        :returns: Each tick box with its settings button, your own indicators, then the
+            buttons at the bottom.
         """
-        fold = [] if self._docked else [self.advanced_button]
         return [
-            self.sma_check, self.ema_check, self.overlay_button, self.volume_period,
-            *fold, self.guide_button, self.keys_button, self.settings_button,
-            self.band_check, self.band_button, self.cross_check, self.gap_check, self.pattern_check,
-            self.sar_check, self.sar_step, self.div_check, self.div_lookback,
-            self.rsi_check, self.rsi_period, self.macd_check, self.macd_button,
-            self.atr_check, self.atr_period, self.adx_check, self.adx_period,
-            self.stoch_check, self.stoch_button, self.obv_check,
-            self.support_check, self.pivot_check, self.fib_check, self.fib_button,
-            self.custom_button, *self.custom_boxes.values(),
+            self.sma_check, self.overlay_button, self.ema_check, self.ema_button,
+            self.band_check, self.band_button, self.cross_check, self.sar_check,
+            self.sar_button, self.gap_check, self.pattern_check, self.support_check,
+            self.pivot_check, self.fib_check, self.fib_button, self.div_check, self.div_button,
+            self.volume_button, self.rsi_check, self.rsi_button, self.macd_check,
+            self.macd_button, self.atr_check, self.atr_button, self.adx_check,
+            self.adx_button, self.stoch_check, self.stoch_button, self.obv_check,
+            *self.custom_boxes.values(),
+            self.guide_button, self.keys_button, self.settings_button, self.custom_button,
         ]
+
+    def edit_number(self, key: str) -> None:
+        """Open the window with the number of one indicator.
+
+        :param key: A key of :attr:`number_dialogs`.
+        """
+        self.number_dialogs[key].exec()
 
     @property
     def focus_target(self) -> QWidget:
@@ -922,7 +922,7 @@ class ChartWindow(QWidget):
     def indicator_settings(self) -> IndicatorSettings:
         """Every indicator choice currently made in this window."""
         return IndicatorSettings(
-            self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume,
+            self.overlays, self.bollinger, self.rsi, self.macd, self.volume,
             self.crossovers, self.atr, self.sar, self.gaps, self.divergence,
             self.adx, self.stochastic, self.patterns, self.obv, self.support, self.pivots,
             self.fibonacci, self.unused)
@@ -956,7 +956,6 @@ class ChartWindow(QWidget):
             self.set_pivots(saved.pivots)
             self.set_fibonacci(saved.fibonacci)
             self.set_divergence(saved.divergence)
-            self.set_advanced_open(saved.advanced_open)
         finally:
             self._restoring = False
 
@@ -1024,26 +1023,25 @@ class ChartWindow(QWidget):
     def _controls_of(self) -> dict[str, tuple[QWidget, ...]]:
         """List the controls of every indicator that can be switched off, by its key."""
         return {
-            "sma": (self.sma_check,), "ema": (self.ema_check,),
+            "sma": (self.sma_check, self.overlay_button),
+            "ema": (self.ema_check, self.ema_button),
             "bollinger": (self.band_check, self.band_button),
-            "crossover": (self.cross_check,), "sar": (self.sar_check, self.sar_step),
+            "crossover": (self.cross_check,), "sar": (self.sar_check, self.sar_button),
             "gaps": (self.gap_check,), "patterns": (self.pattern_check,),
             "support": (self.support_check,), "pivots": (self.pivot_check,),
             "fibonacci": (self.fib_check, self.fib_button),
-            "divergence": (self.div_check, self.div_lookback),
-            "rsi": (self.rsi_check, self.rsi_period),
+            "divergence": (self.div_check, self.div_button),
+            "rsi": (self.rsi_check, self.rsi_button),
             "macd": (self.macd_check, self.macd_button),
-            "atr": (self.atr_check, self.atr_period),
-            "adx": (self.adx_check, self.adx_period),
+            "atr": (self.atr_check, self.atr_button),
+            "adx": (self.adx_check, self.adx_button),
             "stochastic": (self.stoch_check, self.stoch_button), "obv": (self.obv_check,),
         }
 
     def _show_in_use(self) -> None:
         """Hide the controls of the indicators that are not in use."""
         for key, controls in self._controls_of().items():
-            for widget in controls:
-                widget.setVisible(key not in self.unused)
-        self.overlay_button.setVisible(not {"sma", "ema"} <= self.unused)
+            controls[0].parentWidget().setVisible(key not in self.unused)
 
     def _persist(self) -> None:
         """Save the indicator choice, and say so in plain words if that fails."""
@@ -1227,7 +1225,7 @@ class ChartWindow(QWidget):
 
         :param indicators: All of them.
         """
-        layout = self.custom_box.layout()
+        layout = self._custom_column
         indicators = [i for i in indicators if i.in_use]
         if [i.name for i in indicators] != list(self.custom_boxes):
             for box in self.custom_boxes.values():
@@ -1236,14 +1234,14 @@ class ChartWindow(QWidget):
                 box.deleteLater()
             self.custom_boxes = {}
             for indicator in indicators:
-                box = QCheckBox(indicator.name.replace("&", "&&"))
+                box = QCheckBox(own_name(indicator.name))
                 box.setAccessibleName(indicator.name)
                 box.toggled.connect(
                     lambda on, name=indicator.name: self.save_notice.setVisible(
                         not self._custom.switch(name, on)))
                 self.custom_boxes[indicator.name] = box
                 layout.addWidget(box)
-            set_tab_order([self.custom_button, *self.custom_boxes.values()])
+            set_tab_order([self.obv_check, *self.custom_boxes.values(), self.guide_button])
         for indicator in indicators:
             box = self.custom_boxes[indicator.name]
             box.blockSignals(True)
@@ -1594,7 +1592,6 @@ class ChartWindow(QWidget):
         self.obv_check.blockSignals(True)
         self.obv_check.setChecked(self.obv)
         self.obv_check.blockSignals(False)
-        self._sync_advanced_button()
         if self.obv_plot is None:
             return
         self._persist()
@@ -1623,7 +1620,6 @@ class ChartWindow(QWidget):
         self.stoch_check.setText(self.stochastic.label)
         self.stoch_check.setChecked(self.stochastic.on)
         self.stoch_check.blockSignals(False)
-        self._sync_advanced_button()
 
     def _sync_adx_controls(self) -> None:
         """Make the ADX checkbox and period box show :attr:`adx` without firing handlers."""
@@ -1634,7 +1630,6 @@ class ChartWindow(QWidget):
         self.adx_period.setValue(self.adx.period)
         for widget in (self.adx_check, self.adx_period):
             widget.blockSignals(False)
-        self._sync_advanced_button()
 
     def _sync_atr_controls(self) -> None:
         """Make the ATR checkbox and period box show :attr:`atr` without firing handlers."""
@@ -1645,7 +1640,6 @@ class ChartWindow(QWidget):
         self.atr_period.setValue(self.atr.period)
         for widget in (self.atr_check, self.atr_period):
             widget.blockSignals(False)
-        self._sync_advanced_button()
 
     def edit_macd(self) -> None:
         """Open the dialog for the MACD periods and apply it."""
@@ -1659,70 +1653,6 @@ class ChartWindow(QWidget):
         self.macd_check.setText(self.macd.label)
         self.macd_check.setChecked(self.macd.on)
         self.macd_check.blockSignals(False)
-        self._sync_advanced_button()
-
-    def set_advanced_open(self, open_: bool) -> None:
-        """Expand or fold the advanced indicator controls and remember the choice.
-
-        Folding only hides the controls; an indicator that is switched on stays drawn.
-
-        :param open_: ``True`` to show the Bollinger Bands, RSI and MACD controls.
-        """
-        self.advanced_open = bool(open_)
-        self._sync_advanced_button()
-        self._persist()
-
-    def active_advanced(self) -> list[str]:
-        """Return the names of the advanced indicators that are switched on."""
-        names = []
-        if self.bollinger.on:
-            names.append("Bands")
-        if self.rsi.on:
-            names.append("RSI")
-        if self.macd.on:
-            names.append("MACD")
-        if self.atr.on:
-            names.append("ATR")
-        if self.adx.on:
-            names.append("ADX")
-        if self.stochastic.on:
-            names.append("Stochastic")
-        if self.obv:
-            names.append("OBV")
-        if self.crossovers:
-            names.append("Crosses")
-        if self.sar.on:
-            names.append("SAR")
-        if self.gaps:
-            names.append("Gaps")
-        if self.patterns:
-            names.append("Patterns")
-        if self.support:
-            names.append("Support")
-        if self.pivots:
-            names.append("Pivots")
-        if self.fibonacci.on:
-            names.append("Fibonacci")
-        if self.divergence.on:
-            names.append("Divergence")
-        return names
-
-    def _sync_advanced_button(self) -> None:
-        """Show the advanced section as open or folded, naming what is on while it is folded.
-
-        The arrow and the words carry the state, not just the look of the button. While the
-        section is folded the button lists the indicators that are on, so nothing is
-        drawn without a trace of why.
-        """
-        active = self.active_advanced()
-        note = f" ({', '.join(active)} on)" if active and not self.advanced_open else ""
-        self.advanced_button.blockSignals(True)
-        self.advanced_button.setChecked(self.advanced_open)
-        self.advanced_button.blockSignals(False)
-        self.advanced_button.setText(
-            f"Advanced{note} {'▾' if self.advanced_open else '▸'}"
-        )
-        self.advanced_box.setVisible(self.advanced_open or self._docked)
 
     def _sync_band_controls(self) -> None:
         """Make the Bollinger checkbox show :attr:`bollinger` without firing handlers."""
@@ -1730,7 +1660,6 @@ class ChartWindow(QWidget):
         self.band_check.setText(self.bollinger.label)
         self.band_check.setChecked(self.bollinger.on)
         self.band_check.blockSignals(False)
-        self._sync_advanced_button()
 
     def _update_legend(self) -> None:
         """Show the legend only when some line has a name in it."""
@@ -1753,7 +1682,6 @@ class ChartWindow(QWidget):
         self.cross_check.blockSignals(True)
         self.cross_check.setChecked(self.crossovers)
         self.cross_check.blockSignals(False)
-        self._sync_advanced_button()
         if self.price_plot is None:
             return
         self._persist()
@@ -1789,7 +1717,6 @@ class ChartWindow(QWidget):
         self.gap_check.blockSignals(True)
         self.gap_check.setChecked(self.gaps)
         self.gap_check.blockSignals(False)
-        self._sync_advanced_button()
         if self.price_plot is None:
             return
         self._persist()
@@ -1829,7 +1756,6 @@ class ChartWindow(QWidget):
         self.pattern_check.blockSignals(True)
         self.pattern_check.setChecked(self.patterns)
         self.pattern_check.blockSignals(False)
-        self._sync_advanced_button()
         if self.price_plot is None:
             return
         self._persist()
@@ -1903,7 +1829,6 @@ class ChartWindow(QWidget):
         self.support_check.blockSignals(True)
         self.support_check.setChecked(self.support)
         self.support_check.blockSignals(False)
-        self._sync_advanced_button()
         if self.price_plot is None:
             return
         self._persist()
@@ -1933,7 +1858,6 @@ class ChartWindow(QWidget):
         self.pivot_check.blockSignals(True)
         self.pivot_check.setChecked(self.pivots)
         self.pivot_check.blockSignals(False)
-        self._sync_advanced_button()
         if self.price_plot is None:
             return
         self._persist()
@@ -1962,7 +1886,6 @@ class ChartWindow(QWidget):
         self.fib_check.blockSignals(True)
         self.fib_check.setChecked(setting.on)
         self.fib_check.blockSignals(False)
-        self._sync_advanced_button()
         if self.price_plot is None:
             return
         self._persist()
@@ -2049,7 +1972,6 @@ class ChartWindow(QWidget):
         self.div_lookback.setValue(self.divergence.lookback)
         for widget in (self.div_check, self.div_lookback):
             widget.blockSignals(False)
-        self._sync_advanced_button()
 
     def set_sar(self, setting: SarSetting) -> None:
         """Draw or remove the Parabolic SAR dots on the price chart.
@@ -2096,7 +2018,6 @@ class ChartWindow(QWidget):
         self.sar_step.setValue(self.sar.step)
         for widget in (self.sar_check, self.sar_step):
             widget.blockSignals(False)
-        self._sync_advanced_button()
 
     def set_volume(self, setting: VolumeSetting) -> None:
         """Draw the volume bars with their moving average and mark the spikes.
@@ -2134,7 +2055,8 @@ class ChartWindow(QWidget):
         self.show_bar(self._bar_index)
 
     def _sync_volume_controls(self) -> None:
-        """Make the volume period box show :attr:`volume` without firing its handler."""
+        """Make the row and period box show :attr:`volume` without firing handlers."""
+        self.volume_label.setText(f"Volume average {self.volume.period}")
         self.volume_period.blockSignals(True)
         self.volume_period.setValue(self.volume.period)
         self.volume_period.blockSignals(False)
@@ -2148,12 +2070,12 @@ class ChartWindow(QWidget):
         self.rsi_period.setValue(self.rsi.period)
         for widget in (self.rsi_check, self.rsi_period):
             widget.blockSignals(False)
-        self._sync_advanced_button()
 
-    def edit_overlays(self) -> None:
-        """Open the dialog for the moving average choice and apply it."""
-        offered = [key for key in ("sma", "ema") if key not in self.unused]
-        only = offered[0] if len(offered) == 1 else None
+    def edit_overlays(self, only: str | None = None) -> None:
+        """Open the dialog for the moving average choice and apply it.
+
+        :param only: ``"sma"`` or ``"ema"`` to offer that average alone.
+        """
         dialog = OverlayDialog(self.overlays, self, only=only)
         if dialog.exec() == OverlayDialog.Accepted:
             self.set_overlays(dialog.overlays())

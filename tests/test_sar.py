@@ -139,8 +139,8 @@ def test_checkbox_draws_dots_and_a_distinct_flip(qapp):
     assert not window._sar_items and "SAR" not in window.readout.text()
 
 
-def test_the_factor_is_configurable_remembered_and_named_when_folded(qapp):
-    """The factor box redraws; the choice is in the saved settings and on the folded button."""
+def test_the_factor_is_configurable_remembered(qapp):
+    """The factor box redraws; the choice is in the saved settings."""
     window = ChartWindow("A.AS", "Alpha", make_rows())
     window.sar_check.setChecked(True)
     window.sar_step.setValue(0.1)
@@ -149,7 +149,6 @@ def test_the_factor_is_configurable_remembered_and_named_when_folded(qapp):
     assert data["overlays"]["sar"] == {"on": True, "step": 0.1}
     assert IndicatorSettings.from_dict(data).sar == SarSetting(True, 0.1)
     assert window.sar_step.maximum() == 0.20
-    assert "SAR" in window.advanced_button.text()
 
 
 def test_no_data_and_damaged_settings(qapp):

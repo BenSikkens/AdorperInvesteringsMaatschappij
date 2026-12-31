@@ -4,14 +4,14 @@ Run from the project root::
 
     .venv/bin/python scripts/examples/divergence_demo.py [PICTURE.png]
 
-Works offline with made-up prices; it never touches your own data. The prices fall hard to
-90, bounce, and then drift down to 89: a lower low in the price while the RSI makes a higher
-low (bullish divergence). Later they rise hard to 110, dip, and creep up to 111: a higher
-high with a lower RSI high (bearish divergence). The script finds both from the stored
-closes and the RSI alone, ticks "Divergence" (under "Advanced"; the RSI panel stays off),
-prints the hover text of the two marked days and of an ordinary day, shows that a look-back
-of 10 bars finds nothing because the swings are 15 bars apart, and shows the saved choice
-and the folded button. With a file name it saves a picture of the chart.
+Works offline with made-up prices; it never touches your own data. The prices fall hard to 90,
+bounce, and then drift down to 89: a lower low in the price while the RSI makes a higher low
+(bullish divergence). Later they rise hard to 110, dip, and creep up to 111: a higher high with
+a lower RSI high (bearish divergence). The script finds both from the stored closes and the RSI
+alone, ticks "Divergence" (in the "Indicators" list; the RSI panel stays off), prints the hover
+text of the two marked days and of an ordinary day, shows that a look-back of 10 bars finds
+nothing because the swings are 15 bars apart, and shows the saved choice. With a file name it
+saves a picture of the chart.
 
 Needs a display, or ``QT_QPA_PLATFORM=offscreen``.
 """
@@ -65,7 +65,6 @@ def main(picture: Path | None) -> int:
     window.resize(1000, 650)
     window.show()
     window.set_rsi(RsiSetting(False, RSI_PERIOD))
-    window.set_advanced_open(True)
     window.select_range("Max")
     found = bar_divergences(window.bars, RSI_PERIOD, 20)
     print(f"Found from the stored closes and the RSI (no network): "
@@ -85,9 +84,6 @@ def main(picture: Path | None) -> int:
     print(f"Look-back 10: {len(window._divergence_marks)} marks (the swings are 15 bars apart)")
     window.set_divergence(DivergenceSetting(True, 20))
     print(f"Saved form: {window.indicator_settings.to_dict()['overlays']['divergence']}")
-    window.set_advanced_open(False)
-    print(f"Folded: '{window.advanced_button.text()}'")
-    window.set_advanced_open(True)
     if picture is not None:
         window.show_bar(min(found))
         app.processEvents()

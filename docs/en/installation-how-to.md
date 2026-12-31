@@ -97,7 +97,7 @@ If the installer is blocked, download the artifact **AI-mij-windows** instead: t
 
 1. The start page opens. Press **Indices**, then **AEX**: the table fills with prices.
 2. Double-click a stock: a chart window opens with candles and volume.
-3. Press "Advanced" and tick a few indicators: they draw and the window stays responsive.
+3. Tick a few indicators: they draw and the window stays responsive.
 4. Close the app and open it again: the choices are still there.
 5. Upgrade: when a newer installer exists, run it over the old one. The stored history is still there.
 6. Uninstall from Settings, Apps, **AI-mij**. At the end it asks "Also remove your stored prices, settings and log?" with **No** as the default. Answer No and check that `%APPDATA%\AexApp` is still there.

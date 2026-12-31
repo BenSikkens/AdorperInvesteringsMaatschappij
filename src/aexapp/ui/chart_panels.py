@@ -30,6 +30,7 @@ from aexapp.relative import describe_relative
 from aexapp.repository import PriceRow
 from aexapp.ui.chart_window import ChartWindow, IndicatorStore
 from aexapp.ui.focus_order import set_tab_order
+from aexapp.ui.indicator_panel import PanelScroll
 from aexapp.ui.main_window import MainWindow
 from aexapp.ui.watchlist_model import format_change, format_drawdown
 from aexapp.watchlist import WatchlistEntry
@@ -132,7 +133,7 @@ class ChartPanelsWindow(QMainWindow):
         self.setCentralWidget(chart)
 
         self.indicator_dock = self._dock("Indicators", "dock-indicators",
-                                         _scrolling(chart.controls_panel))
+                                         PanelScroll(chart.controls_panel))
         self.details_label = QLabel(details_html(details(entry)))
         self.details_label.setWordWrap(True)
         self.details_label.setAlignment(Qt.AlignTop)
@@ -265,7 +266,9 @@ class ChartPanelsWindow(QMainWindow):
 
     def _focus_indicators(self) -> None:
         """Move the focus to the first indicator control (Ctrl+3)."""
-        self._go_to(self.chart.sma_check)
+        self._go_to(next(
+            widget for widget in self.chart.control_chain()
+            if widget.isVisibleTo(self.chart.controls_panel)))
 
 
 class ChartPanelsMainWindow(MainWindow):

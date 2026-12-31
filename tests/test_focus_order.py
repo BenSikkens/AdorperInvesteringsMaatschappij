@@ -73,29 +73,30 @@ def test_main_window_tab_order_is_table_then_buttons_then_boxes(qapp):
 
 
 def test_chart_tab_order_is_chart_then_controls_then_range_buttons(qapp):
-    """In a chart window Tab visits the chart, the indicator controls, then 1M ... Max."""
+    """In a chart window Tab visits the chart, the indicator list, then 1M ... Max."""
     window = ChartWindow("A.AS", "Alpha", make_rows())
     window.show()
-    window.set_advanced_open(True)
     stops = tab_stops(window.glw)
     assert stops[0] is window.glw
     ranges = list(window.range_buttons.values())
     assert stops[-len(ranges):] == ranges
     middle = stops[1:-len(ranges)]
-    assert window.sma_check in middle and window.rsi_check in middle
-    assert window.keys_button in middle and window.advanced_button in middle
-    assert middle.index(window.sma_check) < middle.index(window.advanced_button) \
-        < middle.index(window.rsi_check)
+    listed = [w for w in window.control_chain() if w in middle]
+    assert [w for w in middle if w in listed] == listed
+    assert window.sma_check in middle and window.rsi_button in middle
+    assert middle.index(window.sma_check) < middle.index(window.rsi_check) \
+        < middle.index(window.keys_button)
     window.close()
 
 
-def test_folded_controls_are_not_tab_stops(qapp):
-    """While "Advanced" is folded, its controls are skipped."""
+def test_controls_out_of_use_are_not_tab_stops(qapp):
+    """The row of an indicator that is not in use is skipped."""
     window = ChartWindow("A.AS", "Alpha", make_rows())
     window.show()
-    window.set_advanced_open(False)
+    window.set_unused(frozenset({"rsi"}))
     stops = tab_stops(window.glw)
-    assert window.rsi_check not in stops and window.advanced_button in stops
+    assert window.rsi_check not in stops and window.rsi_button not in stops
+    assert window.macd_check in stops
     window.close()
 
 
@@ -104,7 +105,7 @@ def test_chart_without_data_still_has_a_tab_order(qapp):
     window = ChartWindow("A.AS", "Alpha", [])
     window.show()
     assert window.focus_target is window.range_buttons["1M"]
-    stops = tab_stops(window.advanced_button)
+    stops = tab_stops(window.range_buttons["1M"])
     assert window.range_buttons["Max"] in stops
     window.close()
 
@@ -175,7 +176,6 @@ def test_focus_can_be_seen_on_every_chart_control(qapp):
     window = ChartWindow("A.AS", "Alpha", make_rows())
     window.resize(1100, 700)
     window.show()
-    window.set_advanced_open(True)
     assert tab_through(window, window.glw) == []
     window.close()
 

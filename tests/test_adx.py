@@ -323,8 +323,8 @@ class Store:
         self.saved = chosen
 
 
-def test_the_choice_is_remembered_and_named_when_folded(qapp):
-    """A second chart opens with the panel on, and the folded button names it."""
+def test_the_choice_is_remembered(qapp):
+    """A second chart opens with the panel on, and its row ticked."""
     store = Store()
     choice = IndicatorStore(load=store.load, save=store.save)
     first = chart(indicator_store=choice)
@@ -333,7 +333,6 @@ def test_the_choice_is_remembered_and_named_when_folded(qapp):
     first.close()
     second = chart(indicator_store=choice)
     assert second.adx == AdxSetting(True, 20) and second.adx_plot.maximumHeight() > 0
-    assert "ADX" in second.active_advanced()
     second.close()
 
 
@@ -343,7 +342,7 @@ def test_the_controls_are_in_the_tab_order_and_explained(qapp):
 
     window = chart()
     chain = window.control_chain()
-    assert window.adx_check in chain and window.adx_period in chain
+    assert window.adx_check in chain and window.adx_button in chain
     assert window.adx_check.toolTip() == explanation("adx").tip
     assert window.adx_period.toolTip() == CONTROL_TIPS["adx_period"]
     window.close()

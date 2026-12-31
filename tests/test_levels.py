@@ -376,8 +376,8 @@ class Store:
         self.saved = chosen
 
 
-def test_the_choice_is_remembered_and_named_when_folded(qapp):
-    """A second chart opens with the lines drawn, and the folded button names them."""
+def test_the_choice_is_remembered(qapp):
+    """A second chart opens with the lines drawn, and the lines drawn."""
     store = Store()
     choice = IndicatorStore(load=store.load, save=store.save)
     first = chart(indicator_store=choice)
@@ -389,7 +389,6 @@ def test_the_choice_is_remembered_and_named_when_folded(qapp):
     second = chart(indicator_store=choice)
     assert second._support_items and len(second._pivot_items) == 5 and second._fib_items
     assert second.fibonacci.end == START + timedelta(days=50)
-    assert {"Support", "Pivots", "Fibonacci"} <= set(second.active_advanced())
     second.close()
 
 
