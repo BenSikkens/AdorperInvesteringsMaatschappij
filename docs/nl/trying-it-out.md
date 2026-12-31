@@ -1016,6 +1016,61 @@ De demo noemt de nieuwe indices, toont een koers in yen en de vraag vóór een g
 4. Vink "Use" aan voor de "Russell 2000" en druk erin op "Update now". De app zegt hoeveel instrumenten hij gaat downloaden en vraagt of hij door moet gaan. Kies "No": er wordt niets gedownload.
 5. Kies "Yes", stop na een tijdje met de annuleerknop en druk opnieuw op "Update now": wat nog geen koersen heeft, wordt eerst opgehaald.
 
+## 71. De indicatortaal: fouten
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py
+```
+
+De demo leest de voorbeelden van de [specificatie](indicator-language.md) en een paar scripts met een fout of iets wat niet mag. Bij elk daarvan hoor je het regelnummer en een gewone reden te zien.
+
+## 72. De indicatortaal: waarden
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py
+```
+
+De demo rekent ook elk voorbeeld van de specificatie uit op verzonnen koersen en print de laatste waarde van elke lijn. Een script dat door nul deelt geeft geen waarde, geen fout.
+
+## 73. Een eigen indicator schrijven
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py picture.png
+```
+
+De demo schrijft een plaatje van een grafiek met twee eigen indicatoren. In de app:
+
+1. Open een grafiek en kies "My indicators..." in het paneel "Indicators". Het voorbeeldscript is correct en de tabel toont de waarden.
+2. Verander `close` in `clos`: het regelnummer en de reden verschijnen terwijl je typt, en "Save" is grijs.
+3. Herstel het, geef een naam en kies "Save". Het wordt meteen getekend en heeft een vinkje. Haal het weg en zet het terug.
+4. Kies "New", schrijf `panel(high - low, "Range")` en sla op: het krijgt een paneel onder de grafiek.
+5. Open "Indicator settings...": beide staan onder "My own indicators".
+
+## 74. Indicatoren bewaren, exporteren en importeren
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py
+```
+
+De demo slaat een indicator op in een tijdelijk instellingenbestand, exporteert hem en importeert hem weer. In de app:
+
+1. Sluit de app en start hem opnieuw: je indicatoren zijn er nog, aangevinkt zoals je ze achterliet.
+2. Kies in "My indicators..." er een en "Export...". Open het bestand in een teksteditor: het is je script met de naam erboven.
+3. Verwijder de indicator, kies "Import..." en kies het bestand: hij is terug.
+4. Importeer een bestand dat geen indicator is, zoals een plaatje: een melding zegt waarom, en er verandert niets.
+
+## 75. De hulp van de indicatortaal
+
+```bash
+.venv/bin/python scripts/examples/custom_indicator_demo.py
+```
+
+In de app:
+
+1. Kies in "My indicators..." "Help": de [naslag](indicator-reference.md) opent in de taal van de indicatorgids.
+2. Wissel van taal in het vak bovenaan.
+3. Kopieer een voorbeeld naar het scriptvak: het is correct en de preview toont waarden.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

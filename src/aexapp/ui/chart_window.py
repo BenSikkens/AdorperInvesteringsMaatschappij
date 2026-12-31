@@ -102,6 +102,7 @@ from aexapp.colours import (
     CHART_BACKGROUND,
     CHART_INK,
     CHART_REFERENCE,
+    COMPARE_PALETTE,
     DEATH_COLOUR,
     DIVERGENCE_DOWN_COLOUR,
     DIVERGENCE_UP_COLOUR,
@@ -144,7 +145,10 @@ from aexapp.patterns import BEARISH as PATTERN_BEARISH
 from aexapp.patterns import BULLISH as PATTERN_BULLISH
 from aexapp.patterns import describe_pattern
 from aexapp.repository import PriceRow
+from aexapp.script_interpreter import Outcome, PriceData, run
 from aexapp.ui.chart_view import ChartView
+from aexapp.ui.custom_editor import CustomEditor
+from aexapp.ui.custom_store import SharedCustom
 from aexapp.ui.flow_layout import FlowLayout
 from aexapp.ui.focus_order import RANGE_BUTTON_STYLE, mark_only, set_tab_order
 from aexapp.ui.focus_tips import FocusTips
@@ -160,6 +164,17 @@ from aexapp.ui.indicator_guide import IndicatorGuide, LanguageChoice
 log = logging.getLogger(__name__)
 
 DAY = 86400.0
+#: Line styles of your own indicators; with the colours they keep lines apart.
+_CUSTOM_STYLES = (Qt.SolidLine, Qt.DashLine, Qt.DotLine, Qt.DashDotLine)
+
+
+def _custom_pen(number: int):
+    """Return the pen of the ``number``-th line of your own indicators.
+
+    :param number: Counted from 0 within one plot.
+    """
+    return pg.mkPen(COMPARE_PALETTE[number % len(COMPARE_PALETTE)], width=2,
+                    style=_CUSTOM_STYLES[number % len(_CUSTOM_STYLES)])
 @dataclass(frozen=True)
 class IndicatorStore:
     """Callables that let a chart restore and save the user's indicator choice.
@@ -268,6 +283,7 @@ class ChartWindow(QWidget):
         beside the chart.
     :param parent: Optional Qt parent.
     :param currency: What the prices are quoted in; named on the price axis.
+    :param custom: Your own indicators; ``None`` leaves them out.
     """
 
     def __init__(self, symbol: str, name: str, rows: list[PriceRow],
@@ -275,7 +291,7 @@ class ChartWindow(QWidget):
                  parent: QWidget | None = None, docked_controls: bool = False,
                  language_choice: LanguageChoice | None = None,
                  open_settings: Callable[[QWidget], None] | None = None,
-                 currency: str = "EUR") -> None:
+                 currency: str = "EUR", custom: SharedCustom | None = None) -> None:
         """Build the plots and connect the hover."""
         super().__init__(parent)
         self._docked = docked_controls
@@ -363,6 +379,22 @@ class ChartWindow(QWidget):
         self._bar_index = 0
         self._store = indicator_store
         self._restoring = False
+        self._name = name
+        self._custom = custom
+        #: The open window for your own indicators, or ``None``.
+        self.custom_editor: CustomEditor | None = None
+        #: The tick box of each of your indicators, by name.
+        self.custom_boxes: dict[str, QCheckBox] = {}
+        #: The values of your indicators that are drawn, by name.
+        self.custom_results: dict[str, Outcome] = {}
+        self._custom_items: list[tuple[pg.PlotItem, object]] = []
+        self._custom_pool: list[pg.PlotItem] = []
+        self._custom_used = 0
+        #: Says which of your indicators cannot be drawn, and why.
+        self.custom_notice = QLabel()
+        self.custom_notice.setStyleSheet(f"color:{colours.LOSS};")
+        self.custom_notice.setWordWrap(True)
+        self.custom_notice.hide()
         self.save_notice = QLabel(SAVE_FAILED)
         self.save_notice.setStyleSheet(f"color:{colours.LOSS};")
         self.save_notice.setWordWrap(True)
@@ -487,6 +519,14 @@ class ChartWindow(QWidget):
         self.settings_button.setVisible(self._open_settings is not None)
         self._keys_shortcut = QShortcut(QKeySequence("F1"), self)
         self._keys_shortcut.activated.connect(self.show_keys)
+        self.custom_button = QPushButton("My indicators...")
+        self.custom_button.clicked.connect(lambda _=False: self.edit_custom())
+        self.custom_button.setVisible(custom is not None)
+        #: Holds the tick boxes of your own indicators.
+        self.custom_box = QWidget()
+        row_type(self.custom_box)
+        panels.addWidget(self.custom_button)
+        panels.addWidget(self.custom_box)
         bands_row.addWidget(_group(self.band_check, self.band_button))
         bands_row.addWidget(self.cross_check)
         bands_row.addWidget(self.gap_check)
@@ -533,6 +573,7 @@ class ChartWindow(QWidget):
         else:
             layout.addLayout(indicators)
             layout.addWidget(self.advanced_box)
+        layout.addWidget(self.custom_notice)
         layout.addWidget(self.save_notice)
         if not len(self.bars):
             self.readout.setText(f"No data stored for {symbol}.")
@@ -547,7 +588,8 @@ class ChartWindow(QWidget):
                            self.sar_check, self.sar_step, self.div_check, self.div_lookback,
                            self.adx_check, self.adx_period, self.stoch_check,
                            self.stoch_button, self.obv_check, self.support_check,
-                           self.pivot_check, self.fib_check, self.fib_button):
+                           self.pivot_check, self.fib_check, self.fib_button,
+                           self.custom_button):
                 widget.setEnabled(False)
             self._arrange_tab_order()
             return
@@ -703,6 +745,9 @@ class ChartWindow(QWidget):
             changed.connect(self.apply_indicators)
         self.select_range("1Y")
         self._arrange_tab_order()
+        if custom is not None:
+            custom.changed.connect(self.apply_custom)
+            self.apply_custom()
         self._opened = True
 
     def _load_language(self) -> str:
@@ -805,6 +850,7 @@ class ChartWindow(QWidget):
             self.atr_check, self.atr_period, self.adx_check, self.adx_period,
             self.stoch_check, self.stoch_button, self.obv_check,
             self.support_check, self.pivot_check, self.fib_check, self.fib_button,
+            self.custom_button, *self.custom_boxes.values(),
         ]
 
     @property
@@ -1053,11 +1099,168 @@ class ChartWindow(QWidget):
         if dialog.exec() == BollingerDialog.Accepted:
             self.set_bollinger(dialog.setting())
 
+    def edit_custom(self) -> None:
+        """Open the window for your own indicators, with a preview on these prices."""
+        if self._custom is None:
+            return
+        if self.custom_editor is None:
+            preview = (self._name, self.bars.dates, PriceData.from_arrays(self.bars))
+            editor = CustomEditor(self._custom, preview, self.window(), self.language)
+            editor.finished.connect(self._forget_editor)
+            self.custom_editor = editor
+        self.custom_editor.show()
+        self.custom_editor.raise_()
+
+    def _forget_editor(self, _result: int = 0) -> None:
+        """Let the next request make a new editor window."""
+        if self.custom_editor is not None:
+            self.custom_editor.deleteLater()
+            self.custom_editor = None
+
+    def apply_custom(self) -> None:
+        """Show your own indicators: their tick boxes, lines and panels."""
+        if self._custom is None or self.price_plot is None:
+            return
+        indicators = self._custom.load()
+        self._build_custom_boxes(indicators)
+        for plot, item in self._custom_items:
+            plot.removeItem(item)
+        self._custom_items = []
+        self.custom_results = {}
+        problems = [warning] if (warning := self._custom.warning()) else []
+        used = price_lines = 0
+        data = PriceData.from_arrays(self.bars)
+        for indicator in indicators:
+            if not indicator.on:
+                continue
+            outcome = run(indicator.script, data)
+            if outcome.error:
+                problems.append(f'"{indicator.name}" is not drawn. {outcome.error}')
+                continue
+            self.custom_results[indicator.name] = outcome
+            if outcome.on_price:
+                plot, number = self.price_plot, price_lines
+                price_lines += len(outcome.outputs)
+            else:
+                plot, number = self._custom_plot(used), 0
+                used += 1
+                short = indicator.name if len(indicator.name) <= 12 else indicator.name[:11] + "…"
+                plot.setLabel("left", short)
+            self._draw_custom(plot, indicator.name, outcome, number)
+        self._custom_used = used
+        self.custom_notice.setText("\n".join(problems))
+        self.custom_notice.setVisible(bool(problems))
+        self._update_legend()
+        self._arrange_panels()
+        self._fit_y()
+        self.show_bar(self._bar_index)
+
+    def _build_custom_boxes(self, indicators) -> None:
+        """Make a tick box for each of your indicators.
+
+        :param indicators: All of them.
+        """
+        layout = self.custom_box.layout()
+        if [i.name for i in indicators] != list(self.custom_boxes):
+            for box in self.custom_boxes.values():
+                layout.removeWidget(box)
+                box.hide()
+                box.deleteLater()
+            self.custom_boxes = {}
+            for indicator in indicators:
+                box = QCheckBox(indicator.name.replace("&", "&&"))
+                box.setAccessibleName(indicator.name)
+                box.toggled.connect(
+                    lambda on, name=indicator.name: self.save_notice.setVisible(
+                        not self._custom.switch(name, on)))
+                self.custom_boxes[indicator.name] = box
+                layout.addWidget(box)
+            set_tab_order([self.custom_button, *self.custom_boxes.values()])
+        for indicator in indicators:
+            box = self.custom_boxes[indicator.name]
+            box.blockSignals(True)
+            box.setChecked(indicator.on)
+            box.blockSignals(False)
+        self.custom_box.setVisible(bool(indicators))
+
+    def _custom_plot(self, number: int) -> pg.PlotItem:
+        """Return the panel for the ``number``-th indicator of your own that needs one.
+
+        Panels are made once and used again, hidden while there is nothing to show.
+
+        :param number: Counted from 0.
+        """
+        if number < len(self._custom_pool):
+            return self._custom_pool[number]
+        plot = self.glw.addPlot(row=8 + number, col=0, axisItems={"bottom": pg.DateAxisItem()})
+        self._custom_pool.append(plot)
+        plot.setXLink(self.price_plot)
+        plot.showGrid(x=True, y=True, alpha=0.2)
+        plot.setMouseEnabled(x=True, y=False)
+        plot.setClipToView(True)
+        for axis in ("left", "bottom"):
+            plot.getAxis(axis).setPen(CHART_AXIS)
+            plot.getAxis(axis).setTextPen(CHART_AXIS)
+        plot.getAxis("left").enableAutoSIPrefix(False)
+        plot.getAxis("left").setWidth(self.price_plot.getAxis("left").width())
+        plot.getAxis("bottom").setHeight(self.fontMetrics().height() + 12)
+        plot.vb.sigResized.connect(plot.vb.linkedXChanged)
+        plot.addLegend(offset=(10, 5), labelTextColor=CHART_AXIS, colCount=3)
+        return plot
+
+    def _draw_custom(self, plot: pg.PlotItem, name: str, outcome: Outcome, number: int) -> None:
+        """Draw the lines and levels of one of your indicators.
+
+        :param plot: The price chart or a panel.
+        :param name: The indicator.
+        :param outcome: Its values.
+        :param number: How many of your lines the plot has already.
+        """
+        for offset, (label, series) in enumerate(outcome.outputs):
+            values = np.array([np.nan if v is None else v for v in series], dtype=float)
+            text = f"{name}: {label}" if label else name
+            item = plot.plot(self.bars.x, values, pen=_custom_pen(number + offset),
+                             name=text, connect="finite")
+            self._custom_items.append((plot, item))
+        for value in outcome.levels:
+            level = pg.InfiniteLine(pos=value, angle=0, movable=False,
+                                    pen=pg.mkPen(CHART_REFERENCE, width=1, style=Qt.DashLine))
+            plot.addItem(level, ignoreBounds=True)
+            self._custom_items.append((plot, level))
+
+    def _describe_custom(self, i: int) -> str:
+        """Word the values of your indicators on one day, for the read-out line.
+
+        :param i: Bar index.
+        """
+        parts = []
+        for name, outcome in self.custom_results.items():
+            for label, series in outcome.outputs:
+                value = "-" if series[i] is None else f"{series[i]:,.2f}"
+                parts.append(f"{name}{' ' + label if label else ''} {value}")
+        return "".join(f"   {part}" for part in parts)
+
+    def _fit_custom(self, mask: np.ndarray) -> None:
+        """Scale your panels to the visible days.
+
+        :param mask: Which bars are visible.
+        """
+        panels = [o for o in self.custom_results.values() if not o.on_price]
+        for plot, outcome in zip(self._custom_pool, panels, strict=False):
+            values = [v for _, series in outcome.outputs
+                      for v, shown in zip(series, mask, strict=True) if shown and v is not None]
+            values += outcome.levels
+            if values:
+                low, high = min(values), max(values)
+                pad = (high - low) * 0.08 or 1.0
+                plot.setYRange(low - pad, high + pad, padding=0)
+
     def _panels(self) -> list[tuple[pg.PlotItem, bool]]:
         """List the panels below the volume, top to bottom, with whether each is on."""
         return [(self.rsi_plot, self.rsi.on), (self.macd_plot, self.macd.on),
                 (self.atr_plot, self.atr.on), (self.adx_plot, self.adx.on),
-                (self.stoch_plot, self.stochastic.on), (self.obv_plot, self.obv)]
+                (self.stoch_plot, self.stochastic.on), (self.obv_plot, self.obv),
+                *((plot, n < self._custom_used) for n, plot in enumerate(self._custom_pool))]
 
     def _arrange_panels(self) -> None:
         """Lay the charts out again after a panel was switched, and bring a new one in view."""
@@ -1463,7 +1666,9 @@ class ChartWindow(QWidget):
 
     def _update_legend(self) -> None:
         """Show the legend only when some line has a name in it."""
-        self.legend.setVisible(bool(self._overlay_lines) or bool(self._band_items))
+        self.legend.setVisible(
+            bool(self._overlay_lines) or bool(self._band_items)
+            or any(plot is self.price_plot for plot, _ in self._custom_items))
 
     def set_crossovers(self, on: bool) -> None:
         """Mark or unmark the Golden and Death Crosses on the price chart.
@@ -1947,7 +2152,8 @@ class ChartWindow(QWidget):
             + describe_gap(self._gap_marks, i)
             + describe_pattern(self._pattern_marks, i)
             + describe_divergence(self._divergence_marks, i, self.rsi.label)
-            + describe_sar(self._sar_line, i))
+            + describe_sar(self._sar_line, i)
+            + self._describe_custom(i))
         self.readout.setText(text)
         self._announce(text)
 
@@ -1963,8 +2169,8 @@ class ChartWindow(QWidget):
 
     def _on_mouse_moved(self, pos: QPointF) -> None:
         """Follow the mouse over either plot with a vertical line and the bar's figures."""
-        for plot in (self.price_plot, self.volume_plot, self.rsi_plot, self.macd_plot,
-                     self.atr_plot, self.adx_plot, self.stoch_plot, self.obv_plot):
+        for plot in (self.price_plot, self.volume_plot,
+                     *(plot for plot, _ in self._panels())):
             if plot.isVisible() and plot.sceneBoundingRect().contains(pos):
                 x = plot.vb.mapSceneToView(pos).x()
                 i = self.bars.nearest(x)
@@ -1997,6 +2203,14 @@ class ChartWindow(QWidget):
             shown = shown[~np.isnan(shown)]
             if len(shown):
                 low, high = min(low, shown.min()), max(high, shown.max())
+        for outcome in self.custom_results.values():
+            if outcome.on_price:
+                for _, series in outcome.outputs:
+                    shown = [v for v, seen in zip(series, mask, strict=True)
+                             if seen and v is not None]
+                    if shown:
+                        low, high = min(low, *shown), max(high, *shown)
+        self._fit_custom(mask)
         pad = (high - low) * 0.05 or 1.0
         room_below = room_above = 0.0
         for found in self._pattern_marks.values():  # leave room for the marks themselves

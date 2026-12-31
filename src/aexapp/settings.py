@@ -18,6 +18,7 @@ from collections.abc import Collection, Sequence
 from pathlib import Path
 from typing import Any
 
+from aexapp.custom_indicators import CustomIndicator, read_saved, to_saved
 from aexapp.explanations import DEFAULT_LANGUAGE, normalise_language
 from aexapp.paths import default_settings_path
 from aexapp.staleness import DEFAULT_STALE_AFTER_DAYS
@@ -36,6 +37,7 @@ DEFAULTS: dict[str, Any] = {
     "unused_indexes": [],
     "added_indexes": [],
     "shortlist_folded": False,
+    "custom_indicators": None,
 }
 
 WATCHLIST = "watchlist"
@@ -48,6 +50,7 @@ STARTUP_SKIP = "startup_skip"
 UNUSED_INDEXES = "unused_indexes"
 ADDED_INDEXES = "added_indexes"
 SHORTLIST_FOLDED = "shortlist_folded"
+CUSTOM_INDICATORS = "custom_indicators"
 
 
 class Settings:
@@ -278,6 +281,30 @@ class Settings:
         :returns: ``True`` if the file was saved, ``False`` if saving failed.
         """
         return self.set(SHORTLIST_FOLDED, bool(folded))
+
+    @property
+    def custom_indicators(self) -> list[CustomIndicator]:
+        """The investor's own indicators; damaged entries are left out and logged."""
+        found, damaged = read_saved(self.get(CUSTOM_INDICATORS))
+        if damaged:
+            log.warning("Leaving out %d damaged entries of custom_indicators", len(damaged))
+        return found
+
+    @property
+    def damaged_custom_indicators(self) -> int:
+        """How many saved entries are not an indicator."""
+        return len(read_saved(self.get(CUSTOM_INDICATORS))[1])
+
+    def set_custom_indicators(self, indicators: Sequence[CustomIndicator]) -> bool:
+        """Store the investor's own indicators.
+
+        Entries that are damaged stay in the file, so that nothing typed there is lost.
+
+        :param indicators: All of them.
+        :returns: ``True`` if the file was saved, ``False`` if saving failed.
+        """
+        damaged = read_saved(self.get(CUSTOM_INDICATORS))[1]
+        return self.set(CUSTOM_INDICATORS, to_saved(indicators) + damaged)
 
     def _load(self) -> dict[str, Any]:
         """Read the file, tolerating a missing, unreadable or damaged one."""

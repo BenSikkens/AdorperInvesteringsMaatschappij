@@ -79,6 +79,7 @@ def _build_window(repo: PriceRepository, settings: Settings):
     from aexapp.chartdata import IndicatorSettings
     from aexapp.ui.chart_panels import ChartPanelsMainWindow, LayoutChoice
     from aexapp.ui.chart_window import IndicatorStore
+    from aexapp.ui.custom_store import CustomStore
     from aexapp.ui.indicator_guide import LanguageChoice
     from aexapp.ui.main_window import (
         DownloadChoice,
@@ -145,6 +146,11 @@ def _build_window(repo: PriceRepository, settings: Settings):
         indicator_store=IndicatorStore(
             load=lambda: IndicatorSettings.from_dict(settings.indicators),
             save=lambda chosen: settings.set_indicators(chosen.to_dict()),
+        ),
+        custom_store=CustomStore(
+            load=lambda: settings.custom_indicators,
+            save=settings.set_custom_indicators,
+            damaged=lambda: settings.damaged_custom_indicators,
         ),
         layout_choice=LayoutChoice(load=lambda: settings.chart_layout,
                                    save=settings.set_chart_layout),

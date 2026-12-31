@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QVBoxLayout,
     QWidget,
 )
@@ -20,6 +21,8 @@ from aexapp import colours
 from aexapp.chartdata import PANEL_SWITCHES, PRICE_SWITCHES, IndicatorSettings, is_on, switched
 from aexapp.explanations import DEFAULT_LANGUAGE, texts
 from aexapp.ui.chart_window import SAVE_FAILED, IndicatorStore
+from aexapp.ui.custom_editor import CustomEditor
+from aexapp.ui.custom_store import SharedCustom
 from aexapp.ui.focus_tips import FocusTips
 from aexapp.ui.theme import letter_group_title
 
@@ -81,11 +84,12 @@ class IndicatorScreen(QDialog):
     :param shared: The choice to show and change.
     :param language: Language of the names and tooltips (``"en"`` or ``"nl"``).
     :param parent: The window the screen belongs to.
+    :param custom: Your own indicators, shown in a group of their own; ``None`` leaves it out.
     """
 
     def __init__(self, shared: SharedIndicators, language: str = DEFAULT_LANGUAGE,
-                 parent: QWidget | None = None) -> None:
-        """Build the two groups of tick boxes."""
+                 parent: QWidget | None = None, custom: SharedCustom | None = None) -> None:
+        """Build the groups of tick boxes."""
         super().__init__(parent)
         self.setWindowTitle("Indicator settings")
         self._shared = shared
@@ -124,11 +128,63 @@ class IndicatorScreen(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(note)
         layout.addLayout(columns)
+        self._custom = custom
+        self._language = language or DEFAULT_LANGUAGE
+        #: The tick box of each of your indicators, by name.
+        self.custom_boxes: dict[str, QCheckBox] = {}
+        #: The open window for your own indicators, or ``None``.
+        self.custom_editor: CustomEditor | None = None
+        if custom is not None:
+            group = QGroupBox("My own indicators")
+            self._custom_column = QVBoxLayout(group)
+            self.edit_button = QPushButton("Edit my indicators...")
+            self.edit_button.clicked.connect(lambda _=False: self.edit_custom())
+            self._custom_column.addWidget(self.edit_button)
+            letter_group_title(group)
+            layout.addWidget(group)
+            custom.changed.connect(self._show_custom)
+            self._show_custom()
         layout.addWidget(self.save_notice)
         layout.addWidget(buttons)
         self._show(shared.load())
         shared.changed.connect(self._show)
         self.boxes[PRICE_SWITCHES[0]].setFocus(Qt.OtherFocusReason)
+
+    def edit_custom(self) -> None:
+        """Open the window for your own indicators."""
+        if self.custom_editor is None:
+            self.custom_editor = CustomEditor(self._custom, None, self, self._language)
+            self.custom_editor.finished.connect(self._forget_editor)
+        self.custom_editor.show()
+
+    def _forget_editor(self, _result: int = 0) -> None:
+        """Let the next request make a new editor window."""
+        if self.custom_editor is not None:
+            self.custom_editor.deleteLater()
+            self.custom_editor = None
+
+    def _show_custom(self) -> None:
+        """Make the tick boxes of your indicators match what is saved."""
+        indicators = self._custom.load()
+        if [i.name for i in indicators] != list(self.custom_boxes):
+            for box in self.custom_boxes.values():
+                self._custom_column.removeWidget(box)
+                box.hide()
+                box.deleteLater()
+            self.custom_boxes = {}
+            for position, indicator in enumerate(indicators):
+                box = QCheckBox(indicator.name.replace("&", "&&"))
+                box.setAccessibleName(indicator.name)
+                box.toggled.connect(
+                    lambda on, name=indicator.name: self.save_notice.setVisible(
+                        not self._custom.switch(name, on)))
+                self.custom_boxes[indicator.name] = box
+                self._custom_column.insertWidget(position, box)
+        for indicator in indicators:
+            box = self.custom_boxes[indicator.name]
+            box.blockSignals(True)
+            box.setChecked(indicator.on)
+            box.blockSignals(False)
 
     def _show(self, chosen: IndicatorSettings) -> None:
         """Make the tick boxes match a choice without applying it again.

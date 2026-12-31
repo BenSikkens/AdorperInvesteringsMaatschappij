@@ -8,7 +8,7 @@ The app is called **AI-mij** (Adorper Investerings Maatschappij); visible names 
 
 Layout:
 
-- `src/aexapp/`: `datasource/` (provider interface, Yahoo), `repository/` (SQLite storage), `ui/` (update dialog, banner, watchlist table, main window, chart and compare windows, watchlist and indicator dialogs), `chartdata.py` (chart data and indicator choices, no Qt), `indicators.py` (SMA, EMA, RSI, Bollinger, MACD), `app.py` (`python -m aexapp`), `watchlist.py`, `instruments.py` (CSV loader), `history.py` (full history load, also `python -m aexapp.history`), `refresh.py`, `settings.py`, `seed.py` (pre-filled database), `data/` (bundled `instruments.csv`).
+- `src/aexapp/`: `datasource/` (provider interface, Yahoo), `repository/` (SQLite storage), `ui/` (update dialog, banner, watchlist table, main window, chart and compare windows, watchlist and indicator dialogs), `chartdata.py` (chart data and indicator choices, no Qt), `script_parser.py`, `script_interpreter.py` and `custom_indicators.py` (the language for your own indicators, no Qt; a new function needs a row in `docs/*/indicator-language.md` and `indicator-reference.md`, and the copy of the reference in `data/`), `indicators.py` (SMA, EMA, RSI, Bollinger, MACD), `app.py` (`python -m aexapp`), `watchlist.py`, `instruments.py` (CSV loader), `history.py` (full history load, also `python -m aexapp.history`), `refresh.py`, `settings.py`, `seed.py` (pre-filled database), `data/` (bundled `instruments.csv`).
 - `tests/`: pytest tests; none may use the network.
 - `packaging/`: PyInstaller spec, launcher and Inno Setup installer script. `docs/`: user and developer documentation, in English (`docs/en/`) and Dutch (`docs/nl/`). `scripts/examples/`: runnable examples.
 

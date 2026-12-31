@@ -28,6 +28,12 @@ Zowel de databron als het register spreken de simpele dataklassen `Instrument` e
 | `aexapp.instruments` | Laadt de instrumentenlijst uit CSV, met bij welke indexen elk aandeel hoort (zie "Meer dan één index") |
 | `aexapp.history` | `load_history` (volledige historie) en `update_history` (alleen dagen missing sinds de laatst opgeslagen dag), beide met voortgang en een faalrapport; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: voert de update uit en zet elke uitkomst (inclusief een crash) om in een `RefreshResult` met een bericht in gewone taal; gooit nooit een fout |
+| `aexapp.script_parser` | Leest een script van de indicatortaal tot een boom en weigert al het andere (zie "De indicatortaal") |
+| `aexapp.script_interpreter` | Rekent een ontleed script uit op koersen; gooit nooit een uitzondering |
+| `aexapp.custom_indicators` | Een eigen indicator: naam, script, aan of uit; geen Qt |
+| `aexapp.ui.custom_editor` | `CustomEditor`: het venster om een indicator te schrijven, controleren en proberen |
+| `aexapp.ui.custom_store` | `SharedCustom`: je indicatoren, gedeeld door de grafieken en schermen |
+| `aexapp.ui.custom_help` | `CustomHelp`: de naslag van de taal in de app |
 | `aexapp.download` | Wat wordt gebruikt en opgehaald: `ticked_symbols(indexes, skipped, shortlist)`, `not_offered(indexes, unused, shortlist)` `pick(instruments, symbols)` en `large_download_question(count)`; geen Qt, geen database |
 | `aexapp.paths` | Per-gebruiker mappen en bestanden: `app_data_dir()`, `default_db_path()`, `default_log_path()`, `default_settings_path()` (`%APPDATA%\AexApp` op Windows, `~/Library/Application Support/AexApp` op macOS, `~/.local/share/AexApp` op Linux); de omgevingsvariabele `AEXAPP_DATA_DIR` vervangt die map (zie "Interfacevarianten vergelijken") |
 | `aexapp.panel_layout` | `divide`: hoe de hoogte van een grafiek wordt verdeeld over koers, volume en panelen, en welke panelen getoond worden; zonder Qt |
@@ -125,6 +131,20 @@ De lijst met indexen heeft een vakje "Download at startup" per index en een voor
 - Een indexoverzicht met instrumenten zonder opgeslagen koersen zegt hoeveel, met een knop "Download" voor die index.
 
 Een aandeel op de shortlist wordt zonder zijn index opgehaald als die index niet is aangevinkt, dus de vergelijking met de index in de details van zijn grafiek eindigt dan op de laatst opgeslagen dag van de index.
+
+## De indicatortaal
+
+De taal van [indicator-language.md](indicator-language.md) wordt verwerkt door modules zonder Qt en zonder database.
+
+`aexapp.script_parser.parse(source)` leest een script met de `ast`-module van Python, die ontleedt en nooit iets uitvoert, en kopieert het knoop voor knoop naar een eigen kleine boom (`Program`, `Assign`, `Output`, `Number`, `Name`, `Unary`, `Binary`, `Choose`, `Call`). Die kopie is een lijst van wat mag: elke andere constructie van Python geeft `ScriptError` met een gewone melding en de regel. Namen, het aantal waarden van een functie en periodes worden hier ook gecontroleerd, zodat een editor elke fout zonder koersen kan melden. Grenzen aan de lengte, het aantal bewerkingen en de diepte voorkomen dat een script de app bezighoudt.
+
+`aexapp.script_interpreter.run(script, data)` loopt die boom af op een `PriceData` (een lijst per koers) en geeft een `Outcome`: de reeksen met hun labels, de hulplijnen, waar het getekend wordt, of een fout in gewone woorden. Het gooit nooit een uitzondering. De interpreter kent alleen de knooptypes hierboven en de functies van de taal, dus er is niets waarlangs een script bij een bestand, het netwerk of het systeem kan komen. De gemiddelden, RSI, ATR, ADX en OBV zijn die van `aexapp.indicators`.
+
+`ui.custom_store.SharedCustom` bewaart de indicatoren en meldt elke wijziging, zoals `SharedIndicators` dat voor de ingebouwde doet. `ChartWindow` rekent de aangevinkte uit op zijn koersen: uitvoer van `line()` komt in de koersgrafiek, elke `panel()`-indicator krijgt een paneel uit een voorraad die één keer wordt gemaakt en verborgen is als hij niet gebruikt wordt, zodat de indeling en het scrollen werken als bij de ingebouwde panelen. Een script dat niet kan draaien wordt boven de grafiek genoemd; de andere worden getekend. `CustomEditor` controleert het script een kwart seconde na de laatste toetsaanslag en toont de laatste 30 waarden op de koersen van de grafiek van waaruit het is geopend.
+
+Ze staan in `settings.json` onder `custom_indicators`, een lijst van `name`, `script` en `on`. Een regel die er geen is (en een tweede met dezelfde naam) wordt weggelaten met een waarschuwing, in het logboek, boven de grafiek en in de editor, en blijft in het bestand staan als de andere worden opgeslagen. Een script met een fout is geen beschadiging: het staat in de lijst met de fout en wordt niet getekend. Een geëxporteerde indicator is een tekstbestand met de regels `# AI-mij indicator` en `# name: ...` boven het script; bij het importeren wordt het script eerst gecontroleerd en komt er een nummer achter als de naam al bestaat.
+
+De knop "Help" van de editor toont [indicator-reference.md](indicator-reference.md). De geïnstalleerde app heeft geen map `docs/`, dus staat er van beide talen een kopie in `src/aexapp/data/`; een test faalt als de kopie en de pagina verschillen, en als een functie van de taal op een pagina ontbreekt.
 
 ## Grote downloads
 
