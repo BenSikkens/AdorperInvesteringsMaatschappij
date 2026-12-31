@@ -143,7 +143,7 @@ def test_saving_adds_it_to_the_chart_and_the_checklist(qapp, rows):
     assert [(i.name, i.on) for i in memory.saved] == [("Mine", True)]
     assert list(window.custom_boxes) == ["Mine"] == list(screen.custom_boxes)
     screen.custom_boxes["Mine"].setChecked(False)
-    assert not window.custom_boxes["Mine"].isChecked()
+    assert not window.custom_boxes and not window.custom_results
     editor.close()
     assert window.custom_editor is None
     screen.edit_custom()

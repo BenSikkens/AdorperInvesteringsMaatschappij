@@ -52,7 +52,7 @@ CHOSEN = IndicatorSettings(
 def test_dict_round_trip_and_layout():
     """Overlays and panels are stored apart; reading gives back what was stored."""
     data = CHOSEN.to_dict()
-    assert set(data) == {"overlays", "panels", "advanced_open"}
+    assert set(data) == {"overlays", "panels", "advanced_open", "unused"}
     assert set(data["overlays"]) == {
         "sma", "ema", "bollinger", "crossovers", "sar", "gaps", "divergence", "patterns", "support",
         "pivots", "fibonacci"}

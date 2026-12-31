@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -317,7 +318,7 @@ class CustomEditor(QDialog):
             position = len(indicators) - 1
         else:
             position = self.editing
-            indicators[position] = CustomIndicator(name, script, indicators[position].on)
+            indicators[position] = replace(indicators[position], name=name, script=script)
         self.keep(indicators, position)
         return True
 

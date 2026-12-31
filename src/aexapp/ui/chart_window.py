@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pyqtgraph as pg
@@ -80,6 +80,7 @@ from aexapp.chartdata import (
     describe_stochastic,
     describe_volume,
     format_volume,
+    is_on,
     keep_in_view,
     keyboard_view,
     latest_atr,
@@ -359,6 +360,8 @@ class ChartWindow(QWidget):
         self.support = False
         self.pivots = False
         self.fibonacci = FibonacciSetting()
+        #: Keys of the indicators that are not in use: not offered and not drawn.
+        self.unused: frozenset[str] = frozenset()
         self._support_items: list[object] = []
         self._pivot_items: list[object] = []
         self._fib_items: list[object] = []
@@ -922,7 +925,7 @@ class ChartWindow(QWidget):
             self.overlays, self.bollinger, self.rsi, self.macd, self.advanced_open, self.volume,
             self.crossovers, self.atr, self.sar, self.gaps, self.divergence,
             self.adx, self.stochastic, self.patterns, self.obv, self.support, self.pivots,
-            self.fibonacci)
+            self.fibonacci, self.unused)
 
     def _restore_indicators(self) -> None:
         """Apply the saved indicator choice without saving it again."""
@@ -935,6 +938,7 @@ class ChartWindow(QWidget):
             return
         self._restoring = True
         try:
+            self.set_unused(saved.unused)
             self.set_overlays(saved.overlays)
             self.set_bollinger(saved.bollinger)
             self.set_rsi(saved.rsi)
@@ -963,7 +967,8 @@ class ChartWindow(QWidget):
         """
         current = self.indicator_settings
         setters = (
-            ("overlays", self.set_overlays), ("bollinger", self.set_bollinger),
+            ("unused", self.set_unused), ("overlays", self.set_overlays),
+            ("bollinger", self.set_bollinger),
             ("rsi", self.set_rsi), ("macd", self.set_macd), ("atr", self.set_atr),
             ("adx", self.set_adx), ("stochastic", self.set_stochastic),
             ("obv", self.set_obv), ("sar", self.set_sar), ("volume", self.set_volume),
@@ -979,6 +984,66 @@ class ChartWindow(QWidget):
                     setter(getattr(chosen, field))
         finally:
             self._restoring = was_restoring
+
+    def shows(self, key: str) -> bool:
+        """Tell whether an indicator is drawn: ticked in the chart and in use.
+
+        :param key: One of :data:`~aexapp.chartdata.PRICE_SWITCHES` or
+            :data:`~aexapp.chartdata.PANEL_SWITCHES`.
+        """
+        return key not in self.unused and is_on(self.indicator_settings, key)
+
+    def set_unused(self, unused: frozenset[str]) -> None:
+        """Offer only the indicators in use; which of them are ticked stays as it was.
+
+        :param unused: Keys of the indicators that are not in use.
+        """
+        self.unused = frozenset(unused)
+        self._show_in_use()
+        was_restoring, self._restoring = self._restoring, True
+        try:
+            self.set_overlays(self.overlays)
+            self.set_bollinger(self.bollinger)
+            self.set_rsi(self.rsi)
+            self.set_macd(self.macd)
+            self.set_atr(self.atr)
+            self.set_adx(self.adx)
+            self.set_stochastic(self.stochastic)
+            self.set_obv(self.obv)
+            self.set_sar(self.sar)
+            self.set_crossovers(self.crossovers)
+            self.set_gaps(self.gaps)
+            self.set_patterns(self.patterns)
+            self.set_support(self.support)
+            self.set_pivots(self.pivots)
+            self.set_fibonacci(self.fibonacci)
+            self.set_divergence(self.divergence)
+        finally:
+            self._restoring = was_restoring
+
+    def _controls_of(self) -> dict[str, tuple[QWidget, ...]]:
+        """List the controls of every indicator that can be switched off, by its key."""
+        return {
+            "sma": (self.sma_check,), "ema": (self.ema_check,),
+            "bollinger": (self.band_check, self.band_button),
+            "crossover": (self.cross_check,), "sar": (self.sar_check, self.sar_step),
+            "gaps": (self.gap_check,), "patterns": (self.pattern_check,),
+            "support": (self.support_check,), "pivots": (self.pivot_check,),
+            "fibonacci": (self.fib_check, self.fib_button),
+            "divergence": (self.div_check, self.div_lookback),
+            "rsi": (self.rsi_check, self.rsi_period),
+            "macd": (self.macd_check, self.macd_button),
+            "atr": (self.atr_check, self.atr_period),
+            "adx": (self.adx_check, self.adx_period),
+            "stochastic": (self.stoch_check, self.stoch_button), "obv": (self.obv_check,),
+        }
+
+    def _show_in_use(self) -> None:
+        """Hide the controls of the indicators that are not in use."""
+        for key, controls in self._controls_of().items():
+            for widget in controls:
+                widget.setVisible(key not in self.unused)
+        self.overlay_button.setVisible(not {"sma", "ema"} <= self.unused)
 
     def _persist(self) -> None:
         """Save the indicator choice, and say so in plain words if that fails."""
@@ -1007,7 +1072,9 @@ class ChartWindow(QWidget):
         for item in self._overlay_items:
             self.price_plot.removeItem(item)
         self._overlay_items = []
-        self._overlay_lines = overlay_lines(self.bars, overlays)
+        self._overlay_lines = overlay_lines(self.bars, replace(
+            overlays, sma=overlays.sma and "sma" not in self.unused,
+            ema=overlays.ema and "ema" not in self.unused))
         styles = {overlays.sma_label: (SMA_COLOUR, Qt.SolidLine),
                   overlays.ema_label: (EMA_COLOUR, Qt.DashLine)}
         for label, values in self._overlay_lines.items():
@@ -1032,7 +1099,7 @@ class ChartWindow(QWidget):
         if self.rsi_plot is None:
             return
         self._persist()
-        self._rsi_values = rsi_line(self.bars, setting.period) if setting.on else None
+        self._rsi_values = rsi_line(self.bars, setting.period) if self.shows("rsi") else None
         self._draw_divergence()
         if self._rsi_values is not None:
             self._rsi_item.setData(self.bars.x, self._rsi_values)
@@ -1062,7 +1129,7 @@ class ChartWindow(QWidget):
         for item in self._band_items:
             self.price_plot.removeItem(item)
         self._band_items = []
-        self._band_lines = bollinger_lines(self.bars, setting) if setting.on else {}
+        self._band_lines = bollinger_lines(self.bars, setting) if self.shows("bollinger") else {}
         if self._band_lines:
             self._draw_bands(setting)
         self._update_legend()
@@ -1131,7 +1198,7 @@ class ChartWindow(QWidget):
         used = price_lines = 0
         data = PriceData.from_arrays(self.bars)
         for indicator in indicators:
-            if not indicator.on:
+            if not (indicator.on and indicator.in_use):
                 continue
             outcome = run(indicator.script, data)
             if outcome.error:
@@ -1161,6 +1228,7 @@ class ChartWindow(QWidget):
         :param indicators: All of them.
         """
         layout = self.custom_box.layout()
+        indicators = [i for i in indicators if i.in_use]
         if [i.name for i in indicators] != list(self.custom_boxes):
             for box in self.custom_boxes.values():
                 layout.removeWidget(box)
@@ -1257,9 +1325,9 @@ class ChartWindow(QWidget):
 
     def _panels(self) -> list[tuple[pg.PlotItem, bool]]:
         """List the panels below the volume, top to bottom, with whether each is on."""
-        return [(self.rsi_plot, self.rsi.on), (self.macd_plot, self.macd.on),
-                (self.atr_plot, self.atr.on), (self.adx_plot, self.adx.on),
-                (self.stoch_plot, self.stochastic.on), (self.obv_plot, self.obv),
+        return [(self.rsi_plot, self.shows("rsi")), (self.macd_plot, self.shows("macd")),
+                (self.atr_plot, self.shows("atr")), (self.adx_plot, self.shows("adx")),
+                (self.stoch_plot, self.shows("stochastic")), (self.obv_plot, self.shows("obv")),
                 *((plot, n < self._custom_used) for n, plot in enumerate(self._custom_pool))]
 
     def _arrange_panels(self) -> None:
@@ -1385,7 +1453,7 @@ class ChartWindow(QWidget):
         for item in self._macd_items:
             self.macd_plot.removeItem(item)
         self._macd_items = []
-        self._macd_lines = macd_lines(self.bars, setting) if setting.on else {}
+        self._macd_lines = macd_lines(self.bars, setting) if self.shows("macd") else {}
         if self._macd_lines:
             self._draw_macd(setting)
         self.macd_plot.setLabel("left", "MACD")
@@ -1430,7 +1498,7 @@ class ChartWindow(QWidget):
         for item in self._atr_items:
             self.atr_plot.removeItem(item)
         self._atr_items = []
-        self._atr_values = atr_line(self.bars, setting.period) if setting.on else None
+        self._atr_values = atr_line(self.bars, setting.period) if self.shows("atr") else None
         if self._atr_values is not None:
             now = latest_atr(self._atr_values)
             name = setting.label if now is None else f"{setting.label}: {now:,.2f}"
@@ -1460,7 +1528,7 @@ class ChartWindow(QWidget):
         for item in self._adx_items:
             self.adx_plot.removeItem(item)
         self._adx_items = []
-        self._adx_lines = adx_lines(self.bars, setting.period) if setting.on else {}
+        self._adx_lines = adx_lines(self.bars, setting.period) if self.shows("adx") else {}
         if self._adx_lines:
             now = latest_values(self._adx_lines)
             for key, colour, style, width, name in (
@@ -1494,7 +1562,7 @@ class ChartWindow(QWidget):
         for item in self._stoch_items:
             self.stoch_plot.removeItem(item)
         self._stoch_items = []
-        self._stoch_lines = stochastic_lines(self.bars, setting) if setting.on else {}
+        self._stoch_lines = stochastic_lines(self.bars, setting) if self.shows("stochastic") else {}
         if self._stoch_lines:
             now = latest_values(self._stoch_lines)
             for key, colour, style, width, name in (
@@ -1533,7 +1601,7 @@ class ChartWindow(QWidget):
         for item in self._obv_items:
             self.obv_plot.removeItem(item)
         self._obv_items = []
-        self._obv_values = obv_line(self.bars) if self.obv else None
+        self._obv_values = obv_line(self.bars) if self.shows("obv") else None
         if self._obv_values is not None and self.bars.has_volume:
             self._obv_items.append(self.obv_plot.plot(
                 self.bars.x, self._obv_values, pen=pg.mkPen(OBV_COLOUR, width=2),
@@ -1692,7 +1760,7 @@ class ChartWindow(QWidget):
         for item in self._crossover_items:
             self.price_plot.removeItem(item)
         self._crossover_items = []
-        self._crossover_marks = bar_crossovers(self.bars) if self.crossovers else {}
+        self._crossover_marks = bar_crossovers(self.bars) if self.shows("crossover") else {}
         bars = self.bars
         for i, found in self._crossover_marks.items():
             golden = found.kind == GOLDEN
@@ -1728,7 +1796,7 @@ class ChartWindow(QWidget):
         for item in self._gap_items:
             self.price_plot.removeItem(item)
         self._gap_items = []
-        self._gap_marks = bar_gaps(self.bars) if self.gaps else {}
+        self._gap_marks = bar_gaps(self.bars) if self.shows("gaps") else {}
         bars = self.bars
         for kind, colour in ((UP, GAP_UP_COLOUR), (None, GAP_DOWN_COLOUR)):
             found = [g for g in self._gap_marks.values() if (g.kind == UP) == (kind == UP)]
@@ -1768,7 +1836,7 @@ class ChartWindow(QWidget):
         for item in self._pattern_items:
             self.price_plot.removeItem(item)
         self._pattern_items = []
-        self._pattern_marks = bar_patterns(self.bars) if self.patterns else {}
+        self._pattern_marks = bar_patterns(self.bars) if self.shows("patterns") else {}
         bars = self.bars
         for bias, colour, symbol in ((PATTERN_BULLISH, PATTERN_UP_COLOUR, "t1"),
                                      (PATTERN_BEARISH, PATTERN_DOWN_COLOUR, "t"),
@@ -1840,7 +1908,7 @@ class ChartWindow(QWidget):
             return
         self._persist()
         self._clear_levels(self._support_items)
-        found = bar_levels(self.bars) if self.support else []
+        found = bar_levels(self.bars) if self.shows("support") else []
         for item in found:
             word = "Resistance" if item.kind == "resistance" else "Support"
             colour = (LEVEL_RESISTANCE_COLOUR if item.kind == "resistance"
@@ -1870,7 +1938,7 @@ class ChartWindow(QWidget):
             return
         self._persist()
         self._clear_levels(self._pivot_items)
-        found = bar_pivots(self.bars) if self.pivots else ()
+        found = bar_pivots(self.bars) if self.shows("pivots") else ()
         # The five lines of a quiet day lie close together, so each label sits further left
         # than the one above it and they can all be read.
         for slot, (name, price) in enumerate(found):
@@ -1899,7 +1967,7 @@ class ChartWindow(QWidget):
             return
         self._persist()
         self._clear_levels(self._fib_items)
-        found = bar_fibonacci(self.bars, setting) if setting.on else None
+        found = bar_fibonacci(self.bars, setting) if self.shows("fibonacci") else None
         if found is not None:
             for ratio, price in found.levels:
                 self._add_level(self._fib_items, price, f"{ratio * 100:.1f}% {price:.2f}",
@@ -1951,7 +2019,8 @@ class ChartWindow(QWidget):
         self._divergence_items = []
         setting = self.divergence
         self._divergence_marks = (
-            bar_divergences(self.bars, self.rsi.period, setting.lookback) if setting.on else {})
+            bar_divergences(self.bars, self.rsi.period, setting.lookback)
+            if self.shows("divergence") else {})
         bars = self.bars
         for found in self._divergence_marks.values():
             bullish = found.kind == BULLISH
@@ -2000,7 +2069,7 @@ class ChartWindow(QWidget):
         for item in self._sar_items:
             self.price_plot.removeItem(item)
         self._sar_items = []
-        self._sar_line = sar_line(self.bars, setting.step) if setting.on else None
+        self._sar_line = sar_line(self.bars, setting.step) if self.shows("sar") else None
         line = self._sar_line
         if line is not None:
             have = ~np.isnan(line.values)
@@ -2083,7 +2152,9 @@ class ChartWindow(QWidget):
 
     def edit_overlays(self) -> None:
         """Open the dialog for the moving average choice and apply it."""
-        dialog = OverlayDialog(self.overlays, self)
+        offered = [key for key in ("sma", "ema") if key not in self.unused]
+        only = offered[0] if len(offered) == 1 else None
+        dialog = OverlayDialog(self.overlays, self, only=only)
         if dialog.exec() == OverlayDialog.Accepted:
             self.set_overlays(dialog.overlays())
 

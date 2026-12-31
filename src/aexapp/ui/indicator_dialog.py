@@ -61,9 +61,12 @@ class OverlayDialog(QDialog):
 
     :param overlays: The current choice.
     :param parent: Optional Qt parent.
+    :param only: ``"sma"`` or ``"ema"`` to offer that average alone; the other keeps its
+        choice.
     """
 
-    def __init__(self, overlays: Overlays, parent: QWidget | None = None) -> None:
+    def __init__(self, overlays: Overlays, parent: QWidget | None = None,
+                 only: str | None = None) -> None:
         """Build the form."""
         super().__init__(parent)
         self.setWindowTitle("Moving averages")
@@ -81,6 +84,8 @@ class OverlayDialog(QDialog):
             row.addWidget(QLabel("trading days"))
             row.addStretch(1)
             form.addRow(check, row)
+            if only is not None and check is not (self.sma_box if only == "sma" else self.ema_box):
+                form.setRowVisible(check, False)
         form.addRow(QLabel(f"Periods from 2 to {MAX_PERIOD}; type your own or pick a preset."))
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         buttons.accepted.connect(self.accept)

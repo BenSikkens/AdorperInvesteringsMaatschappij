@@ -95,3 +95,13 @@ class SharedCustom(QObject):
         :returns: ``False`` if the choice could not be saved.
         """
         return self.save([replace(i, on=on) if i.name == name else i for i in self.load()])
+
+    def use(self, name: str, in_use: bool) -> bool:
+        """Offer one indicator in the charts, or stop offering it; its script stays.
+
+        :param name: Its name.
+        :param in_use: Whether charts offer it.
+        :returns: ``False`` if the choice could not be saved.
+        """
+        return self.save([replace(i, in_use=in_use) if i.name == name else i
+                          for i in self.load()])

@@ -835,7 +835,7 @@ python scripts/examples/indicator_screen_demo.py
 python -m aexapp
 ```
 
-Het eerste vinkt indicatoren aan op verzonnen koersen en toont wat een open en een nieuwe grafiek laten zien. In de app: druk op "Indicator settings..." op de startpagina, vink "SMA" en "RSI" aan en sluit met Esc; open de grafiek van een aandeel en beide staan erin. Druk bij een open grafiek op zijn knop "Indicator settings..." en vink "MACD" aan: het paneel verschijnt meteen. Vink "RSI" uit in de grafiek zelf: het scherm volgt. Sluit en start de app opnieuw: de keuze is dezelfde.
+Het eerste schakelt indicatoren uit en weer aan op verzonnen koersen en toont wat een open en een nieuwe grafiek laten zien. In de app: druk op "Indicator settings..." op de startpagina; alles is aangevinkt. Haal "MACD" weg, sluit met Esc en open de grafiek van een aandeel: er is geen MACD te kiezen. Vink "RSI" en "SMA" aan in de grafiek. Druk bij de open grafiek op zijn knop "Indicator settings..." en haal "RSI" weg: de bediening en het paneel verdwijnen meteen. Vink hem weer aan: beide komen terug, nog steeds aan. Sluit en start de app opnieuw: de keuze is dezelfde.
 
 ## 58. Een volle grafiek
 
@@ -844,7 +844,7 @@ python scripts/examples/crowded_chart_demo.py
 python -m aexapp
 ```
 
-Het eerste zet alle zes panelen aan in een venster van 1000 bij 640 en toont de hoogtes bovenaan en onderaan de schuifbalk, en in een hoog venster. In de app: open een grafiek en vink op "Indicator settings..." elk paneel aan. De koersgrafiek blijft groot; een schuifbalk naast de grafiek toont de andere panelen, net als de pijltjes omhoog en omlaag als de grafiek het blauwe kader heeft. Het muiswiel boven de grafiek zoomt nog steeds. Maak het venster hoger: de schuifbalk verdwijnt als alles past.
+Het eerste zet alle zes panelen aan in een venster van 1000 bij 640 en toont de hoogtes bovenaan en onderaan de schuifbalk, en in een hoog venster. In de app: open een grafiek en vink in het paneel "Indicators" elk paneel aan. De koersgrafiek blijft groot; een schuifbalk naast de grafiek toont de andere panelen, net als de pijltjes omhoog en omlaag als de grafiek het blauwe kader heeft. Het muiswiel boven de grafiek zoomt nog steeds. Maak het venster hoger: de schuifbalk verdwijnt als alles past.
 
 ## 59. De DAX
 
@@ -1044,7 +1044,7 @@ De demo schrijft een plaatje van een grafiek met twee eigen indicatoren. In de a
 2. Verander `close` in `clos`: het regelnummer en de reden verschijnen terwijl je typt, en "Save" is grijs.
 3. Herstel het, geef een naam en kies "Save". Het wordt meteen getekend en heeft een vinkje. Haal het weg en zet het terug.
 4. Kies "New", schrijf `panel(high - low, "Range")` en sla op: het krijgt een paneel onder de grafiek.
-5. Open "Indicator settings...": beide staan onder "My own indicators".
+5. Open "Indicator settings...": beide staan onder "My own indicators". Haal er een weg: zijn vinkje en zijn lijn verdwijnen uit de grafiek, en het script blijft.
 
 ## 74. Indicatoren bewaren, exporteren en importeren
 

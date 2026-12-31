@@ -835,7 +835,7 @@ python scripts/examples/indicator_screen_demo.py
 python -m aexapp
 ```
 
-The first ticks indicators on made-up prices and prints what an open chart and a new one show. In the app: press "Indicator settings..." on the start page, tick "SMA" and "RSI" and close with Esc; open a stock's chart and both are there. With the chart open, press its "Indicator settings..." button and tick "MACD": the panel appears at once. Untick "RSI" in the chart itself: the screen follows. Close and start the app again: the choice is the same.
+The first switches indicators off and on again on made-up prices and prints what an open chart and a new one show. In the app: press "Indicator settings..." on the start page; everything is ticked. Untick "MACD", close with Esc and open a stock's chart: there is no MACD to choose. Tick "RSI" and "SMA" in the chart. With the chart open, press its "Indicator settings..." button and untick "RSI": its control and its panel go at once. Tick it again: both come back, still switched on. Close and start the app again: the choice is the same.
 
 ## 58. A crowded chart
 
@@ -844,7 +844,7 @@ python scripts/examples/crowded_chart_demo.py
 python -m aexapp
 ```
 
-The first switches on all six panels in a window of 1000 by 640 and prints the heights at the top and bottom of the scroll bar, and in a tall window. In the app: open a chart and tick every panel on "Indicator settings...". The price chart stays large; a scroll bar beside the chart shows the other panels, as do the Up and Down arrows when the chart has the blue frame. The mouse wheel over the chart still zooms. Make the window taller: the scroll bar goes when everything fits.
+The first switches on all six panels in a window of 1000 by 640 and prints the heights at the top and bottom of the scroll bar, and in a tall window. In the app: open a chart and tick every panel in the "Indicators" panel. The price chart stays large; a scroll bar beside the chart shows the other panels, as do the Up and Down arrows when the chart has the blue frame. The mouse wheel over the chart still zooms. Make the window taller: the scroll bar goes when everything fits.
 
 ## 59. The DAX
 
@@ -1044,7 +1044,7 @@ The demo writes a picture of a chart with two indicators of its own. In the app:
 2. Change `close` into `clos`: the line number and the reason appear while you type, and "Save" is greyed.
 3. Put it right, give it a name and choose "Save". It is drawn at once and has a tick box. Untick it and tick it again.
 4. Choose "New", write `panel(high - low, "Range")` and save: it gets a panel below the chart.
-5. Open "Indicator settings...": both are under "My own indicators".
+5. Open "Indicator settings...": both are under "My own indicators". Untick one: its tick box and its line leave the chart, and the script stays.
 
 ## 74. Keeping, exporting and importing indicators
 

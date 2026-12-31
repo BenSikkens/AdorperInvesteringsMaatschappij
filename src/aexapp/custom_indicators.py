@@ -26,11 +26,13 @@ class CustomIndicator:
     :param name: What it is called in the checklist and the legend.
     :param script: The text in the indicator language.
     :param on: Whether charts draw it.
+    :param in_use: Whether charts offer it at all.
     """
 
     name: str
     script: str
     on: bool = True
+    in_use: bool = True
 
     @property
     def problem(self) -> str | None:
@@ -60,9 +62,11 @@ def read_saved(value: object) -> tuple[list[CustomIndicator], list[object]]:
         name = entry.get("name") if isinstance(entry, dict) else None
         script = entry.get("script") if isinstance(entry, dict) else None
         on = entry.get("on", True) if isinstance(entry, dict) else None
+        used = entry.get("in_use", True) if isinstance(entry, dict) else None
         if (isinstance(name, str) and isinstance(script, str) and isinstance(on, bool)
+                and isinstance(used, bool)
                 and name_problem(name.strip(), [i.name for i in found]) is None):
-            found.append(CustomIndicator(name.strip(), script, on))
+            found.append(CustomIndicator(name.strip(), script, on, used))
         else:
             damaged.append(entry)
     return found, damaged
@@ -73,7 +77,8 @@ def to_saved(indicators: Sequence[CustomIndicator]) -> list[dict]:
 
     :param indicators: The indicators.
     """
-    return [{"name": i.name, "script": i.script, "on": i.on} for i in indicators]
+    return [{"name": i.name, "script": i.script, "on": i.on,
+             **({} if i.in_use else {"in_use": False})} for i in indicators]
 
 
 def export_indicator(indicator: CustomIndicator, path: Path) -> None:

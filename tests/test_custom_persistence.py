@@ -15,6 +15,7 @@ from aexapp.custom_indicators import (  # noqa: E402
     export_indicator,
     import_indicator,
     read_saved,
+    to_saved,
 )
 from aexapp.repository import PriceRepository  # noqa: E402
 from aexapp.settings import Settings  # noqa: E402
@@ -126,3 +127,12 @@ def test_the_editor_imports_and_exports(qapp, tmp_path, monkeypatch):
     (tmp_path / "bad.txt").write_text("nonsense(", encoding="utf-8")
     assert not editor.import_from(tmp_path / "bad.txt")
     assert len(warned) == 2 and editor.list.count() == 1
+
+
+def test_out_of_use_is_kept_with_the_script_unchanged():
+    """The mark is written only when an indicator is not offered, and read back."""
+    off = CustomIndicator("A", "line(close)\n", on=True, in_use=False)
+    saved = to_saved([off, CustomIndicator("B", "line(open)\n")])
+    assert saved[0]["in_use"] is False and "in_use" not in saved[1]
+    found, damaged = read_saved(saved)
+    assert found[0] == off and found[1].in_use and not damaged
