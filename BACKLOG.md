@@ -111,6 +111,16 @@ As the investor, I want the update to handle non-trading days and restated histo
 - Days with no trading are not treated as errors.
 - Adjusted close is refreshed when a split or dividend changes it.
 
+### US-204 Download several instruments at the same time (S, M)
+As the investor, I want the app to download several instruments at the same time, so that a large index is up to date in a fraction of the time it takes now.
+- A download fetches up to 4 instruments at the same time instead of one after another; this applies to the update at startup, "Update now" and the first download.
+- With a source that takes 1 second to answer, 40 instruments are downloaded in under 15 seconds; the time for a real index before and after is recorded in the documentation.
+- The stored prices are the same as with one at a time: every instrument is fetched once, and a history restated after a split or dividend is reloaded.
+- When the source says there are too many requests, the app waits, goes on one at a time and tries those instruments once more; what still fails is named in the usual message.
+- The progress bar counts finished instruments, and the app stays usable during the download.
+- Cancel starts no new instrument, keeps what is already stored and ends within the time of the requests in progress; the next update continues where it stopped.
+- Offline, the app still gives up quickly with the same message as now and shows the stored prices.
+
 ---
 
 ## E3. Watchlist
@@ -755,6 +765,15 @@ As the investor, I want the indicators in the chart window laid out in one calm,
 - With the window at the size it opens at and a font 1.5 times as large, no name is cut off and nothing needs sideways scrolling; the panel scrolls up and down when the list does not fit.
 - Every tick box and settings button can be reached and used with the keyboard in reading order, has a name a screen reader can read and keeps its plain-language tooltip; a picture from an example script shows the result.
 - Depends on US-1303.
+
+### US-1314 Open each index in its own window (S, M)
+As the investor, I want each index to open in its own window, so that I can put several markets side by side and keep the list of indices at hand.
+- Choosing an index on the list of indices opens its overview in a window of its own, titled with the name of the index; the list stays where it is.
+- Several indices can be open at the same time, each moved, sized and closed on its own; choosing one that is already open brings its window to the front instead of opening a second one.
+- In an index window opening a chart, comparing, exporting and "Update now" work as in the overview now, and each acts on that window's index.
+- One download runs at a time: "Update now" in another window says in plain words that a download is running, and every open window shows the new prices when it ends.
+- Closing an index window leaves the others open; closing the main window closes them all and ends the app. Unticking "Use" for an index closes its window.
+- Esc closes an index window and puts the focus back on that index in the list; opening and closing works with the keyboard only and offline.
 
 ---
 
