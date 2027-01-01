@@ -61,15 +61,10 @@ def main(argv: list[str]) -> int:
         window.reload()
         window.show()
 
-        def picture(name: str) -> None:
+        def picture(name: str, shown=None) -> None:
             app.processEvents()
             if folder is not None:
-                window.grab().save(str(folder / f"{name}.png"))
-
-        def report(what: str) -> None:
-            app.processEvents()
-            table = f"{window.proxy.rowCount()} rows" if window.table.isVisible() else "no table"
-            print(f"{what:28}: {table}")
+                (shown or window).grab().save(str(folder / f"{name}.png"))
 
         def shortlist(what: str) -> None:
             app.processEvents()
@@ -88,14 +83,15 @@ def main(argv: list[str]) -> int:
         shortlist("Start page, two chosen")
         picture("start-page")
         window.start_page.indices_button.click()
-        report("Indices")
         print("  listed:", ", ".join(b.text() for b in window.index_screen.buttons))
         picture("indices")
         window.index_screen.buttons[0].click()
-        report("After AEX")
-        picture("aex")
-        window.back_button.click()
-        report("Back")
+        app.processEvents()
+        aex = window.index_windows[0]
+        print(f"{'After AEX':28}: a window '{aex.windowTitle()}' with "
+              f"{aex.table.proxy.rowCount()} rows")
+        picture("aex", aex)
+        aex.close()
         window.back_button.click()
         shortlist("Back again")
         window.close()

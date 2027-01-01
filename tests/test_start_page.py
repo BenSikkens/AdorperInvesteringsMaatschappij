@@ -164,11 +164,12 @@ def test_an_index_shows_everything_and_the_way_back_restores_the_shortlist(qapp,
     assert not window.start_page.isVisible() and not window.edit_button.isVisible()
     assert window.heading.text() == "Indices" and "Data as of" in window.as_of_label.text()
     window.index_screen.buttons[0].click()
-    assert shown(window) == ["^AEX", "A.AS", "B.AS"] and len(columns(window)) == 13
-    assert window.table.isVisible() and window.heading.text() == "AEX"
-    assert not window.edit_button.isVisible() and "Indices" in window.back_button.text()
-    window.back_button.click()
+    overview = window.index_windows[0]
+    assert overview.isVisible() and overview.windowTitle() == "AEX"
+    assert [e.symbol for e in overview.table.shown_entries()] == ["^AEX", "A.AS", "B.AS"]
+    assert not any(overview.table.isColumnHidden(c) for c in range(13))
     assert window.view == INDICES and "Start page" in window.back_button.text()
+    overview.close()
     window.back_button.click()
     assert window.view is None and shown(window) == ["B.AS"] and len(columns(window)) == 4
     window.close()
@@ -253,8 +254,9 @@ def test_the_whole_round_trip_works_with_the_keyboard(qapp, repo):
     assert window.view == INDICES and window.index_screen.buttons[0].hasFocus()
     QTest.keyClick(window.index_screen.buttons[0], Qt.Key_Return)
     QApplication.processEvents()
-    assert window.view == 0 and window.table.hasFocus()
-    QTest.keyClick(window.table, Qt.Key_Escape)
+    overview = window.index_windows[0]
+    assert overview.table.hasFocus()
+    QTest.keyClick(overview.table, Qt.Key_Escape)
     QApplication.processEvents()
     assert window.view == INDICES and window.index_screen.buttons[0].hasFocus()
     QTest.keyClick(window.index_screen.buttons[0], Qt.Key_Escape)
@@ -274,8 +276,8 @@ def test_many_indices_scroll_and_the_focus_stays_in_view(qapp):
     window.resize(1000, 500)
     window.show()
     window.activateWindow()
-    window.show_index(29)
-    window.go_back()
+    window.show_indices()
+    window.show_index(29).close()
     QApplication.processEvents()
     last = window.index_screen.buttons[29]
     assert last.hasFocus() and not last.visibleRegion().isEmpty()
@@ -310,10 +312,9 @@ def test_the_app_wires_the_start_page(qapp, tmp_path):
             "Other euro area", "Non-euro Europe", "United States", "Rest of the world"]
         assert [box.isChecked() for box in screen.use_boxes[:4]] == [True, False, False, True]
         assert not any(box.isChecked() for box in screen.use_boxes[4:])
-        window.show_index(0)
-        assert window.proxy.rowCount() == 31
-        window.show_index(3)
-        assert window.proxy.rowCount() == 41
+        assert window.show_index(0).table.proxy.rowCount() == 31
+        assert window.show_index(3).table.proxy.rowCount() == 41
+        window.close()
     finally:
         repository.close()
 

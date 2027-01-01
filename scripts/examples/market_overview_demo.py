@@ -5,7 +5,7 @@ Run from the project root::
     .venv/bin/python scripts/examples/market_overview_demo.py [PICTURE_FOLDER]
 
 It works offline on made-up prices in a temporary folder and shows no window. It prints the
-"Markets" rows, opens one index from there and goes back, and opens "Settings". With a
+"Markets" rows, opens one index from there and closes it, and opens "Settings". With a
 folder name it saves ``start-page.png`` and ``settings.png``.
 """
 
@@ -77,9 +77,12 @@ def main() -> None:
             shots.mkdir(parents=True, exist_ok=True)
             window.grab().save(str(shots / "start-page.png"))
         window.start_page.markets.opened.emit(1)
-        print(f"Opened: {window.heading.text()}, {window.proxy.rowCount()} rows; "
-              f"the back button says '{window.back_button.text()}'")
-        window.go_back()
+        app.processEvents()
+        opened = next(iter(window.index_windows.values()))
+        print(f"Opened: a window '{opened.windowTitle()}' with "
+              f"{opened.table.proxy.rowCount()} rows")
+        opened.close()
+        app.processEvents()
         row = window.start_page.markets.table.currentIndex().row()
         print(f"Back on the start page, row {row + 1} chosen")
         window.start_page.settings_button.click()

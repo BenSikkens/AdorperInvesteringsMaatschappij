@@ -159,12 +159,11 @@ def test_the_indices_have_the_whole_width_and_no_strip(qapp, repo, tmp_path):
     settings = Settings(tmp_path / "settings.json")
     settings.set_shortlist_folded(True)
     window = make_window(repo, settings)
-    for show in (window.show_indices, lambda: window.show_index(0)):
+    for show in (window.show_indices,):
         show()
         QApplication.processEvents()
         assert not window.side.handle.isVisible() and not window.start_page.isVisible()
         assert window.side.width() > 1250
-    assert window.table.isVisible()
     window.show_start_page()
     QApplication.processEvents()
     assert window.side.handle.isVisible() and not window.table.isVisible()

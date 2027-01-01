@@ -61,10 +61,10 @@ def main(argv: list[str]) -> int:
             german = sum(s.endswith(".DE") or s == "^GDAXI" for s in symbols)
             print(f"{what:34}: {len(symbols):2} instruments at startup, {german} German")
 
-        def picture(name: str) -> None:
+        def picture(name: str, shown=None) -> None:
             app.processEvents()
             if folder is not None:
-                window.grab().save(str(folder / f"{name}.png"))
+                (shown or window).grab().save(str(folder / f"{name}.png"))
 
         report("Everything ticked (the default)")
         screen.boxes[3].setChecked(False)
@@ -77,11 +77,11 @@ def main(argv: list[str]) -> int:
 
         window.show_indices()
         picture("indices-ticks")
-        window.show_index(3)
+        dax = window.show_index(3)
         app.processEvents()
-        print(f"{'Opening the DAX':34}: {window.missing_label.text()}")
-        picture("dax-missing")
-        window.download_button.click()
+        print(f"{'Opening the DAX':34}: {dax.missing_label.text()}")
+        picture("dax-missing", dax)
+        dax.download_button.click()
         window._dialog.wait()
         while window.update_running:
             app.processEvents()

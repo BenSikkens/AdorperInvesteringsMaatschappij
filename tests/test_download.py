@@ -164,10 +164,9 @@ def test_update_now_downloads_what_is_on_screen(qapp, repo):
     give_prices(repo, "^AEX")
     choices = Choices(("^GDAXI", SHORTLIST_KEY), ["D.DE"])
     window = make_window(repo, choices)
-    window.show_index(1)
-    window.update_button.click()
+    overview = window.show_index(1)
+    overview.update_button.click()
     finish(window)
-    window.show_start_page()
     window.update_button.click()
     finish(window)
     assert choices.downloads == [DAX, [*AEX, "D.DE"]]
@@ -179,23 +178,21 @@ def test_an_index_without_prices_offers_to_download_them(qapp, repo):
     give_prices(repo, *AEX)
     choices = Choices(("^GDAXI",))
     window = make_window(repo, choices)
-    window.show_index(1)
-    assert window.missing_row.isVisible()
-    assert window.missing_label.text() == (
+    dax = window.show_index(1)
+    assert dax.missing_row.isVisible()
+    assert dax.missing_label.text() == (
         "No prices are stored yet for 2 of the 3 instruments of the DAX.")
-    window.download_button.click()
+    dax.download_button.click()
     finish(window)
     assert choices.downloads == [DAX]
-    window.show_index(0)
-    assert not window.missing_row.isVisible()
+    assert not window.show_index(0).missing_row.isVisible()
     window.close()
 
 
 def test_an_index_with_no_prices_at_all_says_so(qapp, repo):
     """The plain words name the index."""
     window = make_window(repo, Choices())
-    window.show_index(1)
-    assert window.missing_label.text() == "No prices are stored for the DAX yet."
+    assert window.show_index(1).missing_label.text() == "No prices are stored for the DAX yet."
     window.close()
 
 

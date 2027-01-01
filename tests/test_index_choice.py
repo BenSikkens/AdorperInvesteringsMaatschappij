@@ -135,8 +135,9 @@ def test_an_unused_index_cannot_be_opened_and_comes_back(qapp, repo, tmp_path):
     assert not screen.use_boxes[1].isChecked() and not screen.buttons[1].isEnabled()
     screen.use_boxes[1].setChecked(True)
     screen.buttons[1].click()
-    assert again.view == 1 and again.model.rowCount() == len(DAX)
-    assert not again.missing_row.isVisible()
+    dax = again.index_windows[1]
+    assert dax.windowTitle() == "DAX" and dax.table.proxy.rowCount() == len(DAX)
+    assert not dax.missing_row.isVisible()
     again.close()
 
 

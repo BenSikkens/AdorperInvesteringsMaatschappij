@@ -92,7 +92,7 @@ def test_no_index_in_use_says_so(qapp, repo):
 
 
 def test_enter_opens_an_index_and_escape_comes_back_to_its_row(qapp, repo):
-    """The keyboard goes from a market to its overview and back."""
+    """The keyboard goes from a market to its window and back."""
     window = make_window(repo)
     table = window.start_page.markets.table
     window.start_page.markets.select(1)
@@ -100,23 +100,14 @@ def test_enter_opens_an_index_and_escape_comes_back_to_its_row(qapp, repo):
     QApplication.processEvents()
     QTest.keyClick(table, Qt.Key_Return)
     QApplication.processEvents()
-    assert window.view == 1 and window.heading.text() == "DAX"
-    assert "Start page" in window.back_button.text()
-    assert not window.start_page.header.isVisible()
-    QTest.keyClick(window.table, Qt.Key_Escape)
+    overview = window.index_windows[1]
+    assert overview.windowTitle() == "DAX" and window.view is None
+    QTest.keyClick(overview.table, Qt.Key_Escape)
     QApplication.processEvents()
-    assert window.view is None and table.hasFocus() and table.currentIndex().row() == 1
+    assert not window.index_windows
+    assert table.hasFocus() and table.currentIndex().row() == 1
     table.doubleClicked.emit(window.start_page.markets.model.index(0, 0))
-    assert window.view == 0
-    window.close()
-
-
-def test_from_the_list_of_indices_back_goes_to_the_list(qapp, repo):
-    """Only an index opened from the markets returns to the start page."""
-    window = make_window(repo)
-    window.show_indices()
-    window.show_index(0)
-    assert "Indices" in window.back_button.text()
+    assert list(window.index_windows) == [0]
     window.close()
 
 

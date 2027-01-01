@@ -64,17 +64,19 @@ def main(argv: list[str]) -> int:
         window.reload()
         window.show()
 
-        def headers() -> str:
-            return ", ".join(window.model.headerData(c, Qt.Horizontal) for c in (8, 9, 10))
+        def headers(shown) -> str:
+            model = shown.table.entries_model
+            return ", ".join(model.headerData(c, Qt.Horizontal) for c in (8, 9, 10))
 
-        def compare(*symbols: str):
-            selection = window.table.selectionModel()
-            window.table.clearSelection()
-            for row in range(window.proxy.rowCount()):
-                if window.proxy.index(row, 1).data() in symbols:
-                    selection.select(window.proxy.index(row, 0),
+        def compare(shown, *symbols: str):
+            table, proxy = shown.table, shown.table.proxy
+            selection = table.selectionModel()
+            table.clearSelection()
+            for row in range(proxy.rowCount()):
+                if proxy.index(row, 1).data() in symbols:
+                    selection.select(proxy.index(row, 0),
                                      selection.SelectionFlag.Select | selection.SelectionFlag.Rows)
-            window.compare_button.click()
+            shown.compare_button.click()
             chart = window.charts[-1]
             app.processEvents()
             print(f"  compare {' + '.join(symbols):17}: {chart.windowTitle()}")
@@ -82,21 +84,19 @@ def main(argv: list[str]) -> int:
 
         print("Choices:", ", ".join(b.text() for b in window.index_screen.buttons))
         for position, stock in ((0, "ASML.AS"), (3, "SAP.DE")):
-            window.show_index(position)
+            index = window.show_index(position)
             app.processEvents()
-            print(f"{window.heading.text()}: {window.proxy.rowCount()} rows; {headers()}")
+            print(f"{index.windowTitle()}: {index.table.proxy.rowCount()} rows; {headers(index)}")
             if position == 3 and folder is not None:
-                window.grab().save(str(folder / "dax.png"))
-            chart = compare(stock)
+                index.grab().save(str(folder / "dax.png"))
+            chart = compare(index, stock)
             if position == 3 and folder is not None:
                 chart.grab().save(str(folder / "dax-compare.png"))
             chart.close()
-        window.show_index(0)
-        window.go_back()
         window.go_back()
         app.processEvents()
         print(f"{window.heading.text()} on the start page: {window.proxy.rowCount()} rows")
-        compare("ASML.AS", "SAP.DE").close()
+        compare(window, "ASML.AS", "SAP.DE").close()
         app.processEvents()
         window.close()
         window.deleteLater()

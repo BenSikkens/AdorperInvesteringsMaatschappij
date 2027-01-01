@@ -337,7 +337,7 @@ def test_the_main_window_gives_its_charts_the_language_choice(qapp):
         lambda: [WatchlistEntry("A.AS", "Alpha", 5.0, 1.0, date(2026, 12, 21))],
         load_prices=lambda symbol: make_rows(), language_choice=store.choice())
     window.reload()
-    window._open_chart(window.proxy.index(0, 0))
+    window.table.opened.emit(window.table.shown_entries()[0])
     chart = window.charts[-1]
     assert chart.language == "nl"
     assert chart.sma_check.toolTip() == explanation("sma", "nl").tip

@@ -106,10 +106,9 @@ def test_a_stock_in_two_indexes_follows_the_one_looked_at():
 def test_column_headers_name_the_index_shown(qapp, repo, view, header, tip):
     """An overview names its index; a mixed table says "index"."""
     window = make_window(repo)
-    if view is not None:
-        window.show_index(view)
-    assert window.model.headerData(8, Qt.Horizontal) == header
-    assert tip in window.model.headerData(8, Qt.Horizontal, Qt.ToolTipRole)
+    model = window.model if view is None else window.show_index(view).table.entries_model
+    assert model.headerData(8, Qt.Horizontal) == header
+    assert tip in model.headerData(8, Qt.Horizontal, Qt.ToolTipRole)
     window.close()
 
 

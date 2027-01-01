@@ -64,9 +64,11 @@ def test_an_optional_index_works_from_the_keyboard(wired):
     screen.use_boxes[2].setFocus(Qt.TabFocusReason)
     screen.use_boxes[2].click()
     assert screen.buttons[2].isEnabled()
-    window.show_index(2)
-    assert window.heading.text() == "AMS Next 20" and window.proxy.rowCount() == 21
-    assert {e.benchmark for e in window.model.entries() if e.benchmark} == {"AMS Next 20"}
+    opened = window.show_index(2)
+    assert opened.windowTitle() == "AMS Next 20" and opened.table.proxy.rowCount() == 21
+    entries = opened.table.entries_model.entries()
+    assert {e.benchmark for e in entries if e.benchmark} == {"AMS Next 20"}
+    window.close()
 
 
 def test_the_seed_holds_only_the_aex_and_dax(tmp_path, monkeypatch):

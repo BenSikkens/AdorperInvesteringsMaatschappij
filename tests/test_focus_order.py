@@ -199,7 +199,7 @@ def test_opening_a_chart_puts_the_focus_on_its_chart(qapp):
     """A new chart window gets the focus on its chart area."""
     window = make_main()
     window.table.setFocus()
-    window._open_chart(window.proxy.index(0, 0))
+    window.table.opened.emit(window.table.shown_entries()[0])
     chart = window.charts[-1]
     assert chart.focusWidget() is chart.glw
     chart.close()
@@ -210,7 +210,7 @@ def test_opening_a_comparison_focuses_its_first_control(qapp):
     """A comparison window starts on its tick box."""
     window = make_main()
     window.table.selectAll()
-    window._open_compare()
+    window.open_compare(window.table, window)
     compare = window.charts[-1]
     assert compare.focusWidget() is compare.rs_check
     compare.close()
@@ -222,7 +222,7 @@ def test_closing_a_chart_returns_the_focus_to_where_it_came_from(qapp):
     window = make_main()
     window.activateWindow()
     window.table.setFocus()
-    window._open_chart(window.proxy.index(0, 0))
+    window.table.opened.emit(window.table.shown_entries()[0])
     chart = window.charts[-1]
     chart.close()
     qapp.processEvents()
@@ -238,7 +238,7 @@ def test_closing_returns_to_the_table_when_the_origin_is_gone(qapp):
     window.activateWindow()
     window.compare_button.setEnabled(True)
     window.compare_button.setFocus()
-    window._open_chart(window.proxy.index(0, 0))
+    window.table.opened.emit(window.table.shown_entries()[0])
     window.compare_button.setEnabled(False)
     window.charts[-1].close()
     qapp.processEvents()
@@ -296,6 +296,7 @@ def test_enter_with_no_current_row_does_nothing(qapp):
     window = MainWindow(lambda: [], load_prices=lambda s: make_rows())
     window.reload()
     window.show()
-    window._open_current_chart()
+    window.table.setFocus()
+    QTest.keyClick(window.table, Qt.Key_Return)
     assert window.charts == []
     window.close()
