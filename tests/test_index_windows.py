@@ -8,6 +8,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from aexapp.repository import Instrument, PriceRepository, PriceRow
+from aexapp.ui import main_window
 from aexapp.ui.main_window import (
     DOWNLOAD_RUNNING,
     INDICES,
@@ -106,6 +107,34 @@ def test_charts_and_comparisons_come_from_the_window_asked(window):
     assert dax.compare_button.isEnabled()
     dax.compare_button.click()
     assert window.charts[-1].windowTitle() == "Compare: ^GDAXI, D.DE"
+
+
+def test_export_uses_the_selection_of_the_window_asked(window, monkeypatch, tmp_path):
+    """The export dialog is given that window's selection and the outcome is said there."""
+    asked = []
+
+    class Dialog:
+        """Accept at once and export what was selected."""
+
+        Accepted = 1
+
+        def __init__(self, selected, over):
+            asked.append((selected, over))
+
+        def exec(self):
+            return self.Accepted
+
+        def symbols(self):
+            return asked[-1][0]
+
+    monkeypatch.setattr(main_window, "ExportDialog", Dialog)
+    monkeypatch.setattr(main_window.QFileDialog, "getSaveFileName",
+                        lambda *args: (str(tmp_path / "prices.csv"), ""))
+    dax = window.show_index(1)
+    dax.table.selectRow(1)
+    dax.export_button.click()
+    assert asked == [(["D.DE"], dax)]
+    assert "no stored prices" in dax.export_note.text()
 
 
 def test_esc_closes_and_returns_to_the_index_in_the_list(window):
