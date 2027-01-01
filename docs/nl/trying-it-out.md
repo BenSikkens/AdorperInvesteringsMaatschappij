@@ -1072,6 +1072,18 @@ In de app:
 2. Wissel van taal in het vak bovenaan.
 3. Kopieer een voorbeeld naar het scriptvak: het is correct en de preview toont waarden.
 
+## 76. De lijst van indexen opent meteen
+
+```bash
+.venv/bin/python scripts/examples/fast_index_list_demo.py
+```
+
+In de app:
+
+1. Start de app. De eerste keer na deze update kan een korte melding zeggen dat de koersdatabase wordt voorbereid.
+2. Druk op "Indices": de lijst verschijnt meteen, met "Data as of" onderaan.
+3. Druk op Esc: de startpagina is meteen terug.
+
 ## Bekende gedragingen om van op de hoogte te zijn
 
 - De rij van de nieuwste dag kan een onafgemaakte dag zijn. Yahoo rapporteert intraday waarden tot de beurs sluit, en de volgende refresh overschrijft de rij: de update haalt altijd de laatst opgeslagen dag en de week daarvoor opnieuw op.

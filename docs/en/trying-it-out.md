@@ -1072,6 +1072,18 @@ In the app:
 2. Switch the language in the box at the top.
 3. Copy an example into the script box: it is correct and the preview shows values.
 
+## 76. The list of indices opens at once
+
+```bash
+.venv/bin/python scripts/examples/fast_index_list_demo.py
+```
+
+In the app:
+
+1. Start the app. The first time after this update a short notice may say that the price database is being prepared.
+2. Press "Indices": the list appears at once, with "Data as of" at the bottom.
+3. Press Esc: the start page is back at once.
+
 ## Known behaviours to be aware of
 
 - The latest day's row can be an unfinished day. Yahoo reports intraday values until the market closes, and the next refresh overwrites the row: the update always re-fetches the latest stored day and the week before it.

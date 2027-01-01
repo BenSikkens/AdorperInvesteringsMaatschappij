@@ -198,6 +198,9 @@ class MainWindow(QWidget):
         banner warns that the prices may be out of date.
     :param today: Returns the current date (replaceable in tests).
     :param parent: Optional Qt parent.
+    :param newest_date: Returns the newest stored trading day among some tickers, or
+        ``None``, without reading their history. Without it the rows of the indexes are
+        loaded to find out.
     :param language_choice: Keeps the language of the indicator guide and the chart tooltips;
         ``None`` uses English.
     :param indexes: The indexes to choose from, on a screen reached from the start page.
@@ -231,6 +234,7 @@ class MainWindow(QWidget):
         download_choice: DownloadChoice | None = None,
         index_choice: IndexChoice | None = None,
         fold_choice: FoldChoice | None = None,
+        newest_date: Callable[[Sequence[str]], date | None] | None = None,
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
         super().__init__(parent)
@@ -241,6 +245,7 @@ class MainWindow(QWidget):
         self._download = download_choice
         self._used = index_choice
         self._fold = fold_choice
+        self._newest_date = newest_date
         self._can_update = update_task is not None or download_choice is not None
         self._load_prices = load_prices
         self._choice = watchlist_choice
@@ -585,6 +590,18 @@ class MainWindow(QWidget):
             self._warn("Whether your shortlist is folded could not be saved; it will be "
                        "forgotten when you close the app. Details are in the log file.")
 
+    def _summary_of_used(self) -> tuple[bool, date | None]:
+        """Say whether the indexes in use have instruments, and their newest stored day.
+
+        With ``newest_date`` no price history is read for this.
+        """
+        used = self._used_indexes()
+        if self._newest_date is not None:
+            symbols = list(dict.fromkeys(s for i in used for s in i.symbols))
+            return bool(symbols), self._newest_date(symbols) if symbols else None
+        rows = [e for index in used for e in index.load()]
+        return bool(rows), max((e.as_of for e in rows if e.as_of), default=None)
+
     def reload(self) -> None:
         """Re-read the stored data and show it."""
         self._show_view()
@@ -598,10 +615,12 @@ class MainWindow(QWidget):
         self.model.set_entries(entries)
         # Without rows (the list of indices, no shortlist yet) the "data as of" line is
         # about the indices.
-        dated = entries or [e for index in self._used_indexes() for e in index.load()]
-        self._latest = max((e.as_of for e in dated if e.as_of), default=None)
+        if entries:
+            listed, self._latest = True, max((e.as_of for e in entries if e.as_of), default=None)
+        else:
+            listed, self._latest = self._summary_of_used()
         self._show_missing(entries)
-        if not dated and self._choice is not None and self._choice.current() == []:
+        if not listed and self._choice is not None and self._choice.current() == []:
             self.as_of_label.setText(
                 'Your shortlist is empty. Press "Edit shortlist..." to add stocks.'
             )
@@ -636,8 +655,10 @@ class MainWindow(QWidget):
 
     def has_no_data(self) -> bool:
         """Whether there are instruments but none has stored prices (a first start)."""
-        entries = ([e for index in self._used_indexes() for e in index.load()] if self._indexes
-                   else self.model.entries())
+        if self._indexes:
+            listed, newest = self._summary_of_used()
+            return listed and newest is None
+        entries = self.model.entries()
         return bool(entries) and all(e.as_of is None for e in entries)
 
     def _shortlist(self) -> list[str]:
