@@ -260,8 +260,9 @@ def test_the_whole_round_trip_works_with_the_keyboard(qapp, repo):
     QTest.keyClick(window.index_screen.buttons[0], Qt.Key_Escape)
     QApplication.processEvents()
     assert window.view is None and first.hasFocus()
-    # No settings button in this window; the fold strip of the shortlist comes first.
-    for expected in (window.side.handle, window.edit_button, window.table):
+    # This window has no markets panel; the fold strip of the shortlist follows the header.
+    for expected in (window.start_page.settings_button, window.side.handle, window.edit_button,
+                     window.table):
         QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
         assert expected.hasFocus()
     window.close()

@@ -137,6 +137,7 @@ def _build_window(repo: PriceRepository, settings: Settings):
         ),
         show_welcome=True,
         indexes=indexes,
+        load_markets=lambda symbols: build_watchlist(repo, symbols),
         stale_after_days=lambda: settings.stale_after_days,
         load_prices=lambda symbol: repo.get_prices([symbol]),
         newest_date=lambda symbols: max(repo.get_latest_dates(symbols).values(), default=None),

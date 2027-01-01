@@ -1,21 +1,22 @@
-"""The left of the start page: the company logo and the ways further.
+"""The start page: a header with the logo and the ways further, and the markets under it.
 
-The shortlist beside it is the main window's price table, in a folding panel.
+The shortlist beside the markets is the main window's price table, in a folding panel.
 """
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from aexapp import colours
 from aexapp.ui.logo import logo_label
+from aexapp.ui.markets_panel import MarketsPanel
 
 #: The heading of the investor's own stocks.
 SHORTLIST_LABEL = "My shortlist"
-#: Height of the logo, in pixels. Its width leaves room for the shortlist beside it.
-LOGO_HEIGHT = 230
+#: Height of the logo in the header, in pixels.
+LOGO_HEIGHT = 120
 
 _BUTTON_STYLE = (
     f"QPushButton {{font-size: 16pt; padding: 12px; border: 2px solid {colours.BORDER};"
@@ -52,36 +53,49 @@ def big_button(text: str, width: int = 320) -> QPushButton:
     return button
 
 
-class StartPage(QWidget):
-    """The logo, a button for the indices and one for the indicator settings.
+def header_button(text: str) -> QPushButton:
+    """Make one of the buttons in the header of the start page.
 
-    It takes the width that the shortlist leaves.
+    :param text: What the button says.
+    :returns: The button.
+    """
+    return big_button(text, 160)
+
+
+class StartPage(QWidget):
+    """The markets panel, with a header that the window puts above it.
+
+    The header holds the logo and the buttons for the indices and the settings; it spans the
+    window, over both the markets and the shortlist.
 
     :param parent: Optional Qt parent.
     """
 
     #: The list of indices was asked for.
     indices_chosen = Signal()
-    #: The indicator settings were asked for.
+    #: The settings were asked for.
     settings_chosen = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        """Build the logo and the buttons."""
+        """Build the header and the markets panel."""
         super().__init__(parent)
         #: The crest and the company name.
         self.logo = logo_label(LOGO_HEIGHT)
-        self.indices_button = big_button("Indices", 220)
-        self.settings_button = QPushButton("Indicator settings...")
-        self.settings_button.setToolTip("Choose which indicators the charts show.")
-        press_on_enter(self.settings_button)
+        self.indices_button = header_button("Indices")
+        self.settings_button = header_button("Settings")
+        self.settings_button.setToolTip("Linked charts, software rendering and indicators.")
         self.settings_button.clicked.connect(lambda _=False: self.settings_chosen.emit())
         self.indices_button.clicked.connect(lambda _=False: self.indices_chosen.emit())
-
+        #: The logo and the buttons.
+        self.header = QWidget()
+        top = QHBoxLayout(self.header)
+        top.setContentsMargins(0, 0, 0, 0)
+        top.addWidget(self.logo, 0, Qt.AlignLeft)
+        top.addStretch(1)
+        for button in (self.indices_button, self.settings_button):
+            top.addWidget(button, 0, Qt.AlignVCenter)
+        #: The indices in use.
+        self.markets = MarketsPanel()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addStretch(1)
-        layout.addWidget(self.logo)
-        layout.addSpacing(24)
-        for button in (self.indices_button, self.settings_button):
-            layout.addWidget(button, 0, Qt.AlignHCenter)
-        layout.addStretch(2)
+        layout.addWidget(self.markets)

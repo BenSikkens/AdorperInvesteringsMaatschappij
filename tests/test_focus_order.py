@@ -56,15 +56,14 @@ def make_main(**kwargs):
     return window
 
 
-def test_main_window_tab_order_is_table_then_buttons_then_boxes(qapp):
-    """Tab goes table, Compare, then the other buttons, then the check boxes."""
+def test_main_window_tab_order_is_table_then_buttons(qapp):
+    """Tab goes table, Compare, then the other buttons; the settings are a window apart."""
     window = make_main()
     window.compare_button.setEnabled(True)
     stops = tab_stops(window.table)
     assert stops[0] is window.table
     assert stops.index(window.compare_button) == 1
-    assert stops.index(window.link_box) > stops.index(window.compare_button)
-    assert stops[-1] in (window.link_box, window.rendering_box)
+    assert window.link_box not in stops and window.rendering_box not in stops
     buttons = [window.compare_button, window.update_button, window.edit_button,
                window.export_button]
     shown = [w for w in buttons if w in stops]

@@ -319,7 +319,7 @@ In the app press "Edit shortlist...", untick a few instruments (or "Select none"
 .venv/bin/python scripts/examples/rendering_demo.py
 ```
 
-In the app, tick "Software rendering (for old graphics drivers)" under the table: "Restart the app for this to take effect." appears. Close and start again: the box is still ticked, and the log file (check 7 for the folder) contains "Software rendering is on". Untick it to go back. `python -m aexapp --software-rendering` turns it on for one run without saving. The demo works offline: it saves and restores the setting, then draws a chart in each mode in its own process and prints the pyqtgraph options each one ended up with (`antialias=True` for normal, `antialias=False` and `Qt software OpenGL=True` for software) and writes `rendering-normal.png` and `rendering-software.png` in the current folder. Whether it fixes a bad driver can only be judged on that PC.
+In the app, tick "Software rendering (for old graphics drivers)" under "Settings" on the start page: "Restart the app for this to take effect." appears. Close and start again: the box is still ticked, and the log file (check 7 for the folder) contains "Software rendering is on". Untick it to go back. `python -m aexapp --software-rendering` turns it on for one run without saving. The demo works offline: it saves and restores the setting, then draws a chart in each mode in its own process and prints the pyqtgraph options each one ended up with (`antialias=True` for normal, `antialias=False` and `Qt software OpenGL=True` for software) and writes `rendering-normal.png` and `rendering-software.png` in the current folder. Whether it fixes a bad driver can only be judged on that PC.
 
 ## 20. Plain-language messages
 
@@ -345,7 +345,7 @@ The demo works offline on stand-in closes: it prints the `latest` table, then a 
 .venv/bin/python scripts/examples/linked_charts_demo.py
 ```
 
-In the app double-click two different stocks to open two charts and put them side by side. Zoom or drag one with the mouse: the other follows (the price axis stays its own). Untick "Link time axes of open charts" under the table and move one chart: the other stays put. Tick it again: both jump to the range of the chart you moved last. A comparison chart ("Compare selected") links in the same way. The demo needs no network or display: it prints the time range of two charts with linking on, off and on again, and saves a picture of each window.
+In the app double-click two different stocks to open two charts and put them side by side. Zoom or drag one with the mouse: the other follows (the price axis stays its own). Untick "Link time axes of open charts" under "Settings" and move one chart: the other stays put. Tick it again: both jump to the range of the chart you moved last. A comparison chart ("Compare selected") links in the same way. The demo needs no network or display: it prints the time range of two charts with linking on, off and on again, and saves a picture of each window.
 
 ## 23. Technical indicators
 
@@ -615,7 +615,7 @@ Offline. It clones the repository into a temporary folder and plays everything o
 With two real variant branches:
 
 1. `.venv/bin/python scripts/variants.py shots feature/task-<n>-<slug>/variant-1 feature/task-<n>-<slug>/variant-2` writes four pictures to `<repository>-variants/shots/` (next to the repository). Open them side by side.
-2. `.venv/bin/python scripts/variants.py run feature/task-<n>-<slug>/variant-1 feature/task-<n>-<slug>/variant-2` opens two AEX windows. Change a setting in one (tick "Software rendering") and open the other: it is unchanged, and so is your normal app.
+2. `.venv/bin/python scripts/variants.py run feature/task-<n>-<slug>/variant-1 feature/task-<n>-<slug>/variant-2` opens two AEX windows. Change a setting in one (tick "Software rendering" under "Settings") and open the other: it is unchanged, and so is your normal app.
 3. `.venv/bin/python scripts/variants.py clean` removes the worktrees and the copied data. `git branch` still lists both branches.
 4. A branch that does not exist, or a name like `a b`, gives a plain message and exit code 1; nothing is created.
 
@@ -827,7 +827,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-The first walks through the pages on made-up prices. In the app: it opens with the company logo, "Indicator settings..." and the button "Indices", and on the right the panel "My shortlist". "Indices" lists the AEX and the DAX with their number of stocks; "AEX" there shows the index and all its stocks. "Indices" (or Esc) goes back to the list, and "Start page" (or Esc) from there to the start page. The shortlist shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
+The first walks through the pages on made-up prices. In the app: it opens with the company logo and the buttons "Indices" and "Settings", with "Markets" on the left and the panel "My shortlist" on the right. "Indices" lists the AEX and the DAX with their number of stocks; "AEX" there shows the index and all its stocks. "Indices" (or Esc) goes back to the list, and "Start page" (or Esc) from there to the start page. The shortlist shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
 
 ## 57. The indicator settings screen
 
@@ -836,7 +836,7 @@ python scripts/examples/indicator_screen_demo.py
 python -m aexapp
 ```
 
-The first switches indicators off and on again on made-up prices and prints what an open chart and a new one show. In the app: press "Indicator settings..." on the start page; everything is ticked. Untick "MACD", close with Esc and open a stock's chart: there is no MACD to choose. Tick "RSI" and "SMA" in the chart. With the chart open, press its "Indicator settings..." button and untick "RSI": its control and its panel go at once. Tick it again: both come back, still switched on. Close and start the app again: the choice is the same.
+The first switches indicators off and on again on made-up prices and prints what an open chart and a new one show. In the app: press "Settings" on the start page and then "Indicator settings..."; everything is ticked. Untick "MACD", close with Esc and open a stock's chart: there is no MACD to choose. Tick "RSI" and "SMA" in the chart. With the chart open, press its "Indicator settings..." button and untick "RSI": its control and its panel go at once. Tick it again: both come back, still switched on. Close and start the app again: the choice is the same.
 
 ## 58. A crowded chart
 
@@ -926,7 +926,7 @@ python -m aexapp
 
 In the app:
 
-1. The start page shows the crest with the motto "VAST OP DE WIERDE" and the company name beside it, with "Indices" and "Indicator settings..." under it and your shortlist on the right.
+1. The start page shows the crest with the motto "VAST OP DE WIERDE" and the company name beside it, at the top left, with "Indices" and "Settings" at the top right.
 2. The window and the taskbar carry the shield with the graph and the water. When run from source, Windows may show the Python icon on the taskbar.
 3. On Windows, after installing: the setup program, the Start menu entry and the desktop shortcut have the same shield.
 4. With a screen reader, the logo is read as the company name.
@@ -1083,6 +1083,20 @@ In the app:
 1. Start the app. The first time after this update a short notice may say that the price database is being prepared.
 2. Press "Indices": the list appears at once, with "Data as of" at the bottom.
 3. Press Esc: the start page is back at once.
+
+## 77. The market overview on the start page
+
+```bash
+.venv/bin/python scripts/examples/market_overview_demo.py
+```
+
+In the app:
+
+1. The start page shows "Markets" with a row for every index you use, and "My shortlist" beside it.
+2. Double-click a row, or select it and press Enter, for that index; Esc brings you back to the same row.
+3. Fold the shortlist away: "Markets" takes the width.
+4. Press "Settings": the linked time axes, software rendering and "Indicator settings..." are there.
+5. Untick "Use" for an index under "Indices" and go back: its row is gone.
 
 ## Known behaviours to be aware of
 

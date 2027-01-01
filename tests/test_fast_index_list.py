@@ -97,17 +97,24 @@ def test_a_failing_index_does_not_stop_the_start(tmp_path, caplog):
 
 
 def test_the_list_of_indices_reads_no_history(qapp, tmp_path, monkeypatch):
-    """Neither the list of indices nor the start page without a shortlist loads prices."""
+    """The list loads no prices; the start page only those of the indices themselves."""
     repo = PriceRepository.at_path(tmp_path / "p.db")
     window = _build_window(repo, Settings(tmp_path / "settings.json"))
     repo.upsert_prices([row("ASML.AS", date(2026, 1, 9))])
 
-    def refuse(*args, **kwargs):
-        """Fail the test when history is read."""
-        raise AssertionError("price history was read")
+    asked = []
+    read = repo.get_prices
 
-    monkeypatch.setattr(repo, "get_prices", refuse)
-    window.reload()
+    def note(symbols, *args, **kwargs):
+        """Remember whose history is read."""
+        asked.extend(symbols)
+        return read(symbols, *args, **kwargs)
+
+    monkeypatch.setattr(repo, "get_prices", note)
+    window.show_indices()
+    assert asked == []
+    window.show_start_page()
+    assert sorted(asked) == ["^AEX", "^GDAXI"]
     window.show_indices()
     assert window.as_of_label.text().startswith("Data as of 2026-01-09")
     assert not window.has_no_data()
