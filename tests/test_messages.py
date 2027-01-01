@@ -75,7 +75,7 @@ def test_refresh_messages_never_contain_technical_text(tmp_path, error):
     repo = PriceRepository.at_path(tmp_path / "m.db")
     items = [Instrument("A.AS", "A")]
     result = refresh(Down(error), repo, items, end=date(2026, 12, 23), pause=0,
-                     now=lambda: datetime(2026, 12, 24, tzinfo=UTC))
+                     now=lambda: datetime(2026, 12, 24, tzinfo=UTC), rate_limit_wait=0)
     repo.close()
     assert result.message
     for word in TECHNICAL:

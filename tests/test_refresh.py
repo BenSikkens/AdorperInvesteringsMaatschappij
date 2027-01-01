@@ -97,14 +97,15 @@ def test_gives_up_after_repeated_unavailable_errors(repo):
     """Stop contacting an unreachable source instead of timing out on every symbol."""
     source = Down(SourceUnavailableError("no network"))
     result = go(source, repo)
-    assert source.requested == ["^AEX", "A.AS", "B.AS"]
+    # Four were already on their way when the third failure came in.
+    assert sorted(source.requested) == ["A.AS", "B.AS", "C.AS", "^AEX"]
     assert len(result.report.failed) == 5  # the rest are reported as skipped
     assert "skipped" in result.report.failed[-1].error
 
 
 def test_rate_limit_has_its_own_reason(repo):
     """Tell the user to wait when every instrument was rate limited."""
-    result = go(Down(RateLimitedError("slow")), repo)
+    result = go(Down(RateLimitedError("slow")), repo, rate_limit_wait=0)
     assert result.status is Status.UNAVAILABLE
     assert "too many requests" in result.message
 
@@ -162,8 +163,8 @@ def test_banner_shows_message_only_when_not_ok(repo):
 def test_a_stopped_download_continues_where_it_stopped(repo):
     """Instruments without prices come first the next time, then the ones furthest behind."""
     source = Source()
-    go(source, repo, cancel=lambda: len(source.requested) == 2)
+    go(source, repo, workers=1, cancel=lambda: len(source.requested) == 2)
     repo.upsert_prices([PriceRow("^AEX", date(2026, 12, 24), 1.0, 2.0, 0.5, 1.5, 1.5, 1)])
     source.requested.clear()
-    go(source, repo, end=date(2026, 12, 30))
+    go(source, repo, end=date(2026, 12, 30), workers=1)
     assert source.requested == ["B.AS", "C.AS", "D.AS", "A.AS", "^AEX"]

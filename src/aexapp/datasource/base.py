@@ -22,6 +22,8 @@ class DataSource(ABC):
     def fetch_daily(self, symbol: str, start: date, end: date) -> list[PriceRow]:
         """Fetch daily prices for one symbol.
 
+        Must be safe to call from several threads at once: a download does so.
+
         :param symbol: Ticker as used by the provider, such as ``^AEX`` or ``ASML.AS``.
         :param start: First day to include.
         :param end: Last day to include (inclusive).

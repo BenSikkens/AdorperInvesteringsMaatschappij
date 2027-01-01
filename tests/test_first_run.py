@@ -212,7 +212,7 @@ def test_cancelling_the_first_download_can_be_retried(qapp, repo, monkeypatch):
 
     def task(progress, cancel):
         return refresh(
-            source, repo, INSTRUMENTS, progress=progress, pause=0,
+            source, repo, INSTRUMENTS, progress=progress, pause=0, workers=1,
             cancel=lambda: len(source.requested) >= stopping["after"] or cancel(),
         )
 
