@@ -10,7 +10,7 @@ from __future__ import annotations
 import functools
 import logging
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -20,6 +20,7 @@ from sqlalchemy import (
     Date,
     Float,
     ForeignKey,
+    Index,
     Integer,
     MetaData,
     String,
@@ -28,6 +29,7 @@ from sqlalchemy import (
     create_engine,
     func,
     insert,
+    inspect,
     select,
     update,
 )
@@ -62,6 +64,9 @@ prices_daily = Table(
     Column("adj_close", Float, nullable=False),
     Column("volume", BigInteger, nullable=True),
 )
+
+#: Makes "the newest stored day" a single lookup instead of a read of every price.
+prices_by_date = Index("ix_prices_daily_date", prices_daily.c.date)
 
 meta = Table(
     "meta",
@@ -107,32 +112,61 @@ class PriceRepository:
 
     :param url: SQLAlchemy database URL (string or ``URL``). When omitted, a SQLite file in the
         per-user data directory is used (see :func:`aexapp.paths.app_data_dir`).
+    :param preparing: Called just before a database made by an earlier version gets what
+        this version adds to it, which can take a while for a large one.
     """
 
-    def __init__(self, url: str | URL | None = None) -> None:
-        """Create the engine and make sure the tables exist."""
+    def __init__(
+        self, url: str | URL | None = None, preparing: Callable[[], None] | None = None
+    ) -> None:
+        """Create the engine and make sure the tables and indexes exist."""
         if url is None:
             path = default_db_path()
             path.parent.mkdir(parents=True, exist_ok=True)
             url = _sqlite_url(path)
         self._engine: Engine = create_engine(url)
         try:
-            metadata.create_all(self._engine)
+            upgrading = inspect(self._engine).has_table(prices_daily.name)
+            metadata.create_all(self._engine)  # adds no index to a table that exists
         except Exception:
             log.exception("Could not open or create the database %s", _safe_url(self._engine))
             self._engine.dispose()  # release the file; on Windows an open file cannot be deleted
             raise
+        if upgrading:
+            self._add_missing_index(preparing)
         log.debug("Database ready: %s", _safe_url(self._engine))
 
+    def _add_missing_index(self, preparing: Callable[[], None] | None) -> None:
+        """Give an existing database the index on the date, if it has none.
+
+        A failure (such as a full disk) is logged and the database is used without it,
+        only more slowly.
+
+        :param preparing: As for the constructor.
+        """
+        try:
+            found = inspect(self._engine).get_indexes(prices_daily.name)
+            if any(index["name"] == prices_by_date.name for index in found):
+                return
+            if preparing is not None:
+                preparing()
+            log.info("Adding the index on the date to the database")
+            prices_by_date.create(self._engine)
+        except Exception:  # noqa: BLE001 - the app works without the index
+            log.exception("Could not add the index on the date")
+
     @classmethod
-    def at_path(cls, path: Path) -> PriceRepository:
+    def at_path(
+        cls, path: Path, preparing: Callable[[], None] | None = None
+    ) -> PriceRepository:
         """Create a repository backed by a SQLite file at ``path``.
 
         :param path: Database file; parent directories are created.
+        :param preparing: As for the constructor.
         :returns: A ready repository.
         """
         path.parent.mkdir(parents=True, exist_ok=True)
-        return cls(_sqlite_url(path))
+        return cls(_sqlite_url(path), preparing)
 
     def close(self) -> None:
         """Release the database connections."""
@@ -291,6 +325,27 @@ class PriceRepository:
         """
         with self._engine.connect() as conn:
             return conn.execute(select(func.max(prices_daily.c.date))).scalar()
+
+    @_logged
+    def get_latest_dates(self, symbols: Sequence[str]) -> dict[str, date]:
+        """Return the latest stored trading day of each of several symbols.
+
+        Each is looked up on its own, so no price history is read.
+
+        :param symbols: Tickers to look up.
+        :returns: The date by ticker; a ticker without stored prices is left out.
+        """
+        if not symbols:
+            return {}
+        newest = (
+            select(func.max(prices_daily.c.date))
+            .where(prices_daily.c.instrument_id == instruments.c.id)
+            .scalar_subquery()
+        )
+        stmt = select(instruments.c.symbol, newest).where(
+            instruments.c.symbol.in_(list(symbols)))
+        with self._engine.connect() as conn:
+            return {symbol: day for symbol, day in conn.execute(stmt) if day is not None}
 
     @_logged
     def record_update(self, when: datetime | None = None) -> None:

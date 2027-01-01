@@ -48,6 +48,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.ui.indicator_screen` | `SharedIndicators` (the one indicator choice of all charts) and `IndicatorScreen` (a tick box per indicator: in use or not) |
 | `aexapp.checks` | Data verification: `check_coverage` (missing tickers, gaps, stale data), `compare_closes` (against reference prices), `latest_closes` (newest stored closes per instrument, read through `PriceRepository`); `python -m aexapp.checks coverage|compare [--stored]|latest` |
 | `aexapp.app` | `main()` (`python -m aexapp`): logging, settings, rendering mode, the starting database if there is none, repository, main window; `--self-check` and `--software-rendering`. The only place where the UI, the repository and the data source are wired together |
+| `aexapp.ui.preparing` | The notice shown while an older database is prepared |
 | `aexapp.watchlist` | `build_watchlist` (plain Python: last close, change, trend and 52-week range per instrument, read through `PriceRepository`) `list_choices`, `index_members` (what each index overview shows) and `benchmarks_for` (the index each stock is compared with) |
 | `aexapp.explanations` | `Explanation`, `EXPLANATIONS` (SMA, EMA, Bollinger, RSI, MACD, volume, crossover, opening gaps, candlestick patterns, support and resistance, pivot points, Fibonacci levels, divergence, ATR, ADX, Stochastic, On-Balance Volume, Parabolic SAR), `GLOSSARY`, `REMINDER`, `CONTROL_TIPS`, `LABELS`, `texts(language)`, `explanation(key, language)`, `normalise_language(value)`: the plain-language texts of the indicators in English; no Qt |
 | `aexapp.explanations_nl` | The same texts in Dutch (`EXPLANATIONS`, `GLOSSARY`, `REMINDER`, `LABELS`, `CONTROL_TIPS`), handed out by `explanations.texts("nl")`; no Qt |
@@ -111,6 +112,10 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | volume | bigint | nullable |
 
 `PriceRepository` upserts by `(symbol, date)`: storing a day again replaces its values, and storing prices for a symbol that is not in `instruments` raises `UnknownInstrumentError`.
+
+`prices_daily` also has the index `ix_prices_daily_date` on `date`, so that the newest stored day is one lookup instead of a read of every price. A database made by an earlier version gets it the next time it is opened: `PriceRepository(preparing=...)` calls `preparing` first, and the app shows the notice of `aexapp.ui.preparing`. If it cannot be made (a full disk) this is logged and the app works without it, more slowly. On a database of 667 MB it took under 2 seconds and added 130 MB.
+
+`get_latest_dates(symbols)` returns the newest day of each symbol without reading history. The window gets it as the callable `newest_date`, for the "Data as of" line and the first start, where no prices are on screen. Before, every index in use was loaded for that.
 
 ## Adding a data source
 

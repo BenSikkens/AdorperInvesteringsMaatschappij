@@ -48,6 +48,7 @@ Zowel de databron als het register spreken de simpele dataklassen `Instrument` e
 | `aexapp.ui.indicator_screen` | `SharedIndicators` (de ene indicatorkeuze van alle grafieken) en `IndicatorScreen` (een vinkje per indicator: in gebruik of niet) |
 | `aexapp.checks` | Dataverificatie: `check_coverage` (ontbrekende tickers, hiaten, verouderde data), `compare_closes` (tegen referentieprijzen), `latest_closes` (nieuwste opgeslagen closes per instrument, gelezen via `PriceRepository`); `python -m aexapp.checks coverage|compare [--stored]|latest` |
 | `aexapp.app` | `main()` (`python -m aexapp`): logging, instellingen, rendering-modus, de startdatabase als er nog geen database is, repository, hoofdvenster; `--self-check` en `--software-rendering`. De enige plek waar de UI, de repository en de databron aan elkaar worden gekoppeld |
+| `aexapp.ui.preparing` | De melding terwijl een oudere database wordt voorbereid |
 | `aexapp.watchlist` | `build_watchlist` (plain Python: laatste slotkoers, verandering, trend en 52-wekenbereik per instrument, gelezen via `PriceRepository`) `list_choices`, `index_members` (wat elk indexoverzicht toont) en `benchmarks_for` (de index waarmee elk aandeel wordt vergeleken) |
 | `aexapp.explanations` | `Explanation`, `EXPLANATIONS` (SMA, EMA, Bollinger, RSI, MACD, volume, crossover, opening gaps, candlestick patterns, support en weerstand, pivot points, Fibonacci-niveaus, divergence, ATR, ADX, Stochastic, On-Balance Volume, Parabolic SAR), `GLOSSARY`, `REMINDER`, `CONTROL_TIPS`, `LABELS`, `texts(language)`, `explanation(key, language)`, `normalise_language(value)`: de gewone-taalteksten van de indicators in het Engels; geen Qt |
 | `aexapp.explanations_nl` | Dezelfde teksten in het Nederlands (`EXPLANATIONS`, `GLOSSARY`, `REMINDER`, `LABELS`, `CONTROL_TIPS`), uitgegeven door `explanations.texts("nl")`; geen Qt |
@@ -111,6 +112,10 @@ Zowel de databron als het register spreken de simpele dataklassen `Instrument` e
 | volume | bigint | nullable |
 
 `PriceRepository` upsert op `(symbol, date)`: een dag opnieuw opslaan vervangt zijn waarden, en prijzen opslaan voor een symbool dat niet in `instruments` staat gooit `UnknownInstrumentError`.
+
+`prices_daily` heeft ook de index `ix_prices_daily_date` op `date`, zodat de nieuwste opgeslagen dag één opzoeking is in plaats van alle koersen lezen. Een database van een eerdere versie krijgt die de volgende keer dat hij wordt geopend: `PriceRepository(preparing=...)` roept eerst `preparing` aan, en de app toont de melding van `aexapp.ui.preparing`. Lukt het niet (volle schijf), dan wordt dat gelogd en werkt de app zonder de index, alleen langzamer. Op een database van 667 MB duurde het minder dan 2 seconden en kwam er 130 MB bij.
+
+`get_latest_dates(symbols)` geeft de nieuwste dag van elk symbool zonder historie te lezen. Het venster krijgt dit als de callable `newest_date`, voor de regel "Data as of" en de eerste start, waar geen koersen op het scherm staan. Voorheen werd daarvoor elke gebruikte index geladen.
 
 ## Een databron toevoegen
 

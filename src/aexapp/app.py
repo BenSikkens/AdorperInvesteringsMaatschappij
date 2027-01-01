@@ -23,6 +23,7 @@ from aexapp.seed import install_seed, seed_path
 from aexapp.settings import Settings
 from aexapp.ui.error_dialog import CANNOT_START, install_exception_hook, show_error
 from aexapp.ui.logo import app_icon, logo_label
+from aexapp.ui.preparing import show_preparing
 from aexapp.ui.theme import apply_theme, load_fonts
 from aexapp.watchlist import build_watchlist, list_choices
 
@@ -54,7 +55,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     install_exception_hook(log_path)
     try:
         install_seed(default_db_path())  # first start only; never raises
-        repo = PriceRepository.at_path(default_db_path())
+        notice = []
+        repo = PriceRepository.at_path(
+            default_db_path(), preparing=lambda: notice.append(show_preparing()))
+        for widget in notice:
+            widget.close()
         window = _build_window(repo, settings)
     except Exception:  # noqa: BLE001 - logged, and the user gets a plain message
         log.exception("The app could not start")
@@ -134,6 +139,7 @@ def _build_window(repo: PriceRepository, settings: Settings):
         indexes=indexes,
         stale_after_days=lambda: settings.stale_after_days,
         load_prices=lambda symbol: repo.get_prices([symbol]),
+        newest_date=lambda symbols: max(repo.get_latest_dates(symbols).values(), default=None),
         watchlist_choice=WatchlistChoice(
             choices=lambda: list_choices(repo),
             current=lambda: settings.watchlist,
