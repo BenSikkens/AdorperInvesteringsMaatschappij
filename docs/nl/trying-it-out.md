@@ -445,7 +445,7 @@ XDG_DATA_HOME=/tmp/empty-aex .venv/bin/python -m aexapp
 
 1. Een welkomstscherm legt de app uit. Druk op "Not now": de tabel toont de instrumenten zonder prijzen en de regel eronder zegt dat je op "Update now" moet drukken.
 2. Druk op "Update now": een venster toont "Downloading <symbol> (k of n)" en een balk die per instrument vult.
-3. Druk halverwege op Annuleer. Na het instrument dat bezig is komt het venster terug, met een gele banner `Download stopped after n instruments ...` en de geladen rijen ingevuld.
+3. Druk halverwege op Annuleer. Na de instrumenten die bezig zijn komt het venster terug, met een gele banner `Download stopped after n instruments ...` en de geladen rijen ingevuld.
 4. Druk nog eens op "Update now" (of sluit en start de app): alleen de ontbrekende instrumenten worden opgehaald, de banner verdwijnt en elke rij heeft prijzen.
 
 ## 32. Waarschuwing voor verouderde data
@@ -1097,6 +1097,19 @@ In de app:
 3. Vouw de shortlist weg: "Markets" krijgt de breedte.
 4. Druk op "Settings": daar staan de gekoppelde tijdassen, software-rendering en "Indicator settings...".
 5. Haal onder "Indices" bij een index "Use" weg en ga terug: zijn regel is weg.
+
+## 78. Meerdere downloads tegelijk
+
+```bash
+.venv/bin/python scripts/examples/parallel_download_demo.py
+```
+
+In de app:
+
+1. Vink onder "Indices" bij een grote index "Use" en "Download at startup" aan en start de app opnieuw.
+2. De voortgangsbalk telt veel sneller dan voorheen; je kunt intussen grafieken bekijken.
+3. Druk op Annuleer: de balk sluit binnen enkele seconden en wat binnen was is opgeslagen.
+4. Druk op "Update now": hij gaat verder met wat ontbreekt.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

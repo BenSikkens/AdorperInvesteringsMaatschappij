@@ -26,7 +26,7 @@ Zowel de databron als het register spreken de simpele dataklassen `Instrument` e
 | `aexapp.datasource` | `DataSource` interface, `YahooDataSource`, fouten (`EmptyResultError`, `RateLimitedError`, `SourceUnavailableError`) |
 | `aexapp.repository` | `PriceRepository`, modellen, standaard databasepad |
 | `aexapp.instruments` | Laadt de instrumentenlijst uit CSV, met bij welke indexen elk aandeel hoort (zie "Meer dan één index") |
-| `aexapp.history` | `load_history` (volledige historie) en `update_history` (alleen dagen missing sinds de laatst opgeslagen dag), beide met voortgang en een faalrapport; `python -m aexapp.history [--update]` |
+| `aexapp.history` | `load_history` (volledige historie) en `update_history` (alleen dagen missing sinds de laatst opgeslagen dag), beide met voortgang en een faalrapport, met `MAX_PARALLEL` (4) instrumenten tegelijk; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: voert de update uit en zet elke uitkomst (inclusief een crash) om in een `RefreshResult` met een bericht in gewone taal; gooit nooit een fout |
 | `aexapp.script_parser` | Leest een script van de indicatortaal tot een boom en weigert al het andere (zie "De indicatortaal") |
 | `aexapp.script_interpreter` | Rekent een ontleed script uit op koersen; gooit nooit een uitzondering |
@@ -125,10 +125,21 @@ Zowel de databron als het register spreken de simpele dataklassen `Instrument` e
 2. Implementeer `fetch_daily(symbol, start, end)`, die `PriceRow` objecten teruggeeft met de einddatum inclusief.
 3. Vertaal elke library-fout naar de fouten in `datasource/errors.py`.
 4. Test met een stubbed fetcher, zoals in `tests/test_yahoo_datasource.py`. Tests mogen geen netwerk gebruiken.
+5. `fetch_daily` moet veilig vanuit meerdere threads tegelijk aangeroepen kunnen worden.
 
 ## Updaten bij app-start
 
 `update_history` vraagt de bron van elk instrument om `[laatst opgeslagen dag, vandaag]`, niet voor de dag erna. De laatst opgeslagen dag kan zijn opgeslagen voordat de beurs sloot, dus hij wordt opnieuw opgehaald en vervangen. Lege antwoorden voor een instrument dat al data heeft bedeuten "niets nieuws" en zijn geen fouten, dus weekenden en feestdagen hebben geen speciale afhandeling nodig. Het verzoek begint eigenlijk `OVERLAP_DAYS` (7) dagen vóór de laatst opgeslagen dag: Yahoo herstelt de gecorrigeerde close van elke oudere dag na een dividend, en een split verandert oudere closes ook. `_is_restated` vergelijkt de opnieuw opgehaalde dagen vóór de laatst opgeslagen dag met de opgeslagen (relatieve tolerantie `1e-6` op close en gecorrigeerde close); bij een verschil wordt de volledige historie van het instrument opnieuw opgehaald en opgeslagen (`InstrumentResult.restated`, gelogd op INFO). De laatst opgeslagen dag is uitgesloten van de vergelijking omdat hij een onafgemaakte dag kan zijn. Een correctie ouder dan het overlap-venster wordt alleen noticed via een later verschil erbinnen; een instrument dat zijn historie wijzigt zonder de laatste week aan te raken wordt niet gedetecteerd. Voer `python -m aexapp.history` uit voor een handmatige volledige herlaad. De UI wrapt de call in `UpdateProgressDialog`, die hem op een worker-thread draait zodat het venster responsief blijft.
+
+### Meerdere tegelijk
+
+`history._Download` haalt tot `MAX_PARALLEL` (4) instrumenten op in een threadpool. Alleen `fetch_daily` (en de korte pauze ervoor) draait in de pool; elke keer lezen en schrijven van de repository en elke voortgangsmelding gebeurt in de thread van de aanroeper, dus SQLite heeft één schrijver en de UI heeft geen locks nodig. Instrumenten worden in de gegeven volgorde gestart en in die volgorde gerapporteerd. Een herziene historie wordt opnieuw geladen met een tweede verzoek voor hetzelfde instrument.
+
+- **Te veel verzoeken:** bij de eerste `RateLimitedError` van een instrument start de download geen nieuwe meer, wacht `RATE_LIMIT_WAIT_SECONDS` (30) zodra de lopende verzoeken binnen zijn, gaat één voor één verder en probeert dat instrument nog een keer.
+- **Opgeven:** na `give_up_after` onbereikbare of geweigerde resultaten achter elkaar worden de overige als overgeslagen gerapporteerd. Offline komen daar hooguit de al lopende verzoeken bij.
+- **Annuleren:** er wordt niets nieuws gestart; de lopende verzoeken maken af en worden opgeslagen. Een herzien instrument waarvan het herladen nog niet is gestart blijft zoals het was.
+
+Gemeten op de DAX (41 instrumenten) tegen Yahoo op de ontwikkelcomputer: de eerste download duurde 25,6 seconden één voor één en 10,7 seconden vier tegelijk, de update erna 13,5 en 3,5 seconden. Beide manieren sloegen dezelfde 266.386 regels op.
 
 ## Kiezen wat wordt opgehaald
 
@@ -291,7 +302,7 @@ Qt legt zijn graphics backend vast wanneer de `QApplication` wordt gecreëerd, d
 
 Een start zonder opgeslagen prijzen (`MainWindow.has_no_data()`: geen enkele index heeft een opgeslagen koers) is een eerste start, bijvoorbeeld wanneer de app uit een checkout draait of het installatieprogramma geen seed meebracht. Met `show_welcome` aan (gezet door `aexapp.app`) toont `MainWindow.start()` eerst `WelcomeDialog`: wat de app doet, dat de volledige historie van Yahoo Finance komt, dat het netwerk en een paar minuten nodig zijn, en dat het gestopt kan worden. "Download history" roept `run_update(initial=True)` aan; "Not now" downloadt niets en laat de knop "Update now" staan, die `run_update()` aanroept en ook de nieuwe poging is na een stop of een mislukking. `UpdateProgressDialog` toont "Downloading <symbol> (k of n)" per instrument en heeft een Annuleer-knop.
 
-Annuleren is coöperatief. Een `UpdateTask` wordt aangeroepen als `task(progress, cancel)`, waar `cancel()` waar is zodra Annuleer is ingedrukt (een `threading.Event` in `UpdateWorker`). `refresh(..., cancel=...)` geeft hem door aan `update_history` / `load_history`, die hem vóór elk instrument vragen, dus het instrument dat bezig is wordt afgemaakt en zijn prijzen worden opgeslagen. De `LoadReport` heeft dan `cancelled=True`, `refresh` geeft `Status.CANCELLED` terug met een bericht dat zegt hoe ver het kwam en hoe je verdergaat, en de run wordt niet vastgelegd als succesvolle update. Voor de nieuwe poging wordt niets bijgehouden: een instrument zonder prijzen krijgt altijd zijn volledige historie, dus de volgende update (de knop, of de volgende start) gaat verder waar de stop eindigde. Niets in het dialoogvenster of het venster kent de database of de provider.
+Annuleren is coöperatief. Een `UpdateTask` wordt aangeroepen als `task(progress, cancel)`, waar `cancel()` waar is zodra Annuleer is ingedrukt (een `threading.Event` in `UpdateWorker`). `refresh(..., cancel=...)` geeft hem door aan `update_history` / `load_history`, die hem vóór elk instrument vragen, dus de instrumenten die bezig zijn worden afgemaakt en hun prijzen worden opgeslagen. De `LoadReport` heeft dan `cancelled=True`, `refresh` geeft `Status.CANCELLED` terug met een bericht dat zegt hoe ver het kwam en hoe je verdergaat, en de run wordt niet vastgelegd als succesvolle update. Voor de nieuwe poging wordt niets bijgehouden: een instrument zonder prijzen krijgt altijd zijn volledige historie, dus de volgende update (de knop, of de volgende start) gaat verder waar de stop eindigde. Niets in het dialoogvenster of het venster kent de database of de provider.
 
 ## 52-wekenbereik
 

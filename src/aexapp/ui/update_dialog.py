@@ -113,7 +113,7 @@ class UpdateProgressDialog(QProgressDialog):
         self._worker.wait()
 
     def _on_cancel(self) -> None:
-        """Tell the worker to stop after the instrument in progress."""
+        """Tell the worker to stop after the instruments in progress."""
         self._stopping = True
         self._worker.request_cancel()
 

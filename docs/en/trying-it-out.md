@@ -445,7 +445,7 @@ XDG_DATA_HOME=/tmp/empty-aex .venv/bin/python -m aexapp
 
 1. A welcome screen explains the app. Press "Not now": the table lists the instruments without prices and the line under it tells you to press "Update now".
 2. Press "Update now": a window shows "Downloading <symbol> (k of n)" and a bar that fills per instrument.
-3. Press Cancel part-way. After the instrument in progress the window returns, with a yellow banner `Download stopped after n instruments ...` and the loaded rows filled in.
+3. Press Cancel part-way. After the instruments in progress the window returns, with a yellow banner `Download stopped after n instruments ...` and the loaded rows filled in.
 4. Press "Update now" again (or close and start the app): only the missing instruments are fetched, the banner disappears and every row has prices.
 
 ## 32. Staleness warning
@@ -1097,6 +1097,19 @@ In the app:
 3. Fold the shortlist away: "Markets" takes the width.
 4. Press "Settings": the linked time axes, software rendering and "Indicator settings..." are there.
 5. Untick "Use" for an index under "Indices" and go back: its row is gone.
+
+## 78. Several downloads at the same time
+
+```bash
+.venv/bin/python scripts/examples/parallel_download_demo.py
+```
+
+In the app:
+
+1. Tick "Use" and "Download at startup" for a large index under "Indices" and start the app again.
+2. The progress bar counts much faster than before; you can keep looking at charts meanwhile.
+3. Press Cancel: the bar closes within a few seconds and what came in is stored.
+4. Press "Update now": it continues with what is missing.
 
 ## Known behaviours to be aware of
 

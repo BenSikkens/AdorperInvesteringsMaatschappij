@@ -26,7 +26,7 @@ Both the data source and the repository speak in the plain data classes `Instrum
 | `aexapp.datasource` | `DataSource` interface, `YahooDataSource`, errors (`EmptyResultError`, `RateLimitedError`, `SourceUnavailableError`) |
 | `aexapp.repository` | `PriceRepository`, models, default database path |
 | `aexapp.instruments` | Loads the instrument list from CSV, including which indexes each stock is part of (see "More than one index") |
-| `aexapp.history` | `load_history` (full history) and `update_history` (only days missing since the last stored day), both with progress and a failure report; `python -m aexapp.history [--update]` |
+| `aexapp.history` | `load_history` (full history) and `update_history` (only days missing since the last stored day), both with progress and a failure report, fetching `MAX_PARALLEL` (4) instruments at the same time; `python -m aexapp.history [--update]` |
 | `aexapp.refresh` | `refresh()`: runs the update and turns every outcome (including a crash) into a `RefreshResult` with a plain-language message; never raises |
 | `aexapp.script_parser` | Reads a script of the indicator language into a tree, refusing everything else (see "The indicator language") |
 | `aexapp.script_interpreter` | Calculates a parsed script on prices; never raises |
@@ -125,10 +125,21 @@ Both the data source and the repository speak in the plain data classes `Instrum
 2. Implement `fetch_daily(symbol, start, end)`, returning `PriceRow` objects with the end date inclusive.
 3. Translate every library error into the errors in `datasource/errors.py`.
 4. Test with a stubbed fetcher, as in `tests/test_yahoo_datasource.py`. Tests must not use the network.
+5. `fetch_daily` must be safe to call from several threads at once.
 
 ## Updating on app start
 
 `update_history` asks each instrument's source for `[last stored day, today]`, not for the day after. The last stored day can have been saved before the market closed, so it is fetched again and replaced. Empty answers for an instrument that already has data mean "nothing new" and are not failures, so weekends and holidays need no special handling. The request actually starts `OVERLAP_DAYS` (7) days before the last stored day: Yahoo restates the adjusted close of every older day after a dividend, and a split changes older closes too. `_is_restated` compares the re-fetched days before the last stored day with the stored ones (relative tolerance `1e-6` on close and adjusted close); on a difference the instrument's whole history is fetched and stored again (`InstrumentResult.restated`, logged at INFO). The last stored day is excluded from the comparison because it may be an unfinished day. A restatement older than the overlap window is only noticed through a later difference inside it; an instrument that changes its history without touching the last week is not detected. Run `python -m aexapp.history` for a manual full reload. The UI wraps the call in `UpdateProgressDialog`, which runs it on a worker thread so the window stays responsive.
+
+### Several at the same time
+
+`history._Download` fetches up to `MAX_PARALLEL` (4) instruments in a thread pool. Only `fetch_daily` (and the short pause before it) runs in the pool; every read and write of the repository and every progress call happens in the caller's thread, so SQLite has one writer and the UI needs no locks. Instruments are started in the order given and reported in that order. A restated history is reloaded as a second request for the same instrument.
+
+- **Too many requests:** on the first `RateLimitedError` of an instrument the download stops starting new ones, waits `RATE_LIMIT_WAIT_SECONDS` (30) once the requests on their way are in, goes on one at a time and tries that instrument once more.
+- **Giving up:** after `give_up_after` unavailable or refused results in a row the rest are reported as skipped. Offline at most the requests already on their way are added to that.
+- **Cancel:** nothing new is started; the requests on their way finish and are stored. A restated instrument whose reload has not started is left as it was.
+
+Measured on the DAX (41 instruments) against Yahoo on the development computer: the first download took 25.6 seconds one at a time and 10.7 seconds four at a time, the update after it 13.5 and 3.5 seconds. Both ways stored the same 266,386 rows.
 
 ## Choosing what is downloaded
 
@@ -291,7 +302,7 @@ Qt fixes its graphics backend when the `QApplication` is created, so `aexapp.app
 
 A start with no stored prices (`MainWindow.has_no_data()`: none of the indices has a stored price) is a first start, for example when the app runs from a checkout or the installer carried no seed. With `show_welcome` on (set by `aexapp.app`), `MainWindow.start()` shows `WelcomeDialog` first: what the app does, that the full history comes from Yahoo Finance, that it needs the network and a few minutes, and that it can be stopped. "Download history" calls `run_update(initial=True)`; "Not now" downloads nothing and leaves the "Update now" button, which calls `run_update()` and is also the retry after a stop or a failure. `UpdateProgressDialog` shows "Downloading <symbol> (k of n)" per instrument and has a Cancel button.
 
-Cancelling is cooperative. An `UpdateTask` is called as `task(progress, cancel)`, where `cancel()` is true once Cancel was pressed (a `threading.Event` in `UpdateWorker`). `refresh(..., cancel=...)` passes it to `update_history` / `load_history`, which ask it before each instrument, so the instrument in progress finishes and its prices are stored. The `LoadReport` then has `cancelled=True`, `refresh` returns `Status.CANCELLED` with a message that says how far it got and how to continue, and the run is not recorded as a successful update. No state is kept for the retry: an instrument without prices always gets its full history, so the next update (the button, or the next start) continues where the stop left off. Nothing in the dialog or window knows about the database or the provider.
+Cancelling is cooperative. An `UpdateTask` is called as `task(progress, cancel)`, where `cancel()` is true once Cancel was pressed (a `threading.Event` in `UpdateWorker`). `refresh(..., cancel=...)` passes it to `update_history` / `load_history`, which ask it before each instrument, so the instruments in progress finish and their prices are stored. The `LoadReport` then has `cancelled=True`, `refresh` returns `Status.CANCELLED` with a message that says how far it got and how to continue, and the run is not recorded as a successful update. No state is kept for the retry: an instrument without prices always gets its full history, so the next update (the button, or the next start) continues where the stop left off. Nothing in the dialog or window knows about the database or the provider.
 
 ## 52-week range
 

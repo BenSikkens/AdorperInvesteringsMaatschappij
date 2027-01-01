@@ -89,7 +89,7 @@ def test_stores_instruments_and_prices_through_the_repository(repo):
 def test_progress_is_reported_per_instrument(repo):
     """Call the callback before and after every instrument with running counts."""
     events = []
-    run(FakeSource(), repo, progress=lambda *args: events.append(args))
+    run(FakeSource(), repo, workers=1, progress=lambda *args: events.append(args))
     assert [(d, t, s, r is None) for d, t, s, r in events] == [
         (0, 3, "^AEX", True),
         (1, 3, "^AEX", False),
@@ -104,8 +104,9 @@ def test_progress_is_reported_per_instrument(repo):
 def test_a_failure_does_not_stop_the_others(repo):
     """Keep loading after one instrument fails and list the failure."""
     source = FakeSource({"ASML.AS": RateLimitedError("slow down")})
-    report = run(source, repo)
-    assert [c[0] for c in source.calls] == ["^AEX", "ASML.AS", "SHELL.AS"]
+    report = run(source, repo, workers=1, rate_limit_wait=0)
+    # The refused one is tried once more.
+    assert [c[0] for c in source.calls] == ["^AEX", "ASML.AS", "ASML.AS", "SHELL.AS"]
     assert [r.symbol for r in report.succeeded] == ["^AEX", "SHELL.AS"]
     assert [r.symbol for r in report.failed] == ["ASML.AS"]
     assert report.failed[0].error == "RateLimitedError: slow down"
@@ -160,8 +161,8 @@ def test_main_returns_exit_code(monkeypatch, tmp_path, capsys):
     code = main(["--db", str(tmp_path / "m.db"), "--instruments", str(csv)])
     out = capsys.readouterr().out
     assert code == 1
-    assert "[1/2] ASML.AS ... 3 days" in out
-    assert "[2/2] BAD.AS ... FAILED" in out
+    assert "ASML.AS ... 3 days" in out
+    assert "BAD.AS ... FAILED" in out
     assert "Loaded 1 of 2" in out
 
 
@@ -268,7 +269,8 @@ def test_give_up_after_repeated_unavailable_errors(repo):
     """Skip the remaining instruments after N unavailable errors in a row."""
     source = FakeSource({i.symbol: SourceUnavailableError("down") for i in INSTRUMENTS})
     report = update_history(
-        source, repo, INSTRUMENTS, give_up_after=2, end=date(2026, 1, 9), sleep=lambda s: None
+        source, repo, INSTRUMENTS, give_up_after=2, end=date(2026, 1, 9), sleep=lambda s: None,
+        workers=1,
     )
     assert [c[0] for c in source.calls] == ["^AEX", "ASML.AS"]
     assert [r.symbol for r in report.failed] == ["^AEX", "ASML.AS", "SHELL.AS"]

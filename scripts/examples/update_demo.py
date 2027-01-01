@@ -35,11 +35,10 @@ def show(done, total, symbol, result):
     :param result: ``None`` before the fetch, the outcome after it.
     """
     if result is None:
-        print(f"  [{done + 1}/{total}] {symbol} ...", end=" ", flush=True)
-    elif result.ok:
-        print(f"fetched {result.rows} days, {result.new_rows} new")
-    else:
-        print(f"FAILED ({result.error})")
+        return  # several are fetched at once, so a line is printed when one is done
+    outcome = (f"{result.rows} days ({result.new_rows} new)" if result.ok
+               else f"FAILED ({result.error})")
+    print(f"[{done}/{total}] {symbol} ... {outcome}")
 
 
 def main(db_path: Path) -> None:
