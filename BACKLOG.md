@@ -775,6 +775,26 @@ As the investor, I want each index to open in its own window, so that I can put 
 - Closing an index window leaves the others open; closing the main window closes them all and ends the app. Unticking "Use" for an index closes its window.
 - Esc closes an index window and puts the focus back on that index in the list; opening and closing works with the keyboard only and offline.
 
+### US-1315 The list of indices opens at once (M, S)
+As the investor, I want the list of indices and the start page to open at once, so that moving around the app does not make me wait.
+- With 9 used indices and 260,000 stored prices, opening the list of indices and going back to the start page each take under 0.3 seconds on the development computer (now 3 seconds).
+- Showing the list of indices reads no price history, however many indices are used; a test checks this.
+- Finding the newest stored date takes under 0.05 seconds on a database of 600 MB (now 0.2 seconds).
+- An existing database gets what it needs for this at the next start, without losing data; if that takes more than 2 seconds the app says in plain words what it is doing.
+- The "Data as of" line, the warning about old prices and the welcome screen at a first start behave as before.
+- Opening an index overview is not slower than before.
+
+### US-1316 Market overview on the start page (S, M)
+As the investor, I want the start page to show how my markets and my own stocks are doing, so that I see what matters as soon as the app opens, on a screen that looks professional.
+- The start page has a header with a smaller logo and the buttons "Indices" and "Settings", and under it two panels: "Markets" on the left and "My shortlist" on the right.
+- "Markets" has a row for every used index with its name, last close, daily change (with sign and arrow) and trend; Enter or a double-click opens that index.
+- "My shortlist" works and folds away as it does now; with it folded, "Markets" takes the width.
+- "Link time axes of open charts", "Software rendering" and "Indicator settings..." are reached through "Settings" and are no longer on the start page; what I chose before is kept.
+- An index without stored prices says so in its row, everything shows offline, and the rows change when an update finishes.
+- At 1300 by 640 pixels and with the 1.5 times larger font no name or number is cut off and nothing scrolls sideways; a long list scrolls up and down.
+- The start page appears within 1 second with 9 used indices, works with the keyboard only, and a picture from an example script shows the result.
+- Depends on US-1315.
+
 ---
 
 ## Out of scope
