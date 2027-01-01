@@ -124,7 +124,7 @@ Meld terug (dit sluit taken 1, 24, 25 en 32 af):
   twee waarden op; RAM staat vermeld onder "Total Physical Memory".
 
 **De grafieken zijn leeg of vervormd**
-: Vink "Software rendering (for old graphics drivers)" aan in het hoofdvenster en start de app opnieuw.
+: Vink "Software rendering (for old graphics drivers)" aan onder "Settings" op de startpagina en start de app opnieuw.
 
 **De app start niet**
 : Start `AI-mij.exe` vanuit `%LOCALAPPDATA%\Programs\AI-mij` en lees de laatste regels van `%APPDATA%\AexApp\aexapp.log`. Meld ze samen met het Windows-buildnummer uit de PC-check.

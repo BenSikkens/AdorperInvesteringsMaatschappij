@@ -124,7 +124,7 @@ Report back (this closes tasks 1, 24, 25 and 32):
   two values down; RAM is listed under "Total Physical Memory".
 
 **The charts are blank or garbled**
-: Tick "Software rendering (for old graphics drivers)" in the main window and restart the app.
+: Tick "Software rendering (for old graphics drivers)" under "Settings" on the start page and restart the app.
 
 **The app does not start**
 : Start `AI-mij.exe` from `%LOCALAPPDATA%\Programs\AI-mij`, then read the last lines of `%APPDATA%\AexApp\aexapp.log`. Report them with the Windows build number from the PC check.

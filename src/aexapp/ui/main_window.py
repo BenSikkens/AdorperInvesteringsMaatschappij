@@ -10,7 +10,6 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QCheckBox,
     QFileDialog,
     QHBoxLayout,
     QHeaderView,
@@ -43,6 +42,7 @@ from aexapp.ui.focus_order import focus_frame_style, restore_focus, set_tab_orde
 from aexapp.ui.index_screen import IndexScreen
 from aexapp.ui.indicator_guide import LanguageChoice
 from aexapp.ui.indicator_screen import IndicatorScreen, SharedIndicators
+from aexapp.ui.settings_dialog import SettingsDialog
 from aexapp.ui.side_panel import SidePanel
 from aexapp.ui.start_page import SHORTLIST_LABEL, StartPage
 from aexapp.ui.status_banner import StatusBanner
@@ -201,6 +201,8 @@ class MainWindow(QWidget):
     :param newest_date: Returns the newest stored trading day among some tickers, or
         ``None``, without reading their history. Without it the rows of the indexes are
         loaded to find out.
+    :param load_markets: Returns the rows of the index tickers it is given, for the
+        "Markets" panel of the start page. Without it the panel stays empty and hidden.
     :param language_choice: Keeps the language of the indicator guide and the chart tooltips;
         ``None`` uses English.
     :param indexes: The indexes to choose from, on a screen reached from the start page.
@@ -235,6 +237,7 @@ class MainWindow(QWidget):
         index_choice: IndexChoice | None = None,
         fold_choice: FoldChoice | None = None,
         newest_date: Callable[[Sequence[str]], date | None] | None = None,
+        load_markets: Callable[[Sequence[str]], list[WatchlistEntry]] | None = None,
     ) -> None:
         """Build the widgets (nothing is loaded yet)."""
         super().__init__(parent)
@@ -246,6 +249,11 @@ class MainWindow(QWidget):
         self._used = index_choice
         self._fold = fold_choice
         self._newest_date = newest_date
+        self._load_markets = load_markets
+        #: The position in ``indexes`` of every row of the markets panel.
+        self._market_rows: list[int] = []
+        #: Whether the overview on screen was opened from the markets panel.
+        self._from_markets = False
         self._can_update = update_task is not None or download_choice is not None
         self._load_prices = load_prices
         self._choice = watchlist_choice
@@ -311,8 +319,13 @@ class MainWindow(QWidget):
 
         self.start_page = StartPage()
         self.start_page.indices_chosen.connect(self.show_indices)
-        self.start_page.settings_chosen.connect(lambda: self.open_indicator_screen(self))
-        self.start_page.settings_button.setVisible(indicator_store is not None)
+        self.start_page.settings_chosen.connect(self.open_settings)
+        self.start_page.markets.opened.connect(self._open_market)
+        self.start_page.markets.setVisible(load_markets is not None)
+        #: The window behind "Settings".
+        self.settings_dialog = SettingsDialog(self)
+        self.settings_dialog.indicator_button.setVisible(indicator_store is not None)
+        self.settings_dialog.indicators_chosen.connect(self._open_indicators_from_settings)
         self.index_screen = IndexScreen(
             [(i.label, i.stocks, i.region) for i in self._indexes])
         self.index_screen.index_chosen.connect(self.show_index)
@@ -348,6 +361,7 @@ class MainWindow(QWidget):
 
         layout = QVBoxLayout(self)
         layout.addWidget(self.banner)
+        layout.addWidget(self.start_page.header)
         # The heading, table and notes: a panel at the right of the start page, and the
         # whole width everywhere else.
         listing = QWidget()
@@ -413,32 +427,19 @@ class MainWindow(QWidget):
         self.export_note.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.export_note.hide()
         layout.addWidget(self.export_note)
-        render_row = QHBoxLayout()
-        self.link_box = QCheckBox("Link time axes of open charts")
-        self.link_box.setToolTip(
-            "When on, zooming or moving one chart window does the same in all other open "
-            "chart windows."
-        )
+        self.link_box = self.settings_dialog.link_box
         self.link_box.setChecked(True)
         self.link_box.toggled.connect(self.linker.set_enabled)
-        render_row.addWidget(self.link_box)
-        self.rendering_box = QCheckBox("Software rendering (for old graphics drivers)")
-        self.rendering_box.setToolTip(
-            "Turn this on if charts are blank, garbled or very slow. "
-            "It takes effect the next time you start the app."
-        )
-        self.rendering_note = QLabel()
+        self.rendering_box = self.settings_dialog.rendering_box
+        self.rendering_note = self.settings_dialog.rendering_note
         if rendering_choice is not None:
             self.rendering_box.setChecked(rendering_choice.current())
             self.rendering_box.toggled.connect(self._rendering_toggled)
-        render_row.addWidget(self.rendering_box)
-        render_row.addWidget(self.rendering_note, 1)
-        layout.addLayout(render_row)
         for widget in (self.rendering_box, self.rendering_note):
             widget.setVisible(rendering_choice is not None)
         self.table.selectionModel().selectionChanged.connect(self._update_compare_button)
         start = [self.start_page.indices_button, self.start_page.settings_button,
-                 self.back_button,
+                 self.start_page.markets.table, self.back_button,
                  *(w for row in zip(self.index_screen.buttons, self.index_screen.use_boxes,
                                     self.index_screen.boxes, strict=True) for w in row),
                  self.index_screen.shortlist_box, self.download_button,
@@ -446,9 +447,27 @@ class MainWindow(QWidget):
         set_tab_order([
             *start, self.edit_button, self.table, self.choose_button, self.compare_button,
             self.update_button,
-            self.export_button, self.link_box, self.rendering_box,
+            self.export_button,
         ])
         self._show_view()
+
+    def open_settings(self) -> None:
+        """Show the settings window, or bring the open one to the front."""
+        self.settings_dialog.show()
+        self.settings_dialog.raise_()
+        self.settings_dialog.activateWindow()
+
+    def _open_indicators_from_settings(self) -> None:
+        """Go from the settings window to the indicator settings."""
+        self.settings_dialog.close()
+        self.open_indicator_screen(self)
+
+    def _open_market(self, row: int) -> None:
+        """Open the index of a row of the markets panel.
+
+        :param row: Which row.
+        """
+        self._go(self._market_rows[row], from_markets=True)
 
     def open_indicator_screen(self, over: QWidget) -> None:
         """Show the indicator settings screen, or bring the open one to the front.
@@ -484,8 +503,13 @@ class MainWindow(QWidget):
             self._go(INDICES)
 
     def go_back(self) -> None:
-        """Go one step back: from an index to the list of indices, else to the start page."""
-        if isinstance(self.view, int):
+        """Go one step back: from an index to where it was opened, else to the start page."""
+        if isinstance(self.view, int) and self._from_markets:
+            position = self.view
+            self._go(None)
+            self.start_page.markets.select(self._market_rows.index(position))
+            self.start_page.markets.table.setFocus(Qt.OtherFocusReason)
+        elif isinstance(self.view, int):
             position = self.view
             self._go(INDICES)
             self.index_screen.focus_choice(position)
@@ -499,12 +523,14 @@ class MainWindow(QWidget):
         """
         self._go(position)
 
-    def _go(self, view: int | str | None) -> None:
+    def _go(self, view: int | str | None, from_markets: bool = False) -> None:
         """Switch to another page and move the keyboard focus onto it.
 
         :param view: The page, as in :attr:`view`.
+        :param from_markets: Whether an index was opened from the markets panel.
         """
         self.view = view
+        self._from_markets = from_markets
         self.export_note.hide()
         self.table.clearSelection()
         self.reload()
@@ -536,12 +562,16 @@ class MainWindow(QWidget):
             page = self.empty_shortlist if empty else self.table
         self.pages.setCurrentWidget(page)
         self.start_page.setVisible(on_start)
+        self.start_page.header.setVisible(on_start)
         self.back_button.setVisible(bool(self._indexes) and not on_start)
         self.heading.setVisible(bool(self._indexes))
         if isinstance(self.view, int):
             self.heading.setText(self._indexes[self.view].label)
-            self.back_button.setText("\u25c2 Indices")
-            self.back_button.setToolTip("Back to the list of indices (Esc).")
+            back = "Start page" if self._from_markets else "Indices"
+            self.back_button.setText(f"\u25c2 {back}")
+            self.back_button.setToolTip(
+                "Back to the start page (Esc)." if self._from_markets
+                else "Back to the list of indices (Esc).")
         else:
             self.heading.setText("Indices" if listing else SHORTLIST_LABEL)
             self.back_button.setText("\u25c2 Start page")
@@ -552,7 +582,6 @@ class MainWindow(QWidget):
         table = not (listing or empty)
         self.compare_button.setVisible(table and not (on_start and self.side.folded))
         self.export_button.setVisible(table and self._export is not None)
-        self.link_box.setVisible(not listing)
         # An index shows all its stocks, so there is nothing to edit there.
         self.edit_button.setVisible(
             self._choice is not None and (not self._indexes or (on_start and not empty)))
@@ -613,6 +642,8 @@ class MainWindow(QWidget):
         else:
             entries = self._load_entries()
         self.model.set_entries(entries)
+        if self.view is None and self._indexes:
+            self._show_markets()
         # Without rows (the list of indices, no shortlist yet) the "data as of" line is
         # about the indices.
         if entries:
@@ -633,6 +664,20 @@ class MainWindow(QWidget):
             )
             return
         self.as_of_label.setText(f"Data as of {self._latest.isoformat()} (end-of-day closes)")
+
+    def _show_markets(self) -> None:
+        """Fill the markets panel with the indices in use."""
+        if self._load_markets is None:
+            return
+        unused = self._unused()
+        found = {e.symbol: e for e in self._load_markets(
+            [i.symbol for i in self._used_indexes() if i.symbol])}
+        self._market_rows = [
+            position for position, index in enumerate(self._indexes)
+            if index.symbol in found and index.symbol not in unused]
+        self.start_page.markets.show_markets(
+            [self._indexes[p].label for p in self._market_rows],
+            [found[self._indexes[p].symbol] for p in self._market_rows])
 
     def _show_missing(self, entries: list[WatchlistEntry]) -> None:
         """Say that an index overview has instruments without prices, and offer them.

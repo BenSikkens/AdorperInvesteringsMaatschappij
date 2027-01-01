@@ -319,7 +319,7 @@ In de app druk "Edit shortlist...", vink een paar instrumenten uit (of "Select n
 .venv/bin/python scripts/examples/rendering_demo.py
 ```
 
-In de app, vink "Software rendering (for old graphics drivers)" onder de tabel aan: "Restart the app for this to take effect." verschijnt. Sluit en start opnieuw: het vakje staat nog steeds aangevinkt, en het logfile (check 7 voor de folder) bevat "Software rendering is on". Vink het uit om terug te gaan. `python -m aexapp --software-rendering` zet het aan voor één run zonder op te slaan. De demo werkt offline: hij slaat de setting op en herstelt hem, en dan tekent hij een kaart in elke modus in zijn eigen process en print de pyqtgraph options waarmee elk eindigde (`antialias=True` voor normaal, `antialias=False` en `Qt software OpenGL=True` voor software) en schrijft `rendering-normal.png` en `rendering-software.png` in de huidige folder. Of het een slechte driver oplost kan alleen op die PC worden beoordeeld.
+In de app, vink "Software rendering (for old graphics drivers)" onder "Settings" op de startpagina aan: "Restart the app for this to take effect." verschijnt. Sluit en start opnieuw: het vakje staat nog steeds aangevinkt, en het logfile (check 7 voor de folder) bevat "Software rendering is on". Vink het uit om terug te gaan. `python -m aexapp --software-rendering` zet het aan voor één run zonder op te slaan. De demo werkt offline: hij slaat de setting op en herstelt hem, en dan tekent hij een kaart in elke modus in zijn eigen process en print de pyqtgraph options waarmee elk eindigde (`antialias=True` voor normaal, `antialias=False` en `Qt software OpenGL=True` voor software) en schrijft `rendering-normal.png` en `rendering-software.png` in de huidige folder. Of het een slechte driver oplost kan alleen op die PC worden beoordeeld.
 
 ## 20. Berichten in gewone taal
 
@@ -345,7 +345,7 @@ De demo werkt offline op stand-in closes: hij print de `latest` tabel, en dan ee
 .venv/bin/python scripts/examples/linked_charts_demo.py
 ```
 
-In de app dubbelklik twee verschillende aandelen om twee kaarten te openen en ze naast elkaar te zetten. Zoom of sleep er één met de muis: de andere volgt (de prijs-as blijft zijn eigen). Vink "Link time axes of open charts" onder de tabel uit en verplaats één kaart: de andere blijft staan. Vink het opnieuw aan: beide springen naar de range van de kaart die je als laatste bewoog. Een vergelijkingskaart ("Compare selected") linkt op dezelfde manier. De demo heeft geen netwerk of display nodig: hij print de tijdrange van twee kaarten met linking aan, uit en opnieuw aan, en bewaart een afbeelding van elk venster.
+In de app dubbelklik twee verschillende aandelen om twee kaarten te openen en ze naast elkaar te zetten. Zoom of sleep er één met de muis: de andere volgt (de prijs-as blijft zijn eigen). Vink "Link time axes of open charts" onder "Settings" uit en verplaats één kaart: de andere blijft staan. Vink het opnieuw aan: beide springen naar de range van de kaart die je als laatste bewoog. Een vergelijkingskaart ("Compare selected") linkt op dezelfde manier. De demo heeft geen netwerk of display nodig: hij print de tijdrange van twee kaarten met linking aan, uit en opnieuw aan, en bewaart een afbeelding van elk venster.
 
 ## 23. Technische indicators
 
@@ -615,7 +615,7 @@ Offline. Hij kloont de repository naar een tijdelijke map en speelt daar alles a
 Met twee echte variantbranches:
 
 1. `.venv/bin/python scripts/variants.py shots feature/task-<n>-<slug>/variant-1 feature/task-<n>-<slug>/variant-2` schrijft vier afbeeldingen naar `<repository>-variants/shots/` (naast de repository). Open ze naast elkaar.
-2. `.venv/bin/python scripts/variants.py run feature/task-<n>-<slug>/variant-1 feature/task-<n>-<slug>/variant-2` opent twee AEX-vensters. Verander een instelling in het ene (vink "Software rendering" aan) en open het andere: dat is ongewijzigd, en je gewone app ook.
+2. `.venv/bin/python scripts/variants.py run feature/task-<n>-<slug>/variant-1 feature/task-<n>-<slug>/variant-2` opent twee AEX-vensters. Verander een instelling in het ene (vink "Software rendering" aan onder "Settings") en open het andere: dat is ongewijzigd, en je gewone app ook.
 3. `.venv/bin/python scripts/variants.py clean` verwijdert de worktrees en de gekopieerde data. `git branch` toont nog steeds beide branches.
 4. Een branch die niet bestaat, of een naam als `a b`, geeft een duidelijke melding en afsluitcode 1; er wordt niets aangemaakt.
 
@@ -827,7 +827,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met het bedrijfslogo, "Indicator settings..." en de knop "Indices", en rechts het paneel "My shortlist". "Indices" toont de AEX en de DAX met hun aantal aandelen; "AEX" daar toont de index en al zijn aandelen. "Indices" (of Esc) gaat terug naar de lijst, en "Start page" (of Esc) vandaar naar de startpagina. De shortlist toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
+Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met het bedrijfslogo en de knoppen "Indices" en "Settings", met links "Markets" en rechts het paneel "My shortlist". "Indices" toont de AEX en de DAX met hun aantal aandelen; "AEX" daar toont de index en al zijn aandelen. "Indices" (of Esc) gaat terug naar de lijst, en "Start page" (of Esc) vandaar naar de startpagina. De shortlist toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
 
 ## 57. Het instellingenscherm voor indicatoren
 
@@ -836,7 +836,7 @@ python scripts/examples/indicator_screen_demo.py
 python -m aexapp
 ```
 
-Het eerste schakelt indicatoren uit en weer aan op verzonnen koersen en toont wat een open en een nieuwe grafiek laten zien. In de app: druk op "Indicator settings..." op de startpagina; alles is aangevinkt. Haal "MACD" weg, sluit met Esc en open de grafiek van een aandeel: er is geen MACD te kiezen. Vink "RSI" en "SMA" aan in de grafiek. Druk bij de open grafiek op zijn knop "Indicator settings..." en haal "RSI" weg: de bediening en het paneel verdwijnen meteen. Vink hem weer aan: beide komen terug, nog steeds aan. Sluit en start de app opnieuw: de keuze is dezelfde.
+Het eerste schakelt indicatoren uit en weer aan op verzonnen koersen en toont wat een open en een nieuwe grafiek laten zien. In de app: druk op "Settings" op de startpagina en dan op "Indicator settings..."; alles is aangevinkt. Haal "MACD" weg, sluit met Esc en open de grafiek van een aandeel: er is geen MACD te kiezen. Vink "RSI" en "SMA" aan in de grafiek. Druk bij de open grafiek op zijn knop "Indicator settings..." en haal "RSI" weg: de bediening en het paneel verdwijnen meteen. Vink hem weer aan: beide komen terug, nog steeds aan. Sluit en start de app opnieuw: de keuze is dezelfde.
 
 ## 58. Een volle grafiek
 
@@ -926,7 +926,7 @@ python -m aexapp
 
 In de app:
 
-1. De startpagina toont het wapenschild met het motto "VAST OP DE WIERDE" en de bedrijfsnaam ernaast, met daaronder "Indices" en "Indicator settings..." en rechts je shortlist.
+1. De startpagina toont het wapenschild met het motto "VAST OP DE WIERDE" en de bedrijfsnaam ernaast, linksboven, met "Indices" en "Settings" rechtsboven.
 2. Het venster en de taakbalk dragen het schild met de grafiek en het water. Bij uitvoeren vanuit de broncode kan Windows op de taakbalk het pictogram van Python tonen.
 3. Op Windows, na installeren: het setupprogramma, de Startmenu-vermelding en de snelkoppeling op het bureaublad hebben hetzelfde schild.
 4. Met een schermlezer wordt het logo als de bedrijfsnaam voorgelezen.
@@ -1083,6 +1083,20 @@ In de app:
 1. Start de app. De eerste keer na deze update kan een korte melding zeggen dat de koersdatabase wordt voorbereid.
 2. Druk op "Indices": de lijst verschijnt meteen, met "Data as of" onderaan.
 3. Druk op Esc: de startpagina is meteen terug.
+
+## 77. Het marktoverzicht op de startpagina
+
+```bash
+.venv/bin/python scripts/examples/market_overview_demo.py
+```
+
+In de app:
+
+1. De startpagina toont "Markets" met een regel voor elke index die je gebruikt, en "My shortlist" ernaast.
+2. Dubbelklik op een regel, of selecteer hem en druk op Enter, voor die index; Esc brengt je terug op dezelfde regel.
+3. Vouw de shortlist weg: "Markets" krijgt de breedte.
+4. Druk op "Settings": daar staan de gekoppelde tijdassen, software-rendering en "Indicator settings...".
+5. Haal onder "Indices" bij een index "Use" weg en ga terug: zijn regel is weg.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

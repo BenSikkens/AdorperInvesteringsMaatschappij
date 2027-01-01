@@ -176,6 +176,8 @@ def test_opens_from_the_start_page_and_the_chart_and_works_by_keyboard(qapp, tmp
                         indexes=[IndexOverview("AEX", list)])
     window.show()
     window.start_page.settings_button.click()
+    window.settings_dialog.indicator_button.click()
+    assert not window.settings_dialog.isVisible()
     screen = window.indicator_screen
     assert screen is not None and screen.isVisible()
     screen.activateWindow()
@@ -197,11 +199,12 @@ def test_opens_from_the_start_page_and_the_chart_and_works_by_keyboard(qapp, tmp
     window.close()
 
 
-def test_without_a_store_there_is_no_settings_button(qapp):
+def test_without_a_store_there_is_no_indicator_button(qapp):
     """Nothing to share means nothing to open."""
     window = MainWindow(list, indexes=[IndexOverview("AEX", list)])
     window.show()
-    assert not window.start_page.settings_button.isVisible()
+    window.open_settings()
+    assert not window.settings_dialog.indicator_button.isVisible()
     chart = ChartWindow("A.AS", "Alpha", rows())
     chart.show()
     assert not chart.settings_button.isVisible()
