@@ -266,7 +266,7 @@ The first lists every instrument with its number of rows and first and last day,
 .venv/bin/python scripts/examples/watchlist_demo.py watchlist.png
 ```
 
-The first opens the app on the start page (check 56); press "Indices" and "AEX" and the table appears at once with whatever is stored (empty on a first run: see check 31), a progress bar runs the update, and afterwards the table shows ▲ / ▼ changes, with "Data as of <date>" underneath. Click a column header to sort; empty cells stay at the bottom. Switch off the network and start again: the stored rows stay visible and a banner says "Data source unavailable". Each row has a small trend line of the last three months; hover over it to read the change in words, and click the "Trend" header to sort by that change. The second command prints the table (with a 3-month trend column) and saves a picture of the window without needing a display. The first start downloads the full history of all instruments (about 15 seconds).
+The first opens the app on the start page (check 56); press "Indices" and "AEX" and a window with the table appears at once with whatever is stored (empty on a first run: see check 31), a progress bar runs the update, and afterwards the table shows ▲ / ▼ changes, with "Data as of <date>" underneath. Click a column header to sort; empty cells stay at the bottom. Switch off the network and start again: the stored rows stay visible and a banner says "Data source unavailable". Each row has a small trend line of the last three months; hover over it to read the change in words, and click the "Trend" header to sort by that change. The second command prints the table (with a 3-month trend column) and saves a picture of the window without needing a display. The first start downloads the full history of all instruments (about 15 seconds).
 
 ## 14b. Weekends, holidays and corrections
 
@@ -661,7 +661,7 @@ Offline, with made-up prices. It presses the real Tab key through the main windo
 
 In the real app (`.venv/bin/python -m aexapp`):
 
-1. Open the AEX (through "Indices"), then press Tab repeatedly. Expected: "Indices" (the way back), the table, then "Compare selected" (once rows are selected), "Update now", "Export CSV...", then the check boxes; Tab does not get stuck in the table (the arrow keys move between cells). Every stop shows a mark, and the watchlist shows a blue frame.
+1. Open the AEX (through "Indices"), then press Tab repeatedly in its window. Expected: the table, then "Compare selected" (once rows are selected), "Update now", "Export CSV...", then the check boxes; Tab does not get stuck in the table (the arrow keys move between cells). Every stop shows a mark, and the watchlist shows a blue frame.
 2. Select a row, press Enter or double-click it to open the chart. Expected: the chart window opens with the focus on the chart (blue frame); Tab goes through 1M, 3M, 6M, 1Y, 5Y, Max and then "SMA 20", "EMA 50" and the other indicator controls of the panel. Space on a range button shows that range.
 3. Close the chart window (Alt+F4, or the window's close button). Expected: the main window is active again and the focus is on the control that opened the chart.
 4. Open "Compare selected" the same way: the focus starts on "Relative strength vs AEX", then the range buttons.
@@ -827,7 +827,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-The first walks through the pages on made-up prices. In the app: it opens with the company logo and the buttons "Indices" and "Settings", with "Markets" on the left and the panel "My shortlist" on the right. "Indices" lists the AEX and the DAX with their number of stocks; "AEX" there shows the index and all its stocks. "Indices" (or Esc) goes back to the list, and "Start page" (or Esc) from there to the start page. The shortlist shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
+The first walks through the pages on made-up prices. In the app: it opens with the company logo and the buttons "Indices" and "Settings", with "Markets" on the left and the panel "My shortlist" on the right. "Indices" lists the AEX and the DAX with their number of stocks; "AEX" there shows the index and all its stocks. The index opens in a window of its own, which Esc closes; "Start page" (or Esc) goes from the list to the start page. The shortlist shows the stocks you chose earlier, or says you have none and offers "Choose stocks...". With the keyboard only: Tab moves between the buttons and Enter opens one. "Update now" is on every page.
 
 ## 57. The indicator settings screen
 
@@ -871,7 +871,7 @@ python -m aexapp
 In the app:
 
 1. The start page has one "Indices" button. It lists "AEX (30 stocks)", "AMX (25 stocks)", "AMS Next 20 (20 stocks)" and "DAX (40 stocks)".
-2. Choose "DAX", then press Esc: you are back on the list, with the focus on "DAX". Press Esc again for the start page.
+2. Choose "DAX", then press Esc: its window closes and the focus is on "DAX" in the list. Press Esc again for the start page.
 3. Do the same with the keyboard only: Tab moves between the buttons and Enter opens one.
 
 ## 61. The shortlist on the start page
@@ -944,7 +944,7 @@ In the app:
 2. Press the strip with the arrow beside the panel: it moves sideways to a narrow strip that says "My shortlist", and the logo takes the middle of the page.
 3. Close and start the app again: the panel is still folded. Press the strip to unfold it.
 4. With the keyboard only: Tab to the strip and press Enter or Space.
-5. Open "Indices" and an index: they use the whole width and have no strip.
+5. Open "Indices" and an index: the list and the window of the index use the whole width and have no strip.
 
 ## 66. The house colours
 
@@ -1093,7 +1093,7 @@ In the app:
 In the app:
 
 1. The start page shows "Markets" with a row for every index you use, and "My shortlist" beside it.
-2. Double-click a row, or select it and press Enter, for that index; Esc brings you back to the same row.
+2. Double-click a row, or select it and press Enter, for that index, in a window of its own; Esc closes it and brings you back to the same row.
 3. Fold the shortlist away: "Markets" takes the width.
 4. Press "Settings": the linked time axes, software rendering and "Indicator settings..." are there.
 5. Untick "Use" for an index under "Indices" and go back: its row is gone.
@@ -1110,6 +1110,21 @@ In the app:
 2. The progress bar counts much faster than before; you can keep looking at charts meanwhile.
 3. Press Cancel: the bar closes within a few seconds and what came in is stored.
 4. Press "Update now": it continues with what is missing.
+
+## 79. Each index in its own window
+
+```bash
+.venv/bin/python scripts/examples/index_windows_demo.py
+```
+
+In the app:
+
+1. Press "Indices" and choose "AEX" and then "DAX": two windows open, each titled with its index, and the list stays.
+2. Choose "AEX" again: its window comes to the front and no second one opens.
+3. Open a chart, compare two stocks and export from the DAX window: each is about the DAX.
+4. Press "Update now" in one window and then in the other: the second says that a download is running, and both show the new prices when it ends.
+5. Press Esc in an index window: it closes and the focus is on that index in the list. Untick "Use" for an index that is open: its window closes.
+6. Close the main window: every index window closes and the app ends.
 
 ## Known behaviours to be aware of
 

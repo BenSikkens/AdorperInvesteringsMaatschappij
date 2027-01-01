@@ -8,22 +8,20 @@ from datetime import date
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QMessageBox,
     QPushButton,
     QStackedWidget,
-    QTableView,
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 from aexapp.branding import WINDOW_TITLE
-from aexapp.chartdata import REFERENCE_SYMBOL
 from aexapp.download import (
     SHORTLIST_KEY,
     large_download_question,
@@ -38,26 +36,20 @@ from aexapp.ui.chart_window import ChartWindow, IndicatorStore
 from aexapp.ui.compare_window import CompareWindow
 from aexapp.ui.custom_store import CustomStore, SharedCustom
 from aexapp.ui.export_dialog import ExportDialog
-from aexapp.ui.focus_order import focus_frame_style, restore_focus, set_tab_order
+from aexapp.ui.focus_order import restore_focus, set_tab_order
 from aexapp.ui.index_screen import IndexScreen
+from aexapp.ui.index_window import IndexWindow
 from aexapp.ui.indicator_guide import LanguageChoice
 from aexapp.ui.indicator_screen import IndicatorScreen, SharedIndicators
+from aexapp.ui.price_table import PriceTable
 from aexapp.ui.settings_dialog import SettingsDialog
 from aexapp.ui.side_panel import SidePanel
 from aexapp.ui.start_page import SHORTLIST_LABEL, StartPage
 from aexapp.ui.status_banner import StatusBanner
-from aexapp.ui.theme import TABLE_STYLE, make_heading
+from aexapp.ui.theme import make_heading
 from aexapp.ui.update_dialog import UpdateProgressDialog, UpdateTask
 from aexapp.ui.watchlist_dialog import WatchlistDialog
-from aexapp.ui.watchlist_model import (
-    COLUMNS,
-    SIGNAL_COLUMN,
-    SORT_ROLE,
-    TREND_COLUMN,
-    SparklineDelegate,
-    WatchlistModel,
-    WatchlistSortProxy,
-)
+from aexapp.ui.watchlist_model import COLUMNS, TREND_COLUMN
 from aexapp.ui.welcome_dialog import WelcomeDialog
 from aexapp.watchlist import WatchlistEntry
 
@@ -69,6 +61,9 @@ NAME_LETTERS = 20
 SHORTLIST = "shortlist"
 #: The screen that lists the indices.
 INDICES = "indices"
+#: What "Update now" says while another download runs.
+DOWNLOAD_RUNNING = (
+    "A download is already running. The new prices are shown in every window when it is done.")
 
 
 @dataclass(frozen=True)
@@ -252,8 +247,11 @@ class MainWindow(QWidget):
         self._load_markets = load_markets
         #: The position in ``indexes`` of every row of the markets panel.
         self._market_rows: list[int] = []
-        #: Whether the overview on screen was opened from the markets panel.
-        self._from_markets = False
+        #: The open index windows, by position in ``indexes``.
+        self.index_windows: dict[int, IndexWindow] = {}
+        #: Where each was opened from: ``True`` for the markets panel.
+        self._from_markets: dict[int, bool] = {}
+        self._closing = False
         self._can_update = update_task is not None or download_choice is not None
         self._load_prices = load_prices
         self._choice = watchlist_choice
@@ -274,9 +272,9 @@ class MainWindow(QWidget):
         self._dialog: UpdateProgressDialog | None = None
         self._running = False
         self._indexes = list(indexes)
-        #: What is shown: ``None`` the start page, :data:`INDICES` or an index position;
-        #: :data:`SHORTLIST` without a start page.
-        self.view: int | str | None = None if self._indexes else SHORTLIST
+        #: What is shown: ``None`` the start page or :data:`INDICES`; :data:`SHORTLIST`
+        #: without a start page.
+        self.view: str | None = None if self._indexes else SHORTLIST
         #: Open chart windows (kept so they are not garbage-collected).
         self.charts: list[ChartWindow | CompareWindow] = []
         #: Links the time axes of the open chart windows (on by default).
@@ -284,38 +282,10 @@ class MainWindow(QWidget):
 
         self.banner = StatusBanner()
         self.as_of_label = QLabel()
-        self.model = WatchlistModel()
-        self.proxy = WatchlistSortProxy()
-        self.proxy.setSourceModel(self.model)
-        self.proxy.setSortRole(SORT_ROLE)
-        self.table = QTableView()
-        self.table.setAccessibleName("Watchlist")
-        self.table.setModel(self.proxy)
-        # No column sorted at first: the index comes first, then the stocks by name.
-        self.table.horizontalHeader().setSortIndicator(-1, Qt.AscendingOrder)
-        self.table.setSortingEnabled(True)
-        self.table.setSelectionBehavior(QTableView.SelectRows)
-        self.table.setSelectionMode(QTableView.ExtendedSelection)
-        self.table.setEditTriggers(QTableView.NoEditTriggers)
-        self.table.verticalHeader().hide()
-        self.table.setItemDelegateForColumn(TREND_COLUMN, SparklineDelegate(self.table))
-        # 13 columns: a narrower default keeps the name column from being squeezed out.
-        self.table.horizontalHeader().setDefaultSectionSize(92)
-        self.table.setColumnWidth(TREND_COLUMN, 110)
-        self.table.setColumnWidth(SIGNAL_COLUMN, 125)
-        self.table.setStyleSheet(TABLE_STYLE + focus_frame_style("QTableView"))
-        # Tab must leave the table (arrows move between cells), or a keyboard user is trapped.
-        self.table.setTabKeyNavigation(False)
-        self.table.doubleClicked.connect(self._open_chart)
-        # Enter opens the chart of the current row too, so the keyboard is enough. A shortcut
-        # (not "activated") so a single-click desktop setting cannot open charts by accident.
-        self._enter_shortcuts = []
-        for key in (Qt.Key_Return, Qt.Key_Enter):
-            shortcut = QShortcut(QKeySequence(key), self.table)
-            shortcut.setContext(Qt.WidgetShortcut)
-            shortcut.activated.connect(self._open_current_chart)
-            self._enter_shortcuts.append(shortcut)
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.table = PriceTable()
+        self.model = self.table.entries_model
+        self.proxy = self.table.proxy
+        self.table.opened.connect(lambda entry: self.open_chart(entry, self))
 
         self.start_page = StartPage()
         self.start_page.indices_chosen.connect(self.show_indices)
@@ -375,17 +345,6 @@ class MainWindow(QWidget):
         self.edit_button.setVisible(watchlist_choice is not None)
         top.addWidget(self.edit_button)
         listed.addLayout(top)
-        # Above an index overview that has instruments without prices.
-        self.missing_row = QWidget()
-        self.missing_label = QLabel()
-        self.missing_label.setWordWrap(True)
-        self.download_button = QPushButton("Download")
-        self.download_button.clicked.connect(lambda _=False: self.run_update())
-        missing = QHBoxLayout(self.missing_row)
-        missing.setContentsMargins(0, 0, 0, 0)
-        missing.addWidget(self.missing_label, 1)
-        missing.addWidget(self.download_button)
-        listed.addWidget(self.missing_row)
         listed.addWidget(self.pages)
         self.side = SidePanel(listing, SHORTLIST_LABEL)
         if fold_choice is not None:
@@ -403,7 +362,8 @@ class MainWindow(QWidget):
             "with their index (the AEX if they are from different ones), rebased to 100."
         )
         self.compare_button.setEnabled(False)
-        self.compare_button.clicked.connect(self._open_compare)
+        self.compare_button.clicked.connect(
+            lambda _=False: self.open_compare(self.table, self))
         bottom.addWidget(self.compare_button)
         self.update_button = QPushButton("Update now")
         self.update_button.setToolTip(
@@ -411,7 +371,7 @@ class MainWindow(QWidget):
             "stopped, or to try again when the data source was unavailable."
         )
         self.update_button.setVisible(self._can_update)
-        self.update_button.clicked.connect(self.run_update)
+        self.update_button.clicked.connect(lambda _=False: self.run_update())
         bottom.addWidget(self.update_button)
         self.export_button = QPushButton("Export CSV...")
         self.export_button.setToolTip(
@@ -442,8 +402,7 @@ class MainWindow(QWidget):
                  self.start_page.markets.table, self.back_button,
                  *(w for row in zip(self.index_screen.buttons, self.index_screen.use_boxes,
                                     self.index_screen.boxes, strict=True) for w in row),
-                 self.index_screen.shortlist_box, self.download_button,
-                 self.side.handle] if self._indexes else []
+                 self.index_screen.shortlist_box, self.side.handle] if self._indexes else []
         set_tab_order([
             *start, self.edit_button, self.table, self.choose_button, self.compare_button,
             self.update_button,
@@ -467,7 +426,7 @@ class MainWindow(QWidget):
 
         :param row: Which row.
         """
-        self._go(self._market_rows[row], from_markets=True)
+        self.show_index(self._market_rows[row], from_markets=True)
 
     def open_indicator_screen(self, over: QWidget) -> None:
         """Show the indicator settings screen, or bring the open one to the front.
@@ -503,34 +462,79 @@ class MainWindow(QWidget):
             self._go(INDICES)
 
     def go_back(self) -> None:
-        """Go one step back: from an index to where it was opened, else to the start page."""
-        if isinstance(self.view, int) and self._from_markets:
-            position = self.view
-            self._go(None)
-            self.start_page.markets.select(self._market_rows.index(position))
-            self.start_page.markets.table.setFocus(Qt.OtherFocusReason)
-        elif isinstance(self.view, int):
-            position = self.view
-            self._go(INDICES)
-            self.index_screen.focus_choice(position)
-        else:
-            self.show_start_page()
+        """Go from the list of indices back to the start page."""
+        self.show_start_page()
 
-    def show_index(self, position: int) -> None:
-        """Show an index with all its constituents.
+    def overview(self, position: int) -> IndexOverview:
+        """Return one of the indexes the window was given.
+
+        :param position: Which one.
+        """
+        return self._indexes[position]
+
+    def show_index(self, position: int, from_markets: bool = False) -> IndexWindow:
+        """Open the window of an index, or bring the open one to the front.
 
         :param position: Which of the ``indexes`` the window was given.
+        :param from_markets: Whether it was asked for in the markets panel.
+        :returns: The window.
         """
-        self._go(position)
+        self._from_markets[position] = from_markets
+        window = self.index_windows.get(position)
+        if window is None:
+            window = IndexWindow(self, position)
+            window.closed.connect(self._index_closed)
+            step = 30 * (len(self.index_windows) % 6 + 1)
+            window.move(self.x() + step, self.y() + step)
+            self.index_windows[position] = window
+            window.show()
+            window.show_staleness()
+        elif window.isMinimized():
+            window.showNormal()
+        window.raise_()
+        window.activateWindow()
+        window.table.setFocus(Qt.OtherFocusReason)
+        return window
 
-    def _go(self, view: int | str | None, from_markets: bool = False) -> None:
+    def _index_closed(self, window: IndexWindow) -> None:
+        """Forget a closed index window and put the focus where it was opened from."""
+        position = window.position
+        self.index_windows.pop(position, None)
+        from_markets = self._from_markets.pop(position, False)
+        if self._closing or position not in range(len(self._indexes)):
+            return
+        if self._indexes[position].symbol in self._unused():
+            return  # closed because it was unticked: the focus stays on the box
+        self.activateWindow()
+        self.raise_()
+        if self.view == INDICES:
+            self.index_screen.focus_choice(position)
+        elif self.view is None and from_markets and position in self._market_rows:
+            self.start_page.markets.select(self._market_rows.index(position))
+            self.start_page.markets.table.setFocus(Qt.OtherFocusReason)
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
+        """Close every other window and stop a download, so that the app ends."""
+        super().closeEvent(event)
+        if not event.isAccepted():
+            return
+        self._closing = True
+        if self._running and self._dialog is not None:
+            self._dialog.cancel()
+            self._dialog.wait()
+        others = [*self.index_windows.values(), *self.charts, self.indicator_screen,
+                  self.settings_dialog]
+        for window in others:
+            if window is not None:
+                window.close()
+        self._closing = False
+
+    def _go(self, view: str | None) -> None:
         """Switch to another page and move the keyboard focus onto it.
 
         :param view: The page, as in :attr:`view`.
-        :param from_markets: Whether an index was opened from the markets panel.
         """
         self.view = view
-        self._from_markets = from_markets
         self.export_note.hide()
         self.table.clearSelection()
         self.reload()
@@ -565,24 +569,14 @@ class MainWindow(QWidget):
         self.start_page.header.setVisible(on_start)
         self.back_button.setVisible(bool(self._indexes) and not on_start)
         self.heading.setVisible(bool(self._indexes))
-        if isinstance(self.view, int):
-            self.heading.setText(self._indexes[self.view].label)
-            back = "Start page" if self._from_markets else "Indices"
-            self.back_button.setText(f"\u25c2 {back}")
-            self.back_button.setToolTip(
-                "Back to the start page (Esc)." if self._from_markets
-                else "Back to the list of indices (Esc).")
-        else:
-            self.heading.setText("Indices" if listing else SHORTLIST_LABEL)
-            self.back_button.setText("\u25c2 Start page")
-            self.back_button.setToolTip("Back to the start page (Esc).")
+        self.heading.setText("Indices" if listing else SHORTLIST_LABEL)
+        self.back_button.setToolTip("Back to the start page (Esc).")
         for column, title in enumerate(COLUMNS):
             self.table.setColumnHidden(column, on_start and title not in START_COLUMNS)
         self._dock(on_start)
         table = not (listing or empty)
         self.compare_button.setVisible(table and not (on_start and self.side.folded))
         self.export_button.setVisible(table and self._export is not None)
-        # An index shows all its stocks, so there is nothing to edit there.
         self.edit_button.setVisible(
             self._choice is not None and (not self._indexes or (on_start and not empty)))
 
@@ -635,9 +629,7 @@ class MainWindow(QWidget):
         """Re-read the stored data and show it."""
         self._show_view()
         empty = self._shortlist_is_empty()
-        if isinstance(self.view, int):
-            entries = self._indexes[self.view].load()
-        elif self.view == INDICES or empty:
+        if self.view == INDICES or empty:
             entries = []
         else:
             entries = self._load_entries()
@@ -650,7 +642,6 @@ class MainWindow(QWidget):
             listed, self._latest = True, max((e.as_of for e in entries if e.as_of), default=None)
         else:
             listed, self._latest = self._summary_of_used()
-        self._show_missing(entries)
         if not listed and self._choice is not None and self._choice.current() == []:
             self.as_of_label.setText(
                 'Your shortlist is empty. Press "Edit shortlist..." to add stocks.'
@@ -678,25 +669,6 @@ class MainWindow(QWidget):
         self.start_page.markets.show_markets(
             [self._indexes[p].label for p in self._market_rows],
             [found[self._indexes[p].symbol] for p in self._market_rows])
-
-    def _show_missing(self, entries: list[WatchlistEntry]) -> None:
-        """Say that an index overview has instruments without prices, and offer them.
-
-        :param entries: The rows of the current view.
-        """
-        missing = sum(1 for e in entries if e.as_of is None)
-        show = isinstance(self.view, int) and self._can_update and missing > 0
-        self.missing_row.setVisible(show)
-        if not show:
-            return
-        label = self._indexes[self.view].label
-        if missing == len(entries):
-            text = f"No prices are stored for the {label} yet."
-        else:
-            text = (f"No prices are stored yet for {missing} of the {len(entries)} "
-                    f"instruments of the {label}.")
-        self.missing_label.setText(text)
-        self.download_button.setAccessibleName(f"Download the prices of the {label}")
 
     def has_no_data(self) -> bool:
         """Whether there are instruments but none has stored prices (a first start)."""
@@ -732,13 +704,7 @@ class MainWindow(QWidget):
         return [i for i in self._indexes if i.symbol not in unused]
 
     def _update_symbols(self) -> list[str]:
-        """Return the tickers "Update now" downloads on the current page.
-
-        In an index overview that is what it shows; elsewhere what is ticked, and the
-        shortlist.
-        """
-        if isinstance(self.view, int):
-            return list(self._indexes[self.view].symbols)
+        """Return what "Update now" downloads: what is ticked, and the shortlist."""
         return list(dict.fromkeys([*self.startup_symbols(), *self._shortlist()]))
 
     def _ticks_changed(self) -> None:
@@ -751,6 +717,9 @@ class MainWindow(QWidget):
     def _use_changed(self) -> None:
         """Remember which indexes are used, and say so when that fails."""
         unused = self.index_screen.unused([i.symbol for i in self._indexes])
+        for position, window in list(self.index_windows.items()):
+            if self._indexes[position].symbol in unused:
+                window.close()
         if not self._used.save(unused):
             self._warn("Your choice of indices could not be saved; it will be forgotten when "
                        "you close the app. Details are in the log file.")
@@ -781,48 +750,63 @@ class MainWindow(QWidget):
             return
         self.run_update(symbols=symbols)
 
-    def run_update(self, initial: bool = False, symbols: list[str] | None = None) -> None:
+    def run_update(
+        self, initial: bool = False, symbols: list[str] | None = None,
+        over: QWidget | None = None,
+    ) -> None:
         """Download the missing prices with a progress bar the user can cancel.
 
-        Does nothing while an update is already running or when there is no update task.
+        Only one download runs at a time: a second request is told so. Does nothing when
+        there is no update task.
         A large download is asked about first, see
         :func:`aexapp.download.large_download_question`.
 
         :param initial: Whether this is the first download of all history (wording only).
         :param symbols: With a download choice, the tickers to download; ``None`` takes
-            what belongs to the current page.
+            the ticked choice and the shortlist.
+        :param over: The window that asked; by default this one.
         """
-        if not self._can_update or self.update_running:
+        over = over or self
+        if not self._can_update:
+            return
+        if self.update_running:
+            over.banner.show_warning(DOWNLOAD_RUNNING)
             return
         task = self._update_task
         if self._download is not None:
             symbols = self._update_symbols() if symbols is None else symbols
             if not symbols:
-                self._warn('Nothing is ticked to download. Tick an index under "Indices", or '
-                           'open an index and press "Update now".')
+                over.banner.show_warning(
+                    'Nothing is ticked to download. Tick an index under "Indices", or open '
+                    'an index and press "Update now".')
                 return
-            if not self._agrees_to_download(len(symbols)):
+            if not self._agrees_to_download(len(symbols), over):
                 return
             task = self._download.task(symbols)
         initial = initial is True or self.has_no_data()  # the button passes ``checked``
         self._running = True
-        self.update_button.setEnabled(False)
-        self.download_button.setEnabled(False)
+        # A child of this window, which stays: closing the index window that asked must not
+        # take the download with it.
         self._dialog = UpdateProgressDialog(task, self, initial=initial)
         self._dialog.finished_update.connect(self._on_update_finished)
         self._dialog.start()
+        if over is not self:
+            middle = over.frameGeometry().center()
+            self._dialog.move(middle - self._dialog.rect().center())
+            self._dialog.raise_()
 
-    def _agrees_to_download(self, count: int) -> bool:
+    def _agrees_to_download(self, count: int, over: QWidget) -> bool:
         """Ask before a large download and say so in the banner when it is declined.
 
         :param count: How many instruments would be downloaded.
+        :param over: The window that asked.
         :returns: Whether to go on; ``True`` without asking for a small download.
         """
         question = large_download_question(count)
         if question is None:
             return True
         answer = QMessageBox.question(
-            self,
+            over,
             "Large download",
             question,
             QMessageBox.Yes | QMessageBox.No,
@@ -830,7 +814,7 @@ class MainWindow(QWidget):
         )
         if answer == QMessageBox.Yes:
             return True
-        self._warn(
+        over.banner.show_warning(
             f"Nothing was downloaded. To download fewer than {count:,} instruments, "
             'untick indexes under "Indices".'
         )
@@ -842,21 +826,23 @@ class MainWindow(QWidget):
         return self._running
 
     def _on_update_finished(self) -> None:
-        """Reload and show the outcome once the update has ended."""
+        """Show the outcome and the new prices in every window."""
         self._running = False
-        self.update_button.setEnabled(True)
-        self.download_button.setEnabled(True)
+        if self._closing:
+            return
         dialog = self._dialog
-        if dialog is not None and isinstance(dialog.report, RefreshResult):
-            self.banner.show_result(dialog.report)
-        elif dialog is not None and dialog.error:
-            self.banner.show_error(
-                "The update failed unexpectedly. Showing stored data. "
-                "Details are in the log file."
-            )
-        self.reload()
-        if dialog is not None and not dialog.error:
-            self.show_staleness()
+        windows = [self, *self.index_windows.values()]
+        for window in windows:
+            if dialog is not None and isinstance(dialog.report, RefreshResult):
+                window.banner.show_result(dialog.report)
+            elif dialog is not None and dialog.error:
+                window.banner.show_error(
+                    "The update failed unexpectedly. Showing stored data. "
+                    "Details are in the log file.")
+        for window in windows:
+            window.reload()
+            if dialog is not None and not dialog.error:
+                window.show_staleness()
 
     def show_staleness(self) -> None:
         """Warn in the banner if the newest stored price is old, unless it says something else.
@@ -891,15 +877,26 @@ class MainWindow(QWidget):
         self.reload()
 
     def export_prices(self) -> None:
-        """Ask what to export and where, write the CSV file and say how it went."""
+        """Export from the table of this window."""
+        self.export_rows(self.selected_symbols(), self, self._say_export)
+
+    def export_rows(
+        self, selected: list[str], over: QWidget, say: Callable[[str], None]
+    ) -> None:
+        """Ask what to export and where, write the CSV file and say how it went.
+
+        :param selected: The tickers selected in the window that asks.
+        :param over: That window.
+        :param say: Shows the outcome in it.
+        """
         if self._export is None:
             return
-        dialog = ExportDialog(self.selected_symbols(), self)
+        dialog = ExportDialog(selected, over)
         if dialog.exec() != ExportDialog.Accepted:
             return
         suggested = Path.home() / f"aex-prices-{self._today().isoformat()}.csv"
         name, _ = QFileDialog.getSaveFileName(
-            self, "Export prices", str(suggested), "CSV files (*.csv);;All files (*)"
+            over, "Export prices", str(suggested), "CSV files (*.csv);;All files (*)"
         )
         if not name:
             return
@@ -907,13 +904,13 @@ class MainWindow(QWidget):
         try:
             count = self._export.export(path, dialog.symbols())
         except OSError as exc:
-            self._say_export(f"The file could not be written ({exc.strerror or exc}). "
-                             "Pick another folder or file name.")
+            say(f"The file could not be written ({exc.strerror or exc}). "
+                "Pick another folder or file name.")
             return
         if count == 0:
-            self._say_export("There are no stored prices to export yet.")
+            say("There are no stored prices to export yet.")
         else:
-            self._say_export(f"Exported {count:,} rows to {path}")
+            say(f"Exported {count:,} rows to {path}")
 
     def _say_export(self, text: str) -> None:
         """Show the outcome of an export under the table."""
@@ -934,68 +931,89 @@ class MainWindow(QWidget):
 
     def selected_symbols(self) -> list[str]:
         """Return the symbols of the selected rows, in table order."""
-        # Not selectedRows(): with hidden columns (the start page) Qt selects only the
-        # visible cells, and does not count that as a whole row.
-        rows = sorted({i.row() for i in self.table.selectionModel().selectedIndexes()})
-        return [self.proxy.index(r, 1).data() for r in rows]
+        return self.table.selected_symbols()
 
     def _update_compare_button(self) -> None:
         """Enable "Compare selected" when something besides the reference is selected."""
-        reference, _ = self._reference()
-        others = [s for s in self.selected_symbols() if s != reference]
-        self.compare_button.setEnabled(self._load_prices is not None and bool(others))
+        self.compare_button.setEnabled(self.can_chart and self.table.comparable())
 
-    def _reference(self) -> tuple[str, str]:
-        """Return the ticker and name of the index the selected rows are compared with.
+    @property
+    def can_update(self) -> bool:
+        """Whether prices can be downloaded."""
+        return self._can_update
 
-        That is the index of the selected stocks when they share one, and otherwise the
-        AEX.
+    @property
+    def can_chart(self) -> bool:
+        """Whether charts can be opened."""
+        return self._load_prices is not None
+
+    @property
+    def can_export(self) -> bool:
+        """Whether prices can be exported."""
+        return self._export is not None
+
+    def today(self) -> date:
+        """Return the current date."""
+        return self._today()
+
+    def stale_after_days(self) -> int:
+        """Return how many days old the newest price may be without a warning."""
+        return self._stale_after_days()
+
+    def open_compare(self, table: PriceTable, over: QWidget) -> None:
+        """Open one comparison chart of the selected rows of a table and their index.
+
+        :param table: Where the rows are selected.
+        :param over: The window of that table.
         """
-        selected = set(self.selected_symbols())
-        found = {(e.benchmark_symbol, e.benchmark) for e in self.model.entries()
-                 if e.symbol in selected and e.benchmark_symbol}
-        return found.pop() if len(found) == 1 else (REFERENCE_SYMBOL, "AEX")
-
-    def _open_compare(self) -> None:
-        """Open one comparison chart of the selected rows and their index."""
         if self._load_prices is None:
             return
-        names = {self.proxy.index(r, 1).data(): self.proxy.index(r, 0).data()
-                 for r in range(self.proxy.rowCount())}
-        reference, label = self._reference()
-        symbols = [s for s in self.selected_symbols() if s != reference]
+        names = {e.symbol: e.name for e in table.entries_model.entries()}
+        reference, label = table.reference()
+        symbols = [s for s in table.selected_symbols() if s != reference]
         series = [
             (symbol, names.get(symbol, symbol), self._load_prices(symbol))
             for symbol in [reference, *symbols]
         ]
-        self._show_window(CompareWindow(series, reference=reference, reference_label=label))
+        self._show_window(
+            CompareWindow(series, reference=reference, reference_label=label), over, table)
 
-    def _forget_window(self, window: QWidget, plot, came_from: QWidget | None = None) -> None:
+    def _forget_window(
+        self, window: QWidget, plot, came_from: QWidget | None, over: QWidget,
+        table: QWidget,
+    ) -> None:
         """Drop a closed chart window from the list and the axis link, and take the focus back.
 
         :param window: The window that closed.
         :param plot: Its time plot, or ``None``.
-        :param came_from: The control of this window that had the focus when the chart
-            opened; it gets the focus again, or the table if it is gone.
+        :param came_from: The control that had the focus when the chart opened; it gets the
+            focus again, or ``table`` if it is gone.
+        :param over: The window it was opened from.
+        :param table: The table of that window.
         """
         if window in self.charts:
             self.charts.remove(window)
         if plot is not None:
             self.linker.remove(plot)
+        if self._closing:
+            return
         try:
-            restore_focus(self, came_from, self.table)
-        except RuntimeError:    # the main window is closing too; nothing to focus
+            if not isValid(over) or not over.isVisible():
+                over, came_from, table = self, None, self.table
+            restore_focus(over, came_from, table)
+        except RuntimeError:    # the window is closing too; nothing to focus
             pass
 
-    def _show_window(self, window: QWidget) -> None:
+    def _show_window(self, window: QWidget, over: QWidget, table: QWidget) -> None:
         """Show a chart window and keep it referenced until it is closed."""
         window.setAttribute(Qt.WA_DeleteOnClose)
         plot = getattr(window, "time_plot", None)
         if plot is not None:
             self.linker.add(plot)
-        came_from = self.focusWidget()
+        came_from = over.focusWidget()
         window.destroyed.connect(
-            lambda _=None, w=window, p=plot, c=came_from: self._forget_window(w, p, c)
+            lambda _=None, w=window, p=plot, c=came_from, o=over, t=table:
+                self._forget_window(w, p, c, o, t)
         )
         self.charts.append(window)
         window.show()
@@ -1005,39 +1023,44 @@ class MainWindow(QWidget):
         if target is not None:
             target.setFocus(Qt.OtherFocusReason)
 
-    def _open_current_chart(self) -> None:
-        """Open the chart of the row that has the keyboard cursor (the Enter key)."""
-        index = self.table.currentIndex()
-        if index.isValid():
-            self._open_chart(index)
+    def open_chart(self, entry: WatchlistEntry, over: QWidget) -> None:
+        """Open the chart of a row.
 
-    def _open_chart(self, index) -> None:
-        """Open the chart of the double-clicked row."""
+        :param entry: The row.
+        :param over: The window it is in.
+        """
         if self._load_prices is None:
             return
-        symbol = self.proxy.index(index.row(), 1).data()
-        name = self.proxy.index(index.row(), 0).data()
-        self._show_window(self._make_chart(symbol, name, self._load_prices(symbol)))
+        rows = self._load_prices(entry.symbol)
+        self._show_window(
+            self._make_chart(entry.symbol, entry.name, rows, entry), over, over.table)
 
-    def _make_chart(self, symbol: str, name: str, rows: list[PriceRow]) -> QWidget:
+    def _make_chart(
+        self, symbol: str, name: str, rows: list[PriceRow],
+        entry: WatchlistEntry | None = None,
+    ) -> QWidget:
         """Build the chart window of one instrument (a layout may change how).
 
         :param symbol: Ticker.
         :param name: Display name.
         :param rows: Its stored prices.
+        :param entry: Its row, if one was opened.
         :returns: The window, not yet shown.
         """
         return ChartWindow(symbol, name, rows, self._indicator_store,
-                           currency=self.currency_of(symbol),
+                           currency=self.currency_of(symbol, entry),
                            language_choice=self._language_choice,
                            open_settings=self._settings_opener(), custom=self.custom)
 
-    def currency_of(self, symbol: str) -> str:
-        """Return what a row of the table is quoted in.
+    def currency_of(self, symbol: str, entry: WatchlistEntry | None = None) -> str:
+        """Return what an instrument is quoted in.
 
         :param symbol: Ticker.
+        :param entry: Its row; without one the rows of this window are searched.
         :returns: The currency code; ``EUR`` when there is no such row.
         """
+        if entry is not None:
+            return entry.currency
         return next((e.currency for e in self.model.entries() if e.symbol == symbol), "EUR")
 
     def _settings_opener(self) -> Callable[[QWidget], None] | None:

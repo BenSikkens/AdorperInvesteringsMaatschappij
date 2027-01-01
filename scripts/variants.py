@@ -360,16 +360,23 @@ def _shoot_here(out: Path, name: str) -> int:
                 day += timedelta(days=1)
             repo.upsert_prices(rows)
         window.reload()
-        if hasattr(window, "show_index"):
-            window.show_index(0)  # past the start page, to the price table
         window.resize(1300, 640)
         window.show()
+        # Past the start page, to the price table: a window of its own, or a page on
+        # branches from before that.
+        opened = window.show_index(0) if hasattr(window, "show_index") else None
+        view = opened or window
+        view.resize(1300, 640)
         qt.processEvents()
-        window.grab().save(str(out / f"{name}-watchlist.png"))
+        view.grab().save(str(out / f"{name}-watchlist.png"))
         try:
-            row = next(r for r in range(window.proxy.rowCount())
-                       if window.proxy.index(r, 1).data() == "ASML.AS")
-            window._open_chart(window.proxy.index(row, 0))
+            proxy = view.table.proxy if opened else window.proxy
+            row = next(r for r in range(proxy.rowCount())
+                       if proxy.index(r, 1).data() == "ASML.AS")
+            if opened:
+                view.table.opened.emit(view.table.shown_entries()[row])
+            else:
+                window._open_chart(proxy.index(row, 0))
             chart = window.charts[-1]
             chart.resize(max(chart.width(), 1000), max(chart.height(), 650))
             qt.processEvents()

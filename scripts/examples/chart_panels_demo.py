@@ -90,7 +90,7 @@ def open_chart(window: ChartPanelsMainWindow, symbol: str) -> ChartPanelsWindow:
     """
     row = next(r for r in range(window.proxy.rowCount())
                if window.proxy.index(r, 1).data() == symbol)
-    window._open_chart(window.proxy.index(row, 0))
+    window.table.opened.emit(window.table.shown_entries()[row])
     QApplication.processEvents()
     return window.charts[-1]
 

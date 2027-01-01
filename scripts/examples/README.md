@@ -37,6 +37,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 | [fast_index_list_demo.py](fast_index_list_demo.py) | 92 | An older database gets its index on the date, and the list of indices opens without reading history, with made-up prices and timings |
 | [market_overview_demo.py](market_overview_demo.py) | 93 | The markets on the start page as rows of text, opening one from there and back, and the settings window, with made-up prices; optional pictures |
 | [parallel_download_demo.py](parallel_download_demo.py) | 91 | 40 instruments one and four at a time from a pretend source that takes a second, and a refusal for too many requests; about a minute |
+| [index_windows_demo.py](index_windows_demo.py) | 90 | The AEX and DAX each in a window of its own: no second window for an open one, a chart from the DAX window, Esc, and closing the app; optional pictures |
 | [custom_indicator_demo.py](custom_indicator_demo.py) | 65-69 | Your own indicators: scripts that are read and refused, their values on made-up prices, the editor, saving, export and import; an optional picture |
 | [theme_demo.py](theme_demo.py) | 85 | The screens in the house colours and the contrast of the colour pairs, with made-up prices; optional pictures |
 | [gaps_demo.py](gaps_demo.py) | The opening gap marks: gaps found from the stored bars alone, the boxes drawn after ticking "Opening gaps", the hover text of a gap up, a gap down and a day without a gap, one size checked by hand, the saved choice; optional picture (made-up prices, offline) | 54 |
@@ -140,6 +141,7 @@ Runnable scripts, one or more per feature. Run them from the project root with t
 .venv/bin/python scripts/examples/fast_index_list_demo.py
 .venv/bin/python scripts/examples/market_overview_demo.py
 .venv/bin/python scripts/examples/parallel_download_demo.py
+.venv/bin/python scripts/examples/index_windows_demo.py
 .venv/bin/python scripts/build.py
 ```
 

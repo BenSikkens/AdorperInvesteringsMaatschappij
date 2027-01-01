@@ -293,18 +293,23 @@ class ChartPanelsMainWindow(MainWindow):
         """
         return next((e for e in self.model.entries() if e.symbol == symbol), None)
 
-    def _make_chart(self, symbol: str, name: str, rows: list[PriceRow]) -> QWidget:
+    def _make_chart(
+        self, symbol: str, name: str, rows: list[PriceRow],
+        entry: WatchlistEntry | None = None,
+    ) -> QWidget:
         """Build a chart window with its panels attached.
 
         :param symbol: Ticker.
         :param name: Display name.
         :param rows: Its stored prices.
+        :param entry: Its row, if one was opened.
         :returns: The window, not yet shown.
         """
+        entry = entry or self.entry_for(symbol)
         store: IndicatorStore | None = self._indicator_store
         chart = ChartWindow(symbol, name, rows, store, docked_controls=True,
-                            currency=self.currency_of(symbol),
+                            currency=self.currency_of(symbol, entry),
                             language_choice=self._language_choice,
                             open_settings=self._settings_opener(), custom=self.custom)
-        return ChartPanelsWindow(chart, self.entry_for(symbol), self._layout_choice,
+        return ChartPanelsWindow(chart, entry, self._layout_choice,
                                  cascade=len(self.charts) % 6)

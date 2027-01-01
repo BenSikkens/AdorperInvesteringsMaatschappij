@@ -351,8 +351,8 @@ def test_without_a_store_nothing_is_saved(qapp):
 def test_every_chart_opens_in_a_window_of_its_own(qapp):
     """Two stocks give two separate windows, each with its own panels and details."""
     window = make_main()
-    window._open_chart(window.proxy.index(1, 0))
-    window._open_chart(window.proxy.index(2, 0))
+    window.table.opened.emit(window.table.shown_entries()[1])
+    window.table.opened.emit(window.table.shown_entries()[2])
     first, second = window.charts
     assert isinstance(first, ChartPanelsWindow) and isinstance(second, ChartPanelsWindow)
     assert first.isWindow() and second.isWindow() and first is not second
@@ -366,8 +366,8 @@ def test_details_belong_to_the_chart_they_are_attached_to(qapp):
     """The details name the stock of their own chart, whichever row is selected."""
     window = make_main()
     names = {window.proxy.index(r, 1).data(): r for r in range(3)}
-    window._open_chart(window.proxy.index(names["A.AS"], 0))
-    window._open_chart(window.proxy.index(names["B.AS"], 0))
+    window.table.opened.emit(window.table.shown_entries()[names["A.AS"]])
+    window.table.opened.emit(window.table.shown_entries()[names["B.AS"]])
     first, second = window.charts
     assert "Alpha (A.AS)" in first.details_label.text()
     assert "Beta (B.AS)" in second.details_label.text()
@@ -377,8 +377,8 @@ def test_details_belong_to_the_chart_they_are_attached_to(qapp):
 def test_chart_windows_are_cascaded_and_the_axes_linked(qapp):
     """Each further window is shifted so it does not hide the one before; zoom is linked."""
     window = make_main()
-    window._open_chart(window.proxy.index(1, 0))
-    window._open_chart(window.proxy.index(2, 0))
+    window.table.opened.emit(window.table.shown_entries()[1])
+    window.table.opened.emit(window.table.shown_entries()[2])
     first, second = window.charts
     assert second.pos() != first.pos()
     assert id(first.time_plot) in window.linker._plots
@@ -389,7 +389,7 @@ def test_chart_windows_are_cascaded_and_the_axes_linked(qapp):
 def test_closing_a_chart_window_forgets_it(qapp):
     """The main window drops the closed chart and the axis link."""
     window = make_main()
-    window._open_chart(window.proxy.index(1, 0))
+    window.table.opened.emit(window.table.shown_entries()[1])
     chart = window.charts[-1]
     plot = chart.time_plot
     QApplication.processEvents()
@@ -414,11 +414,11 @@ def test_the_arrangement_is_shared_between_chart_windows(qapp):
     """What one chart window saves is what the next chart window opens with."""
     store = MemoryStore()
     window = make_main(store)
-    window._open_chart(window.proxy.index(1, 0))
+    window.table.opened.emit(window.table.shown_entries()[1])
     first = window.charts[-1]
     first.details_dock.hide()
     QApplication.processEvents()
-    window._open_chart(window.proxy.index(2, 0))
+    window.table.opened.emit(window.table.shown_entries()[2])
     assert not window.charts[-1].details_dock.isVisible()
     close_all(window)
 
@@ -436,7 +436,7 @@ def test_the_indicator_choice_is_still_shared_through_the_store(qapp):
     window = ChartPanelsMainWindow(
         entries, load_prices=lambda symbol: make_rows(symbol=symbol), indicator_store=Store())
     window.reload()
-    window._open_chart(window.proxy.index(1, 0))
+    window.table.opened.emit(window.table.shown_entries()[1])
     window.charts[-1].chart.rsi_check.click()
     assert saved and saved[-1].rsi.on
     close_all(window)

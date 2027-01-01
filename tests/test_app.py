@@ -24,8 +24,7 @@ def test_main_builds_window_from_stored_data(tmp_path, monkeypatch):
         """Reload only: no update thread, no network."""
         self.reload()
         shown.append(self.proxy.rowCount())
-        self.show_index(0)
-        shown.append(self.proxy.rowCount())
+        shown.append(self.show_index(0).table.proxy.rowCount())
 
     monkeypatch.setattr(MainWindow, "start", start_without_network)
     monkeypatch.setattr(QApplication, "exec", lambda self: 0)

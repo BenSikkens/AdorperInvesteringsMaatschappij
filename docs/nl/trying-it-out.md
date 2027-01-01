@@ -266,7 +266,7 @@ De eerste listeert elk instrument met zijn aantal rijen en eerste en laatste dag
 .venv/bin/python scripts/examples/watchlist_demo.py watchlist.png
 ```
 
-De eerste opent de app op de startpagina (check 56); druk op "Indices" en "AEX" en de tabel verschijnt direct met wat er ook is opgeslagen (leeg bij een eerste run: zie check 31), een voortgangsbalk voert de update uit, en daarna toont de tabel ▲ / ▼ veranderingen, met "Data as of <date>" eronder. Klik een kolomkop om te sorteren; lege cellen blijven onderaan. Zet het netwerk uit en start opnieuw: de opgeslagen rijen blijven zichtbaar en een banner zegt "Data source unavailable". Elke rij heeft een kleine trendlijn van de laatste drie maanden; hover erover om de verandering in woorden te lezen, en klik de "Trend" kop om daarop te sorteren. Het tweede commando print de tabel (met een 3-maanden trend kolom) en bewaart een afbeelding van het venster zonder een display nodig te hebben. De eerste start downloadt de volledige historie van alle instrumenten (ongeveer 15 seconden).
+De eerste opent de app op de startpagina (check 56); druk op "Indices" en "AEX" en een venster met de tabel verschijnt direct met wat er ook is opgeslagen (leeg bij een eerste run: zie check 31), een voortgangsbalk voert de update uit, en daarna toont de tabel ▲ / ▼ veranderingen, met "Data as of <date>" eronder. Klik een kolomkop om te sorteren; lege cellen blijven onderaan. Zet het netwerk uit en start opnieuw: de opgeslagen rijen blijven zichtbaar en een banner zegt "Data source unavailable". Elke rij heeft een kleine trendlijn van de laatste drie maanden; hover erover om de verandering in woorden te lezen, en klik de "Trend" kop om daarop te sorteren. Het tweede commando print de tabel (met een 3-maanden trend kolom) en bewaart een afbeelding van het venster zonder een display nodig te hebben. De eerste start downloadt de volledige historie van alle instrumenten (ongeveer 15 seconden).
 
 ## 14b. Weekenden, feestdagen en correcties
 
@@ -661,7 +661,7 @@ Offline, met verzonnen koersen. Het drukt de echte Tab-toets door het hoofdvenst
 
 In de echte app (`.venv/bin/python -m aexapp`):
 
-1. Open de AEX (via "Indices") en druk daarna herhaaldelijk op Tab. Verwacht: "Indices" (de weg terug), de tabel, dan "Compare selected" (zodra er rijen geselecteerd zijn), "Update now", "Export CSV...", dan de vakjes; Tab blijft niet in de tabel hangen (de pijltjestoetsen bewegen tussen cellen). Elke stop toont een markering en de watchlist toont een blauw kader.
+1. Open de AEX (via "Indices") en druk daarna in zijn venster herhaaldelijk op Tab. Verwacht: de tabel, dan "Compare selected" (zodra er rijen geselecteerd zijn), "Update now", "Export CSV...", dan de vakjes; Tab blijft niet in de tabel hangen (de pijltjestoetsen bewegen tussen cellen). Elke stop toont een markering en de watchlist toont een blauw kader.
 2. Selecteer een rij, druk op Enter of dubbelklik om de grafiek te openen. Verwacht: het grafiekvenster opent met de focus op de grafiek (blauw kader); Tab gaat langs 1M, 3M, 6M, 1Y, 5Y, Max en daarna naar "SMA 20", "EMA 50" en de andere indicatorbedieningen van het paneel. Spatie op een bereikknop toont dat bereik.
 3. Sluit het grafiekvenster (Alt+F4, of de sluitknop van het venster). Verwacht: het hoofdvenster is weer actief en de focus staat op de bediening die de grafiek opende.
 4. Open "Compare selected" op dezelfde manier: de focus begint op "Relative strength vs AEX", dan de bereikknoppen.
@@ -827,7 +827,7 @@ python scripts/examples/start_page_demo.py
 python -m aexapp
 ```
 
-Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met het bedrijfslogo en de knoppen "Indices" en "Settings", met links "Markets" en rechts het paneel "My shortlist". "Indices" toont de AEX en de DAX met hun aantal aandelen; "AEX" daar toont de index en al zijn aandelen. "Indices" (of Esc) gaat terug naar de lijst, en "Start page" (of Esc) vandaar naar de startpagina. De shortlist toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
+Het eerste loopt door de pagina's met verzonnen koersen. In de app: hij opent met het bedrijfslogo en de knoppen "Indices" en "Settings", met links "Markets" en rechts het paneel "My shortlist". "Indices" toont de AEX en de DAX met hun aantal aandelen; "AEX" daar toont de index en al zijn aandelen. De index opent in een eigen venster, dat Esc sluit; "Start page" (of Esc) gaat van de lijst naar de startpagina. De shortlist toont de aandelen die je eerder koos, of zegt dat je er geen hebt en biedt "Choose stocks..." aan. Met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een. "Update now" staat op elke pagina.
 
 ## 57. Het instellingenscherm voor indicatoren
 
@@ -871,7 +871,7 @@ python -m aexapp
 In de app:
 
 1. De startpagina heeft één knop "Indices". Die toont "AEX (30 stocks)", "AMX (25 stocks)", "AMS Next 20 (20 stocks)" en "DAX (40 stocks)".
-2. Kies "DAX" en druk dan op Esc: je bent terug in de lijst, met de focus op "DAX". Druk nog eens op Esc voor de startpagina.
+2. Kies "DAX" en druk dan op Esc: het venster sluit en de focus staat op "DAX" in de lijst. Druk nog eens op Esc voor de startpagina.
 3. Doe hetzelfde met alleen het toetsenbord: Tab wisselt tussen de knoppen en Enter opent er een.
 
 ## 61. De shortlist op de startpagina
@@ -944,7 +944,7 @@ In de app:
 2. Druk op de strook met de pijl naast het paneel: het schuift zijwaarts weg tot een smalle strook waarop "My shortlist" staat, en het logo komt midden op de pagina.
 3. Sluit de app en start hem opnieuw: het paneel is nog ingevouwen. Druk op de strook om het uit te vouwen.
 4. Met alleen het toetsenbord: Tab naar de strook en druk op Enter of spatie.
-5. Open "Indices" en een index: die gebruiken de hele breedte en hebben geen strook.
+5. Open "Indices" en een index: de lijst en het venster van de index gebruiken de hele breedte en hebben geen strook.
 
 ## 66. De huiskleuren
 
@@ -1093,7 +1093,7 @@ In de app:
 In de app:
 
 1. De startpagina toont "Markets" met een regel voor elke index die je gebruikt, en "My shortlist" ernaast.
-2. Dubbelklik op een regel, of selecteer hem en druk op Enter, voor die index; Esc brengt je terug op dezelfde regel.
+2. Dubbelklik op een regel, of selecteer hem en druk op Enter, voor die index, in een eigen venster; Esc sluit het en brengt je terug op dezelfde regel.
 3. Vouw de shortlist weg: "Markets" krijgt de breedte.
 4. Druk op "Settings": daar staan de gekoppelde tijdassen, software-rendering en "Indicator settings...".
 5. Haal onder "Indices" bij een index "Use" weg en ga terug: zijn regel is weg.
@@ -1110,6 +1110,21 @@ In de app:
 2. De voortgangsbalk telt veel sneller dan voorheen; je kunt intussen grafieken bekijken.
 3. Druk op Annuleer: de balk sluit binnen enkele seconden en wat binnen was is opgeslagen.
 4. Druk op "Update now": hij gaat verder met wat ontbreekt.
+
+## 79. Elke index in een eigen venster
+
+```bash
+.venv/bin/python scripts/examples/index_windows_demo.py
+```
+
+In de app:
+
+1. Druk op "Indices" en kies "AEX" en daarna "DAX": er openen twee vensters, elk met zijn index als titel, en de lijst blijft staan.
+2. Kies "AEX" nog eens: zijn venster komt naar voren en er opent geen tweede.
+3. Open een grafiek, vergelijk twee aandelen en exporteer vanuit het DAX-venster: alles gaat over de DAX.
+4. Druk in het ene venster op "Update now" en daarna in het andere: het tweede zegt dat er een download loopt, en beide tonen de nieuwe koersen als die klaar is.
+5. Druk in een indexvenster op Esc: het sluit en de focus staat op die index in de lijst. Vink "Use" uit bij een index die open is: zijn venster sluit.
+6. Sluit het hoofdvenster: elk indexvenster sluit en de app stopt.
 
 ## Bekende gedragingen om van op de hoogte te zijn
 

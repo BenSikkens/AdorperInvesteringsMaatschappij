@@ -96,7 +96,7 @@ def main() -> None:
     tab_through(window, window.table)
 
     window.table.setFocus()
-    window._open_chart(window.proxy.index(1, 0))
+    window.table.opened.emit(window.table.shown_entries()[1])
     chart = window.charts[-1]
     app.processEvents()
     print(f"\nOpened a chart; focus is on: {label(chart.focusWidget())}")
@@ -114,7 +114,7 @@ def main() -> None:
     print(f"\nClosed the chart; focus is back on: {label(window.focusWidget())}")
 
     window.table.selectAll()
-    window._open_compare()
+    window.open_compare(window.table, window)
     compare = window.charts[-1]
     print("\nComparison window:")
     tab_through(compare, compare.rs_check)
